@@ -10,6 +10,9 @@ jest.mock('../utils/auth', () => {
     mock_token_admin: { id: 'user_admin_fp', name: 'Admin', isAdmin: true },
     mock_token_member: { id: 'user_member_fp', name: 'Member', isAdmin: false },
     mock_token_other: { id: 'user_other_fp', name: 'Other', isAdmin: false },
+    mock_token_rep1: { id: 'user_rep1_fp', name: 'Rep1', isAdmin: false },
+    mock_token_rep2: { id: 'user_rep2_fp', name: 'Rep2', isAdmin: false },
+    mock_token_rep3: { id: 'user_rep3_fp', name: 'Rep3', isAdmin: false },
   };
   const tokenOf = (req) => {
     const h = req.headers['authorization'];
@@ -35,7 +38,7 @@ jest.mock('../utils/auth', () => {
 
 jest.mock('../workers/cleanupWorker', () => ({ startCleanupWorker: jest.fn() }));
 
-const { prisma } = require('../services/gameService');
+const { prisma, notificationService } = require('../services/gameService');
 const { app } = require('../index');
 const { UPLOADS_ROOT } = require('../middleware/upload');
 const {
@@ -181,6 +184,25 @@ describe('Field photo gallery', () => {
       return report;
     });
     spy(prisma.fieldPhotoReport, 'findMany', async ({ where }) => reports.filter((r) => matches(r, where)));
+    spy(prisma.fieldPhotoReport, 'count', async ({ where }) => reports.filter((r) => matches(r, where)).length);
+    // Only the shape the routes use: group by photoId with count/min/max, optional having + orderBy.
+    spy(prisma.fieldPhotoReport, 'groupBy', async ({ where, having, orderBy, take }) => {
+      const byPhoto = new Map();
+      reports.filter((r) => matches(r, where)).forEach((r) => {
+        const g = byPhoto.get(r.photoId) || { photoId: r.photoId, _count: { _all: 0 }, _min: { createdAt: r.createdAt }, _max: { createdAt: r.createdAt } };
+        g._count._all += 1;
+        if (r.createdAt < g._min.createdAt) g._min.createdAt = r.createdAt;
+        if (r.createdAt > g._max.createdAt) g._max.createdAt = r.createdAt;
+        byPhoto.set(r.photoId, g);
+      });
+      let out = [...byPhoto.values()];
+      const min = having?.photoId?._count?.gte;
+      if (min) out = out.filter((g) => g._count._all >= min);
+      if (orderBy) {
+        out.sort((a, b) => b._count._all - a._count._all || b._max.createdAt - a._max.createdAt);
+      }
+      return take ? out.slice(0, take) : out;
+    });
     spy(prisma.fieldPhotoReport, 'updateMany', async ({ where, data }) => {
       const hit = reports.filter((r) => matches(r, where));
       hit.forEach((r) => Object.assign(r, data));
@@ -746,7 +768,7 @@ describe('Field photo gallery', () => {
     test.each(['PEOPLE', 'INAPPROPRIATE', 'WRONG_PLACE', 'OTHER'])('records a %s report, and makes sure the reporter has a User row first', async (reason) => {
       const res = await report(member, 'pub', { reason });
       expect(res.statusCode).toBe(201);
-      expect(res.body).toEqual({ ok: true });
+      expect(res.body).toEqual({ ok: true, hidden: false });
       expect(reports).toHaveLength(1);
       expect(reports[0]).toMatchObject({ photoId: 'pub', reporterId: MEMBER, reason, resolvedAt: null });
       expect(localUsers.has(MEMBER)).toBe(true);
@@ -771,6 +793,93 @@ describe('Field photo gallery', () => {
         expect((await report(other, id)).statusCode).toBe(404);
       }
       expect(reports).toHaveLength(0);
+    });
+
+    test('the 3rd open report hides the photo from public lists (admins still see it) and moves the cover off it', async () => {
+      rows.length = 0;
+      addRow({ id: 'cover', status: 'APPROVED', sortOrder: 0, uploadedById: null });
+      addRow({ id: 'next', status: 'APPROVED', sortOrder: 1, uploadedById: null });
+      const tok = (n) => as(`mock_token_rep${n}`);
+      expect((await report(tok(1), 'cover', { reason: 'OTHER' })).body.hidden).toBe(false);
+      expect((await report(tok(2), 'cover', { reason: 'OTHER' })).body.hidden).toBe(false);
+      expect((await list()).body.photos.map((p) => p.id)).toEqual(['cover', 'next']);
+
+      const third = await report(tok(3), 'cover', { reason: 'OTHER' });
+      expect(third.statusCode).toBe(201);
+      expect(third.body.hidden).toBe(true);
+
+      const pub = await list();
+      expect(pub.body.photos.map((p) => p.id)).toEqual(['next']);
+      expect(pub.body.fieldFull).toBe(false);
+      expect(field.image).toBe(rows.find((r) => r.id === 'next').url);
+      expect(JSON.stringify(pub.body)).not.toContain('"hidden"');
+
+      const adminView = await list(admin);
+      expect(adminView.body.photos.map((p) => [p.id, !!p.hidden])).toEqual([['cover', true], ['next', false]]);
+    });
+
+    test('an admin restoring (resolving) a hidden photo makes it public again and re-syncs the cover', async () => {
+      rows.length = 0;
+      addRow({ id: 'cover', status: 'APPROVED', sortOrder: 0, uploadedById: null });
+      addRow({ id: 'next', status: 'APPROVED', sortOrder: 1, uploadedById: null });
+      ['a', 'b', 'c'].forEach((u, i) => reports.push({ id: `x${i}`, photoId: 'cover', reporterId: u, reason: 'OTHER', createdAt: new Date(), resolvedAt: null, resolvedById: null }));
+      expect((await list()).body.photos.map((p) => p.id)).toEqual(['next']);
+
+      const res = await admin(request(app).post('/api/field-photos/cover/reports/resolve'));
+      expect(res.statusCode).toBe(200);
+      expect((await list()).body.photos.map((p) => p.id)).toEqual(['cover', 'next']);
+      expect(field.image).toBe(rows.find((r) => r.id === 'cover').url);
+    });
+
+    test('hiding the only gallery photo keeps a legacy cover that is not a gallery photo', async () => {
+      rows.length = 0;
+      field.image = 'https://example.com/legacy-cover.jpg';
+      addRow({ id: 'solo', status: 'APPROVED', sortOrder: 0, uploadedById: null });
+      const tok = (n) => as(`mock_token_rep${n}`);
+      await report(tok(1), 'solo', { reason: 'OTHER' });
+      await report(tok(2), 'solo', { reason: 'OTHER' });
+      expect((await report(tok(3), 'solo', { reason: 'OTHER' })).body.hidden).toBe(true);
+      expect(field.image).toBe('https://example.com/legacy-cover.jpg');
+    });
+
+    test('PEOPLE notifications are sent once per photo, plus once when it gets hidden', async () => {
+      const prev = process.env.ADMIN_USER_IDS;
+      process.env.ADMIN_USER_IDS = 'user_admin_fp';
+      const notify = jest.spyOn(notificationService, 'sendNotificationToMany').mockResolvedValue({});
+      spy(prisma.user, 'findMany', async () => [{ id: 'user_admin_fp' }]);
+      try {
+        const tok = (n) => as(`mock_token_rep${n}`);
+        for (const n of [1, 2, 3]) await report(tok(n), 'pub', { reason: 'PEOPLE' });
+        await new Promise((r) => setTimeout(r, 30));
+        expect(notify).toHaveBeenCalledTimes(2); // 1st report, and the 3rd that hid it
+      } finally {
+        notify.mockRestore();
+        if (prev === undefined) delete process.env.ADMIN_USER_IDS; else process.env.ADMIN_USER_IDS = prev;
+      }
+    });
+
+    test('a PEOPLE report notifies the allowlisted admins; other reasons do not', async () => {
+      const prev = process.env.ADMIN_USER_IDS;
+      process.env.ADMIN_USER_IDS = 'user_admin_fp';
+      const notify = jest.spyOn(notificationService, 'sendNotificationToMany').mockResolvedValue({});
+      spy(prisma.user, 'findMany', async () => [{ id: 'user_admin_fp' }]);
+      try {
+        expect((await report(member, 'pub', { reason: 'OTHER' })).statusCode).toBe(201);
+        await new Promise((r) => setTimeout(r, 20));
+        expect(notify).not.toHaveBeenCalled();
+
+        expect((await report(other, 'pub', { reason: 'PEOPLE' })).statusCode).toBe(201);
+        await new Promise((r) => setTimeout(r, 20));
+        expect(notify).toHaveBeenCalledTimes(1);
+        const [ids, type, , , data] = notify.mock.calls[0];
+        expect(ids).toEqual(['user_admin_fp']);
+        expect(type).toBe('GAME_UPDATED');
+        expect(data.link).toBe('/admin/moderation');
+        expect(JSON.stringify(notify.mock.calls[0].slice(0, 5))).not.toContain(MEMBER);
+      } finally {
+        notify.mockRestore();
+        if (prev === undefined) delete process.env.ADMIN_USER_IDS; else process.env.ADMIN_USER_IDS = prev;
+      }
     });
 
     test('a user blocked from field content cannot report', async () => {
@@ -810,6 +919,15 @@ describe('Field photo gallery', () => {
       expect(res.body[0].photo.field).toEqual({ id: FIELD, name: 'מגרש הבדיקה' });
       expect(res.body[1]).toMatchObject({ count: 1, reasons: { PEOPLE: 1 } });
       expect(JSON.stringify(res.body)).not.toContain('u1'); // reporters are not exposed
+    });
+
+    test('ties on reporters are broken by the most recent report, and a big old backlog cannot crowd out a new one', async () => {
+      for (let i = 0; i < 600; i += 1) addReport('a', `old${i}`, 'OTHER', { createdAt: new Date(Date.now() - 1e7 - i) });
+      addReport('b', 'n1', 'PEOPLE');
+      const res = await admin(request(app).get('/api/field-photos/reports'));
+      expect(res.body.map((e) => e.photo.id)).toEqual(['a', 'b']);
+      expect(res.body[0]).toMatchObject({ count: 600, hidden: true });
+      expect(res.body[1]).toMatchObject({ count: 1, hidden: false });
     });
 
     test('dismissing clears the open reports for that photo only', async () => {

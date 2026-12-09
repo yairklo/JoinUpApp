@@ -30,6 +30,7 @@ import { useFieldPhotoUpload, isRetryable, type UploadItem } from "@/hooks/useFi
 const ERROR_TEXT: Record<FieldPhotoErrorKind, string> = {
     TYPE: "סוג הקובץ לא נתמך. אפשר להעלות JPEG, PNG, WEBP או GIF",
     SIZE: "התמונה גדולה מדי (עד 5MB)",
+    RESOLUTION: "רזולוציית התמונה גבוהה מדי. נסו תמונה קטנה יותר או צלמו במצב רזולוציה נמוך יותר",
     FIELD_FULL: `הגלריה של המגרש מלאה (${MAX_FIELD_PHOTOS} תמונות)`,
     PENDING_PER_FIELD: `יש לך כבר ${MAX_PENDING_PHOTOS_PER_USER_PER_FIELD} תמונות שממתינות לאישור במגרש הזה`,
     PENDING_TOTAL: "יש לך הרבה תמונות שממתינות לאישור. אפשר להוסיף עוד אחרי שהן ייבדקו",

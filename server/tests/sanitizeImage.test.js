@@ -1,5 +1,5 @@
 const sharp = require('sharp');
-const { stripImageMetadata, InvalidImageError } = require('../utils/sanitizeImage');
+const { stripImageMetadata, InvalidImageError, ImageTooLargeError, MAX_INPUT_PIXELS } = require('../utils/sanitizeImage');
 
 jest.setTimeout(30000);
 
@@ -111,5 +111,22 @@ describe('stripImageMetadata', () => {
 
   test("the error message is safe to show: nothing from the decoder leaks", async () => {
     await expect(stripImageMetadata(Buffer.from('nope'))).rejects.toThrow('The file is not a valid JPEG, PNG, WEBP or GIF image');
+  });
+
+  test('an image over the pixel cap is refused as too large, not as invalid', async () => {
+    // A solid PNG compresses to a few KB while declaring ~30M pixels: the decompression-bomb shape.
+    const side = Math.ceil(Math.sqrt(MAX_INPUT_PIXELS)) + 200;
+    const huge = await sharp({ create: { width: side, height: side, channels: 3, background: '#000' } }).png().toBuffer();
+    expect(huge.length).toBeLessThan(5 * 1024 * 1024);
+    const err = await stripImageMetadata(huge).catch((e) => e);
+    expect(err).toBeInstanceOf(ImageTooLargeError);
+    expect(err.code).toBe('IMAGE_TOO_LARGE');
+  });
+
+  test('a burst of concurrent decodes all complete (queued behind the concurrency cap)', async () => {
+    const input = await withExif('jpeg');
+    const results = await Promise.all(Array.from({ length: 8 }, () => stripImageMetadata(input)));
+    expect(results).toHaveLength(8);
+    results.forEach((r) => expect(r.mimetype).toBe('image/jpeg'));
   });
 });

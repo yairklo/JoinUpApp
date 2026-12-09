@@ -18,6 +18,7 @@ import { getFieldSportTags } from '@/utils/mapSport';
 import { SPORT_KEYS, SPORT_MAPPING, SPORT_EMOJI } from '@/utils/sports';
 import { useMapFields } from '@/hooks/useMapFields';
 import SafeImage from '@/components/SafeImage';
+import { realFieldCover } from '@joinup/shared/upload';
 import SuggestFieldModal from '@/components/SuggestFieldModal';
 
 const PAGE_SIZE = 24;
@@ -271,8 +272,8 @@ export default function FieldsDirectoryScreen() {
             accessibilityRole="button"
         >
             <View style={{ position: 'relative' }}>
-                {field.image ? (
-                    <SafeImage source={{ uri: field.image }} className="w-14 h-14 rounded-xl mr-3 bg-gray-100 dark:bg-cyber-border" />
+                {realFieldCover(field.image) ? (
+                    <SafeImage source={{ uri: realFieldCover(field.image) as string }} className="w-14 h-14 rounded-xl mr-3 bg-gray-100 dark:bg-cyber-border" />
                 ) : (
                     <View className="w-14 h-14 rounded-xl mr-3 bg-brand-mist dark:bg-brand-ink items-center justify-center">
                         <FontAwesome name="map-marker" size={20} color="#059669" />

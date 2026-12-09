@@ -169,6 +169,16 @@ function seriesJoinRequest({ name, groupName }) {
     'Group join request', `${n.en} asked to join the group ${groupName}`);
 }
 
+// ---- Moderation (admins) -----------------------------------------------------------------------
+
+function fieldPhotoPeopleReport({ fieldName, hidden }) {
+  const f = (typeof fieldName === 'string' && fieldName.trim()) || '';
+  return out('דיווח על תמונה עם אנשים מזוהים',
+    `דווח שתמונה במגרש ${f || 'ללא שם'} מכילה אנשים שאפשר לזהות${hidden ? ' והיא הוסתרה עד להחלטה' : ''}`,
+    'Field photo reported: identifiable people',
+    `A photo on ${f || 'a field'} was reported as showing identifiable people${hidden ? ' and is hidden pending review' : ''}`);
+}
+
 function seriesJoinDecision({ approved, groupName }) {
   if (approved) {
     return out('הבקשה שלך אושרה', `הצטרפת לקבוצה ${groupName}`,
@@ -260,6 +270,7 @@ module.exports = {
   newGameInCity,
   newSeriesGame,
   seriesJoinRequest,
+  fieldPhotoPeopleReport,
   seriesJoinDecision,
   seriesMemberAdded,
   friendRequest,

@@ -235,7 +235,7 @@ describe('security fixes for roster handoff, series access, and broadcasts', () 
     expect(await prisma.participation.findFirst({ where: { gameId: game.id, userId: PENDING } })).toBeTruthy();
   });
 
-  test('organizer cannot leave a game without appointing another admin', async () => {
+  test('organizer leaving with an invalid successor is rejected; a valid one is handed the game', async () => {
     const game = await makeGame({
       participants: {
         create: [
@@ -246,12 +246,8 @@ describe('security fixes for roster handoff, series access, and broadcasts', () 
       },
     });
 
-    let res = await request(app).post(`/api/games/${game.id}/leave`).set(auth('tok_org'));
-    expect(res.statusCode).toBe(400);
-    expect(res.body.code).toBe('ADMIN_SUCCESSOR_REQUIRED');
-
     // A non-confirmed participant is not a valid successor.
-    res = await request(app).post(`/api/games/${game.id}/leave`).set(auth('tok_org')).send({ successorId: PENDING });
+    let res = await request(app).post(`/api/games/${game.id}/leave`).set(auth('tok_org')).send({ successorId: PENDING });
     expect(res.statusCode).toBe(400);
     expect(res.body.code).toBe('INVALID_SUCCESSOR');
 
@@ -263,15 +259,42 @@ describe('security fixes for roster handoff, series access, and broadcasts', () 
     expect((await prisma.game.findUnique({ where: { id: game.id } })).organizerId).toBe(EARLY);
   });
 
-  test('group organizer cannot leave without appointing another admin', async () => {
+  test('old clients (no successorId): organizer leaving auto-hands the game to the earliest confirmed participant', async () => {
+    const game = await makeGame({
+      participants: {
+        create: [
+          { userId: LATE, status: 'CONFIRMED', createdAt: T2 },
+          { userId: PENDING, status: 'PENDING', createdAt: T0 },
+          { userId: EARLY, status: 'CONFIRMED', createdAt: T1 },
+          { userId: ORG, status: 'CONFIRMED', createdAt: T3 },
+        ],
+      },
+    });
+    const res = await request(app).post(`/api/games/${game.id}/leave`).set(auth('tok_org'));
+    expect(res.statusCode).toBe(200);
+    expect((await prisma.game.findUnique({ where: { id: game.id } })).organizerId).toBe(EARLY);
+    expect(await prisma.participation.findFirst({ where: { gameId: game.id, userId: ORG } })).toBeNull();
+  });
+
+  test('old clients: with no eligible participant the organizer still gets NO_CONFIRMED_SUCCESSOR', async () => {
+    const game = await makeGame({
+      participants: {
+        create: [
+          { userId: PENDING, status: 'PENDING', createdAt: T0 },
+          { userId: ORG, status: 'CONFIRMED', createdAt: T3 },
+        ],
+      },
+    });
+    const res = await request(app).post(`/api/games/${game.id}/leave`).set(auth('tok_org'));
+    expect(res.statusCode).toBe(400);
+    expect(res.body.code).toBe('NO_CONFIRMED_SUCCESSOR');
+  });
+
+  test('group organizer leaving: invalid successor rejected, explicit one honored', async () => {
     const series = await makeSeries({ isFriendsOnly: false, joinPolicy: 'INSTANT' });
     await prisma.seriesParticipant.create({ data: { seriesId: series.id, userId: EARLY, role: 'MEMBER' } });
 
-    let res = await request(app).delete(`/api/series/${series.id}/subscribe`).set(auth('tok_org'));
-    expect(res.statusCode).toBe(400);
-    expect(res.body.code).toBe('ADMIN_SUCCESSOR_REQUIRED');
-
-    res = await request(app).delete(`/api/series/${series.id}/subscribe`).set(auth('tok_org')).send({ successorId: LATE });
+    let res = await request(app).delete(`/api/series/${series.id}/subscribe`).set(auth('tok_org')).send({ successorId: LATE });
     expect(res.statusCode).toBe(400);
     expect(res.body.code).toBe('INVALID_SUCCESSOR');
     expect((await prisma.gameSeries.findUnique({ where: { id: series.id } })).organizerId).toBe(ORG);
@@ -279,6 +302,44 @@ describe('security fixes for roster handoff, series access, and broadcasts', () 
     res = await request(app).delete(`/api/series/${series.id}/subscribe`).set(auth('tok_org')).send({ successorId: EARLY });
     expect(res.statusCode).toBe(200);
     expect((await prisma.gameSeries.findUnique({ where: { id: series.id } })).organizerId).toBe(EARLY);
+  });
+
+  test('old clients: group organizer leaving auto-appoints the earliest member; alone keeps 400', async () => {
+    const series = await makeSeries({ isFriendsOnly: false, joinPolicy: 'INSTANT' });
+    let res = await request(app).delete(`/api/series/${series.id}/subscribe`).set(auth('tok_org'));
+    expect(res.statusCode).toBe(400);
+    expect(res.body.code).toBe('ADMIN_SUCCESSOR_REQUIRED');
+
+    await prisma.seriesParticipant.create({ data: { seriesId: series.id, userId: LATE, role: 'MEMBER', createdAt: T2 } });
+    await prisma.seriesParticipant.create({ data: { seriesId: series.id, userId: EARLY, role: 'MEMBER', createdAt: T1 } });
+    res = await request(app).delete(`/api/series/${series.id}/subscribe`).set(auth('tok_org'));
+    expect(res.statusCode).toBe(200);
+    expect((await prisma.gameSeries.findUnique({ where: { id: series.id } })).organizerId).toBe(EARLY);
+  });
+
+  test('a committed roster change wakes the reminder planner; a rejected one does not', async () => {
+    const gameScheduler = require('../services/gameScheduler');
+    const nudge = jest.spyOn(gameScheduler, 'nudgeReminders').mockImplementation(() => {});
+    try {
+      const game = await makeGame({
+        participants: {
+          create: [
+            { userId: ORG, status: 'CONFIRMED', createdAt: T0 },
+            { userId: EARLY, status: 'CONFIRMED', createdAt: T1 },
+          ],
+        },
+      });
+      // Not a participant: 400, nothing written, no wake.
+      let res = await request(app).post(`/api/games/${game.id}/leave`).set(auth('tok_late'));
+      expect(res.statusCode).toBe(400);
+      expect(nudge).not.toHaveBeenCalled();
+
+      res = await request(app).post(`/api/games/${game.id}/leave`).set(auth('tok_early'));
+      expect(res.statusCode).toBe(200);
+      expect(nudge).toHaveBeenCalledTimes(1);
+    } finally {
+      nudge.mockRestore();
+    }
   });
 
   test('a waitlisted participant is not an eligible successor; a regular member can still leave', async () => {

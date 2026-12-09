@@ -22,6 +22,21 @@ const MAX_PENDING_PHOTOS_PER_USER = 15;
 /** One user's uploads in a rolling 24h window (approved, pending and rejected all count). */
 const MAX_PHOTO_UPLOADS_PER_DAY = 20;
 
+/**
+ * The stock photo field creation fills in when no photo was given (server/routes/fields.js,
+ * fieldSuggestions.js). It is not a photo of the field: clients treat it exactly like "no cover"
+ * and show their own placeholder (generated sport art on web, a sport icon on mobile).
+ */
+const FIELD_PLACEHOLDER_IMAGE_MARKER = 'images.unsplash.com/photo-1571019613454-1cb2f99b2d8b';
+
+/** The real cover of a field, or null when it has none (missing, blank, or the stock placeholder). */
+function realFieldCover(image) {
+  if (typeof image !== 'string') return null;
+  const url = image.trim();
+  if (!url || url.includes(FIELD_PLACEHOLDER_IMAGE_MARKER)) return null;
+  return url;
+}
+
 /** Client-side resize target: long edge in pixels, never upscaled. */
 const IMAGE_RESIZE_MAX_EDGE = 1600;
 /** JPEG quality for the resized copy -- high enough that the loss is not visible. */
@@ -139,6 +154,7 @@ function fieldPhotoErrorKind(err) {
   const { status, code } = err || {};
   if (FIELD_PHOTO_LIMIT_REASONS.includes(code)) return code;
   if (!status) return 'NETWORK';
+  if (code === 'IMAGE_TOO_LARGE') return 'RESOLUTION';
   if (status === 413) return 'SIZE';
   if (status === 400) return 'TYPE';
   if (status === 401) return 'AUTH';
@@ -159,6 +175,8 @@ module.exports = {
   IMAGE_RESIZE_JPEG_QUALITY,
   FIELD_PHOTO_LIMIT_REASONS,
   FIELD_PHOTO_REPORT_REASONS,
+  FIELD_PLACEHOLDER_IMAGE_MARKER,
+  realFieldCover,
   computeFieldPhotoAllowance,
   validateFieldPhotoFile,
   computeResizedDimensions,

@@ -231,9 +231,25 @@ describe('planFieldPhotoBatch', () => {
   });
 });
 
+describe('realFieldCover', () => {
+  const { realFieldCover } = require('./upload');
+  test.each([null, undefined, '', '   ', 42])('%p -> null', (v) => expect(realFieldCover(v)).toBeNull());
+  test('the stock placeholder counts as no cover', () => {
+    expect(realFieldCover('https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&h=300&fit=crop')).toBeNull();
+  });
+  test('a real photo is returned trimmed', () => {
+    expect(realFieldCover(' https://res.cloudinary.com/x/a.jpg ')).toBe('https://res.cloudinary.com/x/a.jpg');
+  });
+});
+
 describe('fieldPhotoErrorKind', () => {
   test.each(['FIELD_FULL', 'PENDING_PER_FIELD', 'PENDING_TOTAL', 'DAILY'])('limit code %s wins over the status', (code) => {
     expect(fieldPhotoErrorKind({ status: 409, code })).toBe(code);
+  });
+
+  test('IMAGE_TOO_LARGE (pixel cap) maps to RESOLUTION, a plain 413 stays SIZE', () => {
+    expect(fieldPhotoErrorKind({ status: 413, code: 'IMAGE_TOO_LARGE' })).toBe('RESOLUTION');
+    expect(fieldPhotoErrorKind({ status: 413, code: 'FILE_TOO_LARGE' })).toBe('SIZE');
   });
 
   test.each([

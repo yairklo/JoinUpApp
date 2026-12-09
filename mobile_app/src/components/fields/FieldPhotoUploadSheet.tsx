@@ -21,6 +21,8 @@ function errorText(t: T, kind: FieldPhotoErrorKind): string {
             return t('fieldPhotos.errorType', 'סוג הקובץ לא נתמך. אפשר להעלות JPEG, PNG, WEBP או GIF');
         case 'SIZE':
             return t('fieldPhotos.errorSize', 'התמונה גדולה מדי (עד 5MB)');
+        case 'RESOLUTION':
+            return t('fieldPhotos.errorResolution', 'רזולוציית התמונה גבוהה מדי. נסו תמונה קטנה יותר או צלמו ברזולוציה נמוכה יותר');
         case 'FIELD_FULL':
             return t('fieldPhotos.errorFieldFull', { defaultValue: 'הגלריה של המגרש מלאה ({{max}} תמונות)', max: MAX_FIELD_PHOTOS });
         case 'PENDING_PER_FIELD':
