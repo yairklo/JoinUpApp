@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, FlatList, Pressable, TouchableOpacity, ActivityIndicator, type ViewToken } from 'react-native';
+import { View, Text, FlatList, Pressable, TouchableOpacity, ActivityIndicator, Alert, type ViewToken } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@clerk/clerk-expo';
 import { useTranslation } from 'react-i18next';
@@ -72,16 +72,27 @@ export default function FieldGallery({ fieldId, fieldName, fallbackImage }: Fiel
     const [removingId, setRemovingId] = useState<string | null>(null);
     const [reportingId, setReportingId] = useState<string | null>(null);
 
+    // A session token is short-lived: ask for it at the moment of each request, never keep one
+    // around, and treat "none" (expired session, or getToken throwing) as a value, not a crash.
+    const freshToken = useCallback(async (): Promise<string | null> => {
+        try {
+            return (await getToken()) ?? null;
+        } catch {
+            return null;
+        }
+    }, [getToken]);
+
     const load = useCallback(async () => {
         try {
-            const token = isSignedIn ? await getToken() : null;
+            // Signed in but no token: show the public list rather than nothing.
+            const token = isSignedIn ? await freshToken() : null;
             setData(await fieldPhotosApi.list(fieldId, token));
         } catch {
             // Keep the cover photo; the gallery is not worth an error state of its own.
         } finally {
             setLoaded(true);
         }
-    }, [fieldId, getToken, isSignedIn]);
+    }, [fieldId, freshToken, isSignedIn]);
 
     useEffect(() => {
         void load();
@@ -114,8 +125,12 @@ export default function FieldGallery({ fieldId, fieldName, fallbackImage }: Fiel
     const removeMine = async (photoId: string) => {
         setRemovingId(photoId);
         try {
-            const token = await getToken();
-            if (token) await fieldPhotosApi.remove(fieldId, photoId, token);
+            const token = await freshToken();
+            if (!token) {
+                Alert.alert(t('fieldPhotos.errorAuth', 'נדרש להתחבר מחדש'));
+                return;
+            }
+            await fieldPhotosApi.remove(fieldId, photoId, token);
             await load();
         } catch {
             // Left in place; the user can try again.

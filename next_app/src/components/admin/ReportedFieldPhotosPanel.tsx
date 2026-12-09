@@ -29,8 +29,12 @@ export default function ReportedFieldPhotosPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // The entry a dialog is about stays set after it closes (only `open` flips), so the dialog's
+  // accessible name and text do not go blank during MUI's close animation.
   const [viewing, setViewing] = useState<ReportedFieldPhoto | null>(null);
+  const [viewerOpen, setViewerOpen] = useState(false);
   const [confirmingRemove, setConfirmingRemove] = useState<ReportedFieldPhoto | null>(null);
+  const [removeOpen, setRemoveOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -98,7 +102,7 @@ export default function ReportedFieldPhotosPanel() {
                   sx={{ p: 1.5, borderRadius: 2, border: 1, borderColor: "divider" }}
                 >
                   <ButtonBase
-                    onClick={() => setViewing(entry)}
+                    onClick={() => { setViewing(entry); setViewerOpen(true); }}
                     aria-label={`הגדלת תמונה שדווחה ב${photo.field.name}`}
                     sx={{
                       width: { xs: "100%", sm: 120 },
@@ -146,7 +150,7 @@ export default function ReportedFieldPhotosPanel() {
                       variant="contained"
                       startIcon={<DeleteIcon />}
                       disabled={busyId === photo.id}
-                      onClick={() => setConfirmingRemove(entry)}
+                      onClick={() => { setConfirmingRemove(entry); setRemoveOpen(true); }}
                     >
                       הסרת התמונה
                     </Button>
@@ -166,21 +170,21 @@ export default function ReportedFieldPhotosPanel() {
         )}
       </CardContent>
       <ConfirmDialog
-        open={!!confirmingRemove}
+        open={removeOpen && !!confirmingRemove}
         title="להסיר את התמונה?"
         message={`התמונה תוסר מהמגרש "${confirmingRemove?.photo.field.name ?? ""}" ותימחק, יחד עם הדיווחים עליה.`}
         confirmLabel="הסרת התמונה"
         destructive
-        onClose={() => setConfirmingRemove(null)}
+        onClose={() => setRemoveOpen(false)}
         onConfirm={() => {
           const entry = confirmingRemove;
-          setConfirmingRemove(null);
+          setRemoveOpen(false);
           if (entry) void act(entry, "remove");
         }}
       />
       <FieldPhotoViewer
-        open={!!viewing}
-        onClose={() => setViewing(null)}
+        open={viewerOpen && !!viewing}
+        onClose={() => setViewerOpen(false)}
         fieldName={viewing?.photo.field.name ?? ""}
         photos={viewing ? [{ id: viewing.photo.id, url: viewing.photo.url }] : []}
         startIndex={0}
