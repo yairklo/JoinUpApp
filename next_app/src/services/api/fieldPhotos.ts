@@ -34,6 +34,9 @@ export interface ReportedFieldPhoto {
     count: number;
     reasons: Partial<Record<FieldPhotoReportReason, number>>;
     firstReportedAt: string;
+    lastReportedAt?: string;
+    /** 3+ open reports: hidden from public lists until an admin decides. Resolving restores it. */
+    hidden?: boolean;
 }
 
 export type UploadError = Error & { status?: number; code?: string };

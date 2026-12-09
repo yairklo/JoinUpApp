@@ -127,6 +127,7 @@ export default function ReportedFieldPhotosPanel() {
                       {new Date(entry.firstReportedAt).toLocaleDateString("he-IL")}
                     </Typography>
                     <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+                      {entry.hidden && <Chip size="small" color="warning" label="מוסתרת מהציבור עד להחלטה" />}
                       {(Object.entries(entry.reasons) as [keyof typeof REPORT_REASON_LABELS, number][]).map(([reason, n]) => (
                         <Chip
                           key={reason}
@@ -155,7 +156,7 @@ export default function ReportedFieldPhotosPanel() {
                       disabled={busyId === photo.id}
                       onClick={() => act(entry, "dismiss")}
                     >
-                      התעלמות
+                      {entry.hidden ? "שחזור (הצגה מחדש)" : "התעלמות"}
                     </Button>
                   </Stack>
                 </Stack>
