@@ -17,6 +17,7 @@ import BackButton from '@/components/ui/BackButton';
 import FieldGallery from '@/components/fields/FieldGallery';
 import OpenInMapButton from '@/components/OpenInMapButton';
 import { parseCoordinate } from '@joinup/shared/parking';
+import { realFieldCover } from '@joinup/shared/upload';
 
 const CHART_MAX_HEIGHT = 120;
 
@@ -179,7 +180,7 @@ export default function FieldProfileScreen() {
                             fieldId={fieldId}
                             fieldName={field.name}
                             // Shown until the gallery loads. The stock placeholder is not a photo of this field.
-                            fallbackImage={field.image && !field.image.includes('images.unsplash.com') ? field.image : null}
+                            fallbackImage={realFieldCover(field.image)}
                         />
                         <View style={{ position: 'absolute', top: 12, right: 12 }}>
                             <FavoriteButton fieldId={fieldId} />

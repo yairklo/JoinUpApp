@@ -36,6 +36,11 @@ export interface FieldPhotoAllowance {
 
 export function computeFieldPhotoAllowance(input: FieldPhotoAllowanceInput): FieldPhotoAllowance;
 
+/** Substring identifying the stock placeholder photo field creation fills in. */
+export const FIELD_PLACEHOLDER_IMAGE_MARKER: string;
+/** The field's real cover, or null for missing / blank / the stock placeholder. */
+export function realFieldCover(image: string | null | undefined): string | null;
+
 export type FieldPhotoFileError = 'TYPE' | 'SIZE' | 'RESOLUTION';
 export function validateFieldPhotoFile(file: { mimetype?: string | null; size?: number | null }): FieldPhotoFileError | null;
 
