@@ -2057,6 +2057,7 @@
     "errorPendingField": "You already have {{max}} photos pending review for this field",
     "errorPendingTotal": "You have many photos pending review. You can add more once they're reviewed",
     "errorSize": "The photo is too large (up to 5MB)",
+    "errorResolution": "The photo resolution is too high. Try a smaller photo or a lower camera resolution",
     "errorType": "Unsupported file type. Use JPEG, PNG, WEBP or GIF",
     "errorUnknown": "Upload failed, try again",
     "galleryLabel": "Photos of {{name}}",

@@ -151,8 +151,13 @@ function handleSingleUpload(upload, fieldName) {
   return (req, res, next) => {
     upload.single(fieldName)(req, res, (err) => {
       if (err) {
-        const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
-        return res.status(status).json({ error: err.message || 'Invalid image upload' });
+        // `code` lets clients show a localized message instead of the English text.
+        const tooLarge = err.code === 'LIMIT_FILE_SIZE' || err.code === 'IMAGE_TOO_LARGE';
+        const body = { error: err.message || 'Invalid image upload' };
+        if (err.code === 'IMAGE_TOO_LARGE') body.code = 'IMAGE_TOO_LARGE';
+        else if (err.code === 'LIMIT_FILE_SIZE') body.code = 'FILE_TOO_LARGE';
+        else if (err.code === 'INVALID_IMAGE') body.code = 'INVALID_IMAGE';
+        return res.status(tooLarge ? 413 : 400).json(body);
       }
       if (req.file) {
         res.on('finish', () => {

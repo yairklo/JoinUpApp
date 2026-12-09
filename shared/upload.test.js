@@ -236,6 +236,11 @@ describe('fieldPhotoErrorKind', () => {
     expect(fieldPhotoErrorKind({ status: 409, code })).toBe(code);
   });
 
+  test('IMAGE_TOO_LARGE (pixel cap) maps to RESOLUTION, a plain 413 stays SIZE', () => {
+    expect(fieldPhotoErrorKind({ status: 413, code: 'IMAGE_TOO_LARGE' })).toBe('RESOLUTION');
+    expect(fieldPhotoErrorKind({ status: 413, code: 'FILE_TOO_LARGE' })).toBe('SIZE');
+  });
+
   test.each([
     [413, 'SIZE'],
     [400, 'TYPE'],

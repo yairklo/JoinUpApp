@@ -36,7 +36,7 @@ export interface FieldPhotoAllowance {
 
 export function computeFieldPhotoAllowance(input: FieldPhotoAllowanceInput): FieldPhotoAllowance;
 
-export type FieldPhotoFileError = 'TYPE' | 'SIZE';
+export type FieldPhotoFileError = 'TYPE' | 'SIZE' | 'RESOLUTION';
 export function validateFieldPhotoFile(file: { mimetype?: string | null; size?: number | null }): FieldPhotoFileError | null;
 
 export function computeResizedDimensions(

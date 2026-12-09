@@ -139,6 +139,7 @@ function fieldPhotoErrorKind(err) {
   const { status, code } = err || {};
   if (FIELD_PHOTO_LIMIT_REASONS.includes(code)) return code;
   if (!status) return 'NETWORK';
+  if (code === 'IMAGE_TOO_LARGE') return 'RESOLUTION';
   if (status === 413) return 'SIZE';
   if (status === 400) return 'TYPE';
   if (status === 401) return 'AUTH';
