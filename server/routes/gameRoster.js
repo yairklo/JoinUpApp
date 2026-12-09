@@ -524,7 +524,7 @@ router.post('/:id/leave', authenticateToken, rejectIfCancelled, async (req, res)
     const isOrganizer = game.organizerId === req.user.id;
     let successor = null;
     if (isOrganizer) {
-      // The organizer may not leave without explicitly appointing the next one, so a game is never
+      // The organizer may not leave without a successor (explicit, or auto-picked for old clients), so a game is never
       // left without an admin. The appointee must be another confirmed participant.
       let successorId = typeof req.body?.successorId === 'string' ? req.body.successorId : '';
       const eligible = participants.filter((p) => p.status === 'CONFIRMED' && p.userId !== req.user.id);

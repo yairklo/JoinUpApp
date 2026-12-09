@@ -403,10 +403,16 @@ router.post('/fields/:id/photos/:photoId/report', authenticateToken, reportLimit
     if (nowHidden) {
       await prisma.$transaction(async (tx) => {
         await lockFieldForPhotos(tx, fieldId);
-        await syncFieldCover(tx, fieldId);
+        await syncFieldCover(tx, fieldId, { keepLegacyCover: true });
       });
     }
-    if (reason === 'PEOPLE') notifyAdminsOfPeopleReport(fieldId, nowHidden, req.io);
+    // Once per photo: when its first open PEOPLE report arrives, and again when it gets hidden.
+    if (reason === 'PEOPLE') {
+      const openPeople = await prisma.fieldPhotoReport.count({ where: { photoId, resolvedAt: null, reason: 'PEOPLE' } });
+      if (openPeople === 1 || (nowHidden && openReports === AUTO_HIDE_REPORT_THRESHOLD)) {
+        notifyAdminsOfPeopleReport(fieldId, nowHidden, req.io);
+      }
+    }
     res.status(201).json({ ok: true, hidden: nowHidden });
   } catch (error) {
     console.error('Report field photo error:', error);
@@ -482,7 +488,7 @@ router.post('/field-photos/:id/reports/resolve', authenticateToken, requireAdmin
       // Resolving is the admin's "restore": a hidden photo is public again, and may be the cover.
       if (photo) {
         await lockFieldForPhotos(tx, photo.fieldId);
-        await syncFieldCover(tx, photo.fieldId);
+        await syncFieldCover(tx, photo.fieldId, { keepLegacyCover: true });
       }
       return resolved;
     });

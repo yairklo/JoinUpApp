@@ -415,7 +415,7 @@ router.delete('/:seriesId/subscribe', authenticateToken, async (req, res) => {
     const series = await prisma.gameSeries.findUnique({ where: { id: seriesId }, select: { organizerId: true } });
     let successorId = null;
     if (series && series.organizerId === userId) {
-      // The organizer may not leave without appointing another member as organizer, so a group is
+      // The organizer may not leave without a successor (explicit, or auto-picked for old clients), so a group is
       // never left without an admin.
       successorId = typeof req.body?.successorId === 'string' ? req.body.successorId : '';
       if (!successorId) {

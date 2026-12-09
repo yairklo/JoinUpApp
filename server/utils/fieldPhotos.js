@@ -60,10 +60,20 @@ async function nextSortOrder(db, fieldId) {
  * that reads the single cover -- field cards, map previews, game payloads -- needs no change.
  * Call after anything that changes which approved photo is first.
  */
-async function syncFieldCover(db, fieldId) {
+async function syncFieldCover(db, fieldId, { keepLegacyCover = false } = {}) {
   // The cover is the first photo the public can see, so an auto-hidden photo never stays the cover.
   const [first] = await approvedPhotos(db, fieldId);
   const image = first ? first.url : null;
+  if (!first && keepLegacyCover) {
+    // Nothing public to point at. Only clear a cover that IS one of this field's gallery photos
+    // (one just auto-hidden or restored); a legacy cover that was never a FieldPhoto row stays.
+    // Only the report paths ask for this: a deleted photo's cover must still clear.
+    const current = await db.field.findUnique({ where: { id: fieldId }, select: { image: true } });
+    if (current && current.image) {
+      const isGalleryPhoto = await db.fieldPhoto.findFirst({ where: { fieldId, url: current.image }, select: { id: true } });
+      if (!isGalleryPhoto) return current.image;
+    }
+  }
   await db.field.update({ where: { id: fieldId }, data: { image } });
   return image;
 }

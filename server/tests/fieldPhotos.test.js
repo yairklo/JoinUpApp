@@ -831,6 +831,33 @@ describe('Field photo gallery', () => {
       expect(field.image).toBe(rows.find((r) => r.id === 'cover').url);
     });
 
+    test('hiding the only gallery photo keeps a legacy cover that is not a gallery photo', async () => {
+      rows.length = 0;
+      field.image = 'https://example.com/legacy-cover.jpg';
+      addRow({ id: 'solo', status: 'APPROVED', sortOrder: 0, uploadedById: null });
+      const tok = (n) => as(`mock_token_rep${n}`);
+      await report(tok(1), 'solo', { reason: 'OTHER' });
+      await report(tok(2), 'solo', { reason: 'OTHER' });
+      expect((await report(tok(3), 'solo', { reason: 'OTHER' })).body.hidden).toBe(true);
+      expect(field.image).toBe('https://example.com/legacy-cover.jpg');
+    });
+
+    test('PEOPLE notifications are sent once per photo, plus once when it gets hidden', async () => {
+      const prev = process.env.ADMIN_USER_IDS;
+      process.env.ADMIN_USER_IDS = 'user_admin_fp';
+      const notify = jest.spyOn(notificationService, 'sendNotificationToMany').mockResolvedValue({});
+      spy(prisma.user, 'findMany', async () => [{ id: 'user_admin_fp' }]);
+      try {
+        const tok = (n) => as(`mock_token_rep${n}`);
+        for (const n of [1, 2, 3]) await report(tok(n), 'pub', { reason: 'PEOPLE' });
+        await new Promise((r) => setTimeout(r, 30));
+        expect(notify).toHaveBeenCalledTimes(2); // 1st report, and the 3rd that hid it
+      } finally {
+        notify.mockRestore();
+        if (prev === undefined) delete process.env.ADMIN_USER_IDS; else process.env.ADMIN_USER_IDS = prev;
+      }
+    });
+
     test('a PEOPLE report notifies the allowlisted admins; other reasons do not', async () => {
       const prev = process.env.ADMIN_USER_IDS;
       process.env.ADMIN_USER_IDS = 'user_admin_fp';
