@@ -1,4 +1,5 @@
 const express = require('express');
+const { pickSuccessorId } = require('../utils/pickSuccessor');
 const { authenticateToken, attachOptionalUser } = require('../utils/auth');
 const { prisma } = require('../lib/prisma');
 const { leaveChatMemberships } = require('../utils/socketChatRooms');
@@ -418,10 +419,18 @@ router.delete('/:seriesId/subscribe', authenticateToken, async (req, res) => {
       // never left without an admin.
       successorId = typeof req.body?.successorId === 'string' ? req.body.successorId : '';
       if (!successorId) {
-        return res.status(400).json({
-          error: 'מנהל לא יכול לעזוב את הקבוצה בלי למנות מנהל אחר במקומו',
-          code: 'ADMIN_SUCCESSOR_REQUIRED',
+        // Old mobile builds don't send a successor: pick the earliest-joined member (adults first).
+        const members = await prisma.seriesParticipant.findMany({
+          where: { seriesId, userId: { not: userId } },
+          select: { userId: true, createdAt: true, user: { select: { birthDate: true } } },
         });
+        successorId = pickSuccessorId(members.map((m) => ({ userId: m.userId, createdAt: m.createdAt, birthDate: m.user?.birthDate })));
+        if (!successorId) {
+          return res.status(400).json({
+            error: 'מנהל לא יכול לעזוב את הקבוצה בלי למנות מנהל אחר במקומו',
+            code: 'ADMIN_SUCCESSOR_REQUIRED',
+          });
+        }
       }
       if (successorId === userId) {
         return res.status(400).json({ error: 'המנהל החדש חייב להיות חבר בקבוצה', code: 'INVALID_SUCCESSOR' });

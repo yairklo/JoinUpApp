@@ -1,4 +1,5 @@
 const express = require('express');
+const { pickSuccessorId } = require('../utils/pickSuccessor');
 const { publicDisplayName } = require('../utils/publicName');
 const { authenticateToken } = require('../utils/auth');
 const { safeUpsertUserFromAuth } = require('../utils/userSync');
@@ -532,7 +533,7 @@ router.post('/:id/leave', authenticateToken, rejectIfCancelled, async (req, res)
     if (isOrganizer) {
       // The organizer may not leave without explicitly appointing the next one, so a game is never
       // left without an admin. The appointee must be another confirmed participant.
-      const successorId = typeof req.body?.successorId === 'string' ? req.body.successorId : '';
+      let successorId = typeof req.body?.successorId === 'string' ? req.body.successorId : '';
       const eligible = participants.filter((p) => p.status === 'CONFIRMED' && p.userId !== req.user.id);
       if (!eligible.length) {
         return res.status(400).json({
@@ -541,10 +542,13 @@ router.post('/:id/leave', authenticateToken, rejectIfCancelled, async (req, res)
         });
       }
       if (!successorId) {
-        return res.status(400).json({
-          error: 'מנהל לא יכול לעזוב את המשחק בלי למנות מנהל אחר במקומו',
-          code: 'ADMIN_SUCCESSOR_REQUIRED',
+        // Old mobile builds don't send a successor: pick the earliest-joined confirmed adult.
+        const users = await prisma.user.findMany({
+          where: { id: { in: eligible.map((p) => p.userId) } },
+          select: { id: true, birthDate: true },
         });
+        const birth = new Map(users.map((u) => [u.id, u.birthDate]));
+        successorId = pickSuccessorId(eligible.map((p) => ({ userId: p.userId, createdAt: p.createdAt, birthDate: birth.get(p.userId) })));
       }
       successor = eligible.find((p) => p.userId === successorId);
       if (!successor) {
