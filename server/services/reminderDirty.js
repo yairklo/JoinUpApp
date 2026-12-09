@@ -10,6 +10,10 @@ const DIRTY_KEY = redisLib.key('reminders', 'dirty');
 const DIRTY_TTL_MS = MAX_SLEEP_MS;          // outlives one max sleep; the 60s check is what matters
 const DIRTY_CHECK_MS = 60 * 1000;
 const REDIS_OP_TIMEOUT_MS = 2000;
+// When DEL keeps failing the key stays set and every 60s tick would re-plan (a DB query each
+// time, which keeps Neon awake). After a failed DEL, replans triggered by the flag are spaced
+// at least this far apart.
+const DIRTY_REPLAN_COOLDOWN_MS = 10 * 60 * 1000;
 
 function defaultClient() {
   return redisLib.getRedis();
@@ -57,14 +61,19 @@ function markReminderDirty({ getClient, logger = console } = {}) {
   });
 }
 
-/** DEL. Logs and swallows errors so a Redis blip cannot block the leader from starting. */
+/**
+ * DEL. Logs and swallows errors so a Redis blip cannot block the leader from starting.
+ * Resolves false only when a DEL was attempted and failed (true when cleared or nothing to clear).
+ */
 async function clearReminderDirty({ getClient, logger = console } = {}) {
   const client = clientFrom({ getClient, logger });
-  if (!client || typeof client.del !== 'function') return;
+  if (!client || typeof client.del !== 'function') return true;
   try {
     await withTimeout(client.del(DIRTY_KEY));
+    return true;
   } catch (err) {
     logger.error('[REMINDERS] clearing dirty flag failed:', err);
+    return false;
   }
 }
 
@@ -94,9 +103,13 @@ function startReminderDirtyWatch({
   shouldRun = () => true,
   logger = console,
   intervalMs = DIRTY_CHECK_MS,
+  cooldownMs = DIRTY_REPLAN_COOLDOWN_MS,
+  now = Date.now,
 } = {}) {
   let timer = null;
   let stopped = false;
+  // Set when a DEL failed after a nudge: until then the key is still there and would re-fire.
+  let nextReplanAt = 0;
 
   function running() {
     if (stopped) return false;
@@ -112,13 +125,16 @@ function startReminderDirtyWatch({
     // Do not delete on a miss, a timeout, or after leadership was lost during the GET.
     // The new leader sweeps on acquire; a key that is still set is its problem.
     if (!dirty || !running()) return;
+    if (now() < nextReplanAt) return; // DEL has been failing: leave the key, retry after the cooldown
     try {
       onDirty();
     } catch (err) {
       logger.error('[REMINDERS] dirty flag nudge failed:', err);
       return; // leave the key so the next tick can retry
     }
-    if (running()) await clearReminderDirty({ getClient, logger });
+    if (!running()) return;
+    const cleared = await clearReminderDirty({ getClient, logger });
+    nextReplanAt = cleared ? 0 : now() + cooldownMs;
   }
 
   function arm() {
@@ -142,6 +158,7 @@ module.exports = {
   DIRTY_KEY,
   DIRTY_TTL_MS,
   DIRTY_CHECK_MS,
+  DIRTY_REPLAN_COOLDOWN_MS,
   REDIS_OP_TIMEOUT_MS,
   markReminderDirty,
   clearReminderDirty,

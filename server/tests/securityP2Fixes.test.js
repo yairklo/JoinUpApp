@@ -317,6 +317,31 @@ describe('security fixes for roster handoff, series access, and broadcasts', () 
     expect((await prisma.gameSeries.findUnique({ where: { id: series.id } })).organizerId).toBe(EARLY);
   });
 
+  test('a committed roster change wakes the reminder planner; a rejected one does not', async () => {
+    const gameScheduler = require('../services/gameScheduler');
+    const nudge = jest.spyOn(gameScheduler, 'nudgeReminders').mockImplementation(() => {});
+    try {
+      const game = await makeGame({
+        participants: {
+          create: [
+            { userId: ORG, status: 'CONFIRMED', createdAt: T0 },
+            { userId: EARLY, status: 'CONFIRMED', createdAt: T1 },
+          ],
+        },
+      });
+      // Not a participant: 400, nothing written, no wake.
+      let res = await request(app).post(`/api/games/${game.id}/leave`).set(auth('tok_late'));
+      expect(res.statusCode).toBe(400);
+      expect(nudge).not.toHaveBeenCalled();
+
+      res = await request(app).post(`/api/games/${game.id}/leave`).set(auth('tok_early'));
+      expect(res.statusCode).toBe(200);
+      expect(nudge).toHaveBeenCalledTimes(1);
+    } finally {
+      nudge.mockRestore();
+    }
+  });
+
   test('a waitlisted participant is not an eligible successor; a regular member can still leave', async () => {
     const game = await makeGame({
       participants: {

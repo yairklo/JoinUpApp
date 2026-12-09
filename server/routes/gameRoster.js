@@ -26,25 +26,15 @@ const { isGameInsider, isGuestWindowClosed } = require('../utils/membersGuests')
 const { lockGameRow } = require('../utils/gameRowLock');
 
 const gameScheduler = require('../services/gameScheduler');
+const { nudgeAfterRosterCommit } = require('../services/rosterWake');
 const notifCopy = require('../utils/notificationCopy');
 
 const router = express.Router();
 
-// Every roster mutation (join, approve a request, waitlist promote/offer accept, organizer add,
-// lottery seating via /join, ...) can create or confirm a Participation, i.e. a new reminder
-// moment. The reminder driver sleeps until the next due moment, so wake its planner once the
-// request has finished (after commit). Debounced, forwarded to the job leader if needed; an early
-// wake from a leave/remove is harmless.
-// Scoped to the roster endpoints (this router is mounted at the games root, so an unscoped hook
-// would also fire for teams/roles/pick-session writes). 'close' fires even if the client hangs up
-// before the response is flushed; the commit has happened by then either way.
-const ROSTER_WRITE = /^\/[^/]+\/(join|leave|waitlist-bypass\/[^/]+|waitlist-confirm|join-requests\/[^/]+\/approve|participants(\/[^/]+)?)$/;
-router.use(ROSTER_WRITE, (req, res, next) => {
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
-    res.once('close', () => { if (res.statusCode < 400) gameScheduler.nudgeReminders(); });
-  }
-  next();
-});
+// Every roster commit that can create or confirm a Participation (join, approve, waitlist
+// promote/accept, organizer add/remove, leave) calls nudgeAfterRosterCommit() right after its
+// transaction, which wakes the reminder planner (services/rosterWake.js). It lives in the handlers
+// rather than in a path-matching middleware so a new or renamed route cannot silently miss it.
 
 const REJOINABLE_STATUSES = ['REJECTED', 'NOT_SELECTED', 'CANCELLED'];
 
@@ -148,6 +138,7 @@ router.post('/:id/join', authenticateToken, async (req, res) => {
         where: { id: game.id },
         include: { field: true, participants: { include: { user: true } } }
       });
+      nudgeAfterRosterCommit();
       broadcastGameUpdate(req.io, game.id, updated).catch(err => console.error('[SOCKET] Failed to broadcast game update', game.id, err));
       // Re-resolve access: a fresh PENDING request must not unlock the roster of a friends-only game.
       const viewerAccess = access === 'REQUEST' ? await getGameAccess(prisma, updated, req.user.id, { isAdmin: !!req.user?.isAdmin }) : 'FULL';
@@ -373,6 +364,7 @@ router.post('/:id/join-requests/:userId/approve', authenticateToken, rejectIfCan
       where: { id: gameId },
       include: { field: true, participants: { include: { user: true } } }
     });
+    nudgeAfterRosterCommit();
     broadcastGameUpdate(req.io, gameId, updated).catch(err => console.error('[SOCKET] Failed to broadcast game update', gameId, err));
     return res.json(mapGameForClient(updated, req.user.id));
   } catch (e) {
@@ -465,6 +457,7 @@ router.post('/:id/waitlist-bypass/:userId', authenticateToken, rejectIfCancelled
       where: { id: gameId },
       include: { field: true, participants: { include: { user: true } } }
     });
+    nudgeAfterRosterCommit();
     broadcastGameUpdate(req.io, gameId, updated).catch(err => console.error('[SOCKET] Failed to broadcast game update', gameId, err));
 
     return res.json({ success: true, game: mapGameForClient(updated, req.user.id) });
@@ -598,6 +591,7 @@ router.post('/:id/leave', authenticateToken, rejectIfCancelled, async (req, res)
       where: { id: game.id },
       include: { field: true, participants: { include: { user: true } } }
     });
+    nudgeAfterRosterCommit();
     broadcastGameUpdate(req.io, game.id, updated).catch(err => console.error('[SOCKET] Failed to broadcast game update', game.id, err));
     res.json(applyViewerAccess(mapGameForClient(updated, req.user.id), leaverAccess));
   } catch (error) {
@@ -663,6 +657,7 @@ router.post('/:id/waitlist-confirm', authenticateToken, rejectIfCancelled, async
       }
     });
     // Await so recipients (and this client's lists) get CONFIRMED / leave before the HTTP response returns.
+    nudgeAfterRosterCommit();
     await broadcastGameUpdate(req.io, game.id, updated);
     return res.json(mapGameForClient(updated, req.user.id));
   } catch (error) {
@@ -738,6 +733,7 @@ router.post('/:id/participants', authenticateToken, rejectIfCancelled, async (re
       where: { id: gameId },
       include: { field: true, participants: { include: { user: true } } }
     });
+    nudgeAfterRosterCommit();
     broadcastGameUpdate(req.io, gameId, updated).catch(err => console.error('[SOCKET] Failed to broadcast game update', gameId, err));
 
     // Immediate in-app + push for the friend who was manually added (not a self-join).
@@ -837,6 +833,7 @@ router.delete('/:id/participants/:userId', authenticateToken, rejectIfCancelled,
       where: { id: gameId },
       include: { field: true, participants: { include: { user: true } } }
     });
+    nudgeAfterRosterCommit();
     broadcastGameUpdate(req.io, gameId, updated).catch(err => console.error('[SOCKET] Failed to broadcast game update', gameId, err));
     return res.json(mapGameForClient(updated, req.user.id));
   } catch (error) {

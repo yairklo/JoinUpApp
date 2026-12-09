@@ -302,3 +302,60 @@ test('a failing game sweep does not stop the tournament sweep (and vice versa)',
   expect(f.deps.runTournamentReminders).toHaveBeenCalledTimes(2);
   expect(f.deps.runGameReminders).toHaveBeenCalledTimes(2);
 });
+
+test('split-worker mode (direct, no leader lock) also watches the dirty flag set by the web process', async () => {
+  const fake = makeFakeRedis();
+  const planReminderWake = jest.fn(async () => Date.now() + 5 * 60 * 60 * 1000);
+  const f = build({ useLeaderLock: false, httpEnabled: false, planReminderWake, getRedis: () => fake });
+  const rt = createJobsRuntime(f.deps);
+  await rt.start('IO');
+  await jest.advanceTimersByTimeAsync(0);
+  expect(f.deps.runGameReminders).toHaveBeenCalledTimes(1);
+  expect(planReminderWake).toHaveBeenCalledTimes(1);
+
+  // The web API (jobs disabled there) could only SET the key.
+  await fake.set(DIRTY_KEY, '1', 'PX', DIRTY_TTL_MS);
+  await jest.advanceTimersByTimeAsync(DIRTY_CHECK_MS + 1500);
+  expect(planReminderWake).toHaveBeenCalledTimes(2);
+  expect(fake.data.has(DIRTY_KEY)).toBe(false);
+  await rt.stop();
+});
+
+describe('dirty watch replan rate limit', () => {
+  const { startReminderDirtyWatch, DIRTY_REPLAN_COOLDOWN_MS } = require('../services/reminderDirty');
+
+  test('when DEL keeps failing, flag-triggered replans are at most one per 10 minutes', async () => {
+    const fake = makeFakeRedis();
+    await fake.set(DIRTY_KEY, '1', 'PX', DIRTY_TTL_MS);
+    fake.del.mockRejectedValue(new Error('del failed'));
+    const onDirty = jest.fn();
+    const stop = startReminderDirtyWatch({ getClient: () => fake, onDirty, logger: quiet });
+    try {
+      await jest.advanceTimersByTimeAsync(DIRTY_CHECK_MS + 100);
+      expect(onDirty).toHaveBeenCalledTimes(1);
+      // 8 more minutes of ticks with the key still there: no more replans.
+      await jest.advanceTimersByTimeAsync(8 * 60 * 1000);
+      expect(onDirty).toHaveBeenCalledTimes(1);
+      await jest.advanceTimersByTimeAsync(DIRTY_REPLAN_COOLDOWN_MS);
+      expect(onDirty).toHaveBeenCalledTimes(2);
+    } finally {
+      stop();
+    }
+  });
+
+  test('when DEL works, a new flag is honoured on the very next check (no cooldown)', async () => {
+    const fake = makeFakeRedis();
+    const onDirty = jest.fn();
+    const stop = startReminderDirtyWatch({ getClient: () => fake, onDirty, logger: quiet });
+    try {
+      await fake.set(DIRTY_KEY, '1', 'PX', DIRTY_TTL_MS);
+      await jest.advanceTimersByTimeAsync(DIRTY_CHECK_MS + 100);
+      expect(onDirty).toHaveBeenCalledTimes(1);
+      await fake.set(DIRTY_KEY, '1', 'PX', DIRTY_TTL_MS);
+      await jest.advanceTimersByTimeAsync(DIRTY_CHECK_MS);
+      expect(onDirty).toHaveBeenCalledTimes(2);
+    } finally {
+      stop();
+    }
+  });
+});

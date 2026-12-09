@@ -83,22 +83,21 @@ function createJobsRuntime({
     }
     // A stale dirty flag from before this process became leader is covered by the sweep below.
     // Drop it first so the 60s watch does not immediately plan again. Redis only — no Prisma.
-    if (useLeaderLock) {
-      await clearReminderDirty({ getClient: getRedis, logger });
-    }
+    await clearReminderDirty({ getClient: getRedis, logger });
     reminderScheduler.start();
-    // Lost cross-process wakes (publish failed) set a Redis key. While we lead, GET it every
-    // 60s and nudge only if it was set, then DEL. An empty key does not touch the planner or
-    // the DB. A delivered wake clears the key itself, so this watch does not plan again.
-    // Direct mode has no leader and does not run this watch.
-    if (useLeaderLock) {
-      stopDirtyWatch = startReminderDirtyWatch({
-        getClient: getRedis,
-        logger,
-        shouldRun: mayContinue,
-        onDirty: () => { if (reminderScheduler) reminderScheduler.nudge(); },
-      });
-    }
+    // Lost cross-process wakes (publish failed) set a Redis key. While we are the runner, GET it
+    // every 60s and nudge only if it was set, then DEL (at most one replan per 10 min if the DEL
+    // keeps failing). An empty key does not touch the planner or the DB. A delivered wake clears
+    // the key itself, so this watch does not plan again. Runs in every job-running mode: under the
+    // leader lock only the holder acts (mayContinue), and in split mode the dedicated worker.js
+    // (direct mode, no lock) is the only process that can ever see the web API's flag. With no
+    // Redis the watch is a no-op.
+    stopDirtyWatch = startReminderDirtyWatch({
+      getClient: getRedis,
+      logger,
+      shouldRun: mayContinue,
+      onDirty: () => { if (reminderScheduler) reminderScheduler.nudge(); },
+    });
     // Drain any review backlog left by a crash/redeploy/previous leader.
     gameScheduler.triggerReviewQueue();
     logger.log('🔔 Notification workers started');
