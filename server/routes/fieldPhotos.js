@@ -14,7 +14,11 @@ const {
   ensureLocalUser,
   lockUserForPhotos,
   lockFieldForPhotos,
+  AUTO_HIDE_REPORT_THRESHOLD,
 } = require('../utils/fieldPhotos');
+const { parseAdminAllowlist } = require('../utils/admin');
+const notifCopy = require('../utils/notificationCopy');
+const { notificationService } = require('../services/gameService');
 
 // Field photo gallery. Any signed-in user may suggest photos for a field; a suggestion is a
 // PENDING FieldPhoto that only its uploader (and admins) can see until an admin approves it.
@@ -71,12 +75,15 @@ router.get('/fields/:id/photos', attachOptionalUser, async (req, res) => {
     const field = await prisma.field.findUnique({ where: { id: fieldId }, select: { id: true } });
     if (!field) return res.status(404).json({ error: 'Field not found' });
 
-    const photos = await approvedPhotos(prisma, fieldId);
+    // Auto-hidden photos (3+ open reports) are out of the public list but still use up a slot
+    // of the field's cap; admins get them back, flagged, so they can restore or remove them.
+    const all = await approvedPhotos(prisma, fieldId, { includeHidden: true });
+    const photos = req.user?.isAdmin ? all : all.filter((p) => !p.hidden);
     const body = {
       photos: photos.map(photoForClient),
       mine: [],
       remaining: null,
-      fieldFull: photos.length >= MAX_FIELD_PHOTOS,
+      fieldFull: all.length >= MAX_FIELD_PHOTOS,
     };
 
     if (req.user) {
@@ -181,7 +188,7 @@ router.put('/fields/:id/photos/order', authenticateToken, requireAdmin, async (r
     }
 
     const result = await prisma.$transaction(async (tx) => {
-      const current = await approvedPhotos(tx, fieldId);
+      const current = await approvedPhotos(tx, fieldId, { includeHidden: true });
       const known = new Set(current.map((p) => p.id));
       const sameSet = orderedIds.length === known.size
         && new Set(orderedIds).size === orderedIds.length
@@ -191,7 +198,7 @@ router.put('/fields/:id/photos/order', authenticateToken, requireAdmin, async (r
         await tx.fieldPhoto.update({ where: { id: orderedIds[i] }, data: { sortOrder: i } });
       }
       if (orderedIds.length > 0) await syncFieldCover(tx, fieldId);
-      return approvedPhotos(tx, fieldId);
+      return approvedPhotos(tx, fieldId, { includeHidden: true });
     });
 
     if (!result) {
@@ -335,9 +342,33 @@ router.post('/field-photos/:id/reject', authenticateToken, requireAdmin, async (
 
 // ---- Reports on published photos ------------------------------------------------------------
 
+// Admins are the ADMIN_USER_IDS allowlist (Clerk-metadata admins cannot be enumerated). Best
+// effort and never part of the report's response: a failed push must not fail the report.
+function notifyAdminsOfPeopleReport(fieldId, hidden, io) {
+  (async () => {
+    const adminIds = parseAdminAllowlist();
+    if (!adminIds.length) return;
+    const [field, users] = await Promise.all([
+      prisma.field.findUnique({ where: { id: fieldId }, select: { name: true } }),
+      prisma.user.findMany({ where: { id: { in: adminIds } }, select: { id: true } }),
+    ]);
+    const c = notifCopy.fieldPhotoPeopleReport({ fieldName: field?.name, hidden });
+    // No dedicated NotificationType exists (it is a Prisma enum; adding one needs a migration), so
+    // this rides GAME_UPDATED and carries its destination in data.link.
+    await notificationService.sendNotificationToMany(
+      users.map((u) => u.id),
+      'GAME_UPDATED',
+      c.title,
+      c.body,
+      { fieldId, link: '/admin/moderation', ...notifCopy.enData(c) },
+      io,
+    );
+  })().catch((err) => console.error('[NOTIFICATIONS] Failed to notify admins of photo report', fieldId, err));
+}
+
 // POST /api/fields/:id/photos/:photoId/report - flag a published photo (identifiable people,
-// inappropriate, wrong place, ...). It only records the report for the admins; the photo stays up
-// until an admin removes it. One report per user per photo, so repeating it is a harmless no-op.
+// inappropriate, wrong place, ...). It records the report for the admins; the photo stays up until
+// an admin removes it, unless this is the 3rd open report: then it is hidden pending their decision. One report per user per photo, so repeating it is a harmless no-op.
 router.post('/fields/:id/photos/:photoId/report', authenticateToken, reportLimiter, async (req, res) => {
   try {
     const { id: fieldId, photoId } = req.params;
@@ -365,52 +396,95 @@ router.post('/fields/:id/photos/:photoId/report', authenticateToken, reportLimit
       if (error.code !== 'P2002') throw error; // already reported by this user
       return res.json({ ok: true, alreadyReported: true });
     }
-    res.status(201).json({ ok: true });
+
+    const openReports = await prisma.fieldPhotoReport.count({ where: { photoId, resolvedAt: null } });
+    const nowHidden = openReports >= AUTO_HIDE_REPORT_THRESHOLD;
+    // Crossing the threshold hides the photo; the denormalised cover must stop pointing at it.
+    if (nowHidden) {
+      await prisma.$transaction(async (tx) => {
+        await lockFieldForPhotos(tx, fieldId);
+        await syncFieldCover(tx, fieldId);
+      });
+    }
+    if (reason === 'PEOPLE') notifyAdminsOfPeopleReport(fieldId, nowHidden, req.io);
+    res.status(201).json({ ok: true, hidden: nowHidden });
   } catch (error) {
     console.error('Report field photo error:', error);
     res.status(500).json({ error: 'Failed to report photo' });
   }
 });
 
-// GET /api/field-photos/reports - published photos with open reports, most reported first.
+// GET /api/field-photos/reports - published photos with open reports: most distinct reporters
+// first, ties broken by the most recent report. (Previously the 500 *oldest* reports, which
+// pushed a freshly hit photo out of the queue once it filled up.)
 router.get('/field-photos/reports', authenticateToken, requireAdmin, async (req, res) => {
   res.setHeader('Cache-Control', 'private, no-store');
   try {
-    const open = await prisma.fieldPhotoReport.findMany({
+    const groups = await prisma.fieldPhotoReport.groupBy({
+      by: ['photoId'],
       where: { resolvedAt: null },
-      orderBy: { createdAt: 'asc' },
-      take: 500,
-      select: { photoId: true, reason: true, createdAt: true },
+      _count: { _all: true },
+      _min: { createdAt: true },
+      _max: { createdAt: true },
+      orderBy: [{ _count: { photoId: 'desc' } }, { _max: { createdAt: 'desc' } }],
+      take: 200,
     });
-    const byPhoto = new Map();
-    for (const r of open) {
-      const entry = byPhoto.get(r.photoId) || { count: 0, reasons: {}, firstReportedAt: r.createdAt };
-      entry.count += 1;
-      entry.reasons[r.reason] = (entry.reasons[r.reason] || 0) + 1;
-      byPhoto.set(r.photoId, entry);
+    const ids = groups.map((g) => g.photoId);
+    const [reports, photos] = ids.length
+      ? await Promise.all([
+        prisma.fieldPhotoReport.findMany({
+          where: { photoId: { in: ids }, resolvedAt: null },
+          select: { photoId: true, reason: true },
+        }),
+        prisma.fieldPhoto.findMany({
+          where: { id: { in: ids } },
+          include: { field: { select: { id: true, name: true } } },
+        }),
+      ])
+      : [[], []];
+    const reasonsByPhoto = new Map();
+    for (const r of reports) {
+      const reasons = reasonsByPhoto.get(r.photoId) || {};
+      reasons[r.reason] = (reasons[r.reason] || 0) + 1;
+      reasonsByPhoto.set(r.photoId, reasons);
     }
-    const photos = byPhoto.size
-      ? await prisma.fieldPhoto.findMany({
-        where: { id: { in: [...byPhoto.keys()] } },
-        include: { field: { select: { id: true, name: true } } },
-      })
-      : [];
-    res.json(photos
-      .map((p) => ({ ...byPhoto.get(p.id), photo: { ...photoForClient(p), field: { id: p.field.id, name: p.field.name } } }))
-      .sort((a, b) => b.count - a.count || a.firstReportedAt - b.firstReportedAt));
+    const photoById = new Map(photos.map((p) => [p.id, p]));
+    res.json(groups
+      .filter((g) => photoById.has(g.photoId))
+      .map((g) => {
+        const p = photoById.get(g.photoId);
+        return {
+          photo: { ...photoForClient(p), field: { id: p.field.id, name: p.field.name } },
+          count: g._count._all,
+          reasons: reasonsByPhoto.get(g.photoId) || {},
+          firstReportedAt: g._min.createdAt,
+          lastReportedAt: g._max.createdAt,
+          hidden: p.status === 'APPROVED' && g._count._all >= AUTO_HIDE_REPORT_THRESHOLD,
+        };
+      }));
   } catch (error) {
     console.error('List field photo reports error:', error);
     res.status(500).json({ error: 'Failed to load reports' });
   }
 });
 
-// POST /api/field-photos/:id/reports/resolve - an admin looked and is leaving the photo up.
+// POST /api/field-photos/:id/reports/resolve - an admin looked and is leaving the photo up
+// (which also restores it if 3+ reports had auto-hidden it).
 // (To take a reported photo down, use DELETE /api/fields/:id/photos/:photoId; its reports go with it.)
 router.post('/field-photos/:id/reports/resolve', authenticateToken, requireAdmin, async (req, res) => {
   try {
-    const { count } = await prisma.fieldPhotoReport.updateMany({
-      where: { photoId: req.params.id, resolvedAt: null },
-      data: { resolvedAt: new Date(), resolvedById: req.user.id },
+    const photo = await prisma.fieldPhoto.findUnique({ where: { id: req.params.id }, select: { fieldId: true } });
+    const count = await prisma.$transaction(async (tx) => {
+      const { count: resolved } = await tx.fieldPhotoReport.updateMany({
+        where: { photoId: req.params.id, resolvedAt: null },
+        data: { resolvedAt: new Date(), resolvedById: req.user.id },
+      });
+      // Resolving is the admin's "restore": a hidden photo is public again, and may be the cover.
+      if (photo) {
+        await lockFieldForPhotos(tx, photo.fieldId);
+        await syncFieldCover(tx, photo.fieldId);
+      }
+      return resolved;
     });
     res.json({ ok: true, resolved: count });
   } catch (error) {

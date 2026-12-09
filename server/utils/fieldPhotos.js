@@ -10,11 +10,39 @@ const APPROVED_ORDER = [{ sortOrder: 'asc' }, { createdAt: 'asc' }, { id: 'asc' 
 
 /** The public shape of a photo. Never includes who uploaded it. */
 function photoForClient(p) {
-  return { id: p.id, url: p.url, status: p.status, sortOrder: p.sortOrder, createdAt: p.createdAt };
+  const base = { id: p.id, url: p.url, status: p.status, sortOrder: p.sortOrder, createdAt: p.createdAt };
+  return p.hidden === true ? { ...base, hidden: true } : base;
 }
 
-function approvedPhotos(db, fieldId) {
-  return db.fieldPhoto.findMany({ where: { fieldId, status: 'APPROVED' }, orderBy: APPROVED_ORDER });
+/**
+ * A published photo is hidden from public lists once this many distinct users have an unresolved
+ * report on it. Derived from the report rows (no stored flag): an admin "restores" it by
+ * resolving the reports, which drops the count back to zero.
+ */
+const AUTO_HIDE_REPORT_THRESHOLD = 3;
+
+/** Which of these photos currently has enough open reports to be hidden. */
+async function hiddenPhotoIds(db, photoIds) {
+  if (!photoIds.length) return new Set();
+  const rows = await db.fieldPhotoReport.groupBy({
+    by: ['photoId'],
+    where: { photoId: { in: photoIds }, resolvedAt: null },
+    _count: { _all: true },
+    having: { photoId: { _count: { gte: AUTO_HIDE_REPORT_THRESHOLD } } },
+  });
+  return new Set(rows.map((r) => r.photoId));
+}
+
+/**
+ * The field's approved photos in display order. Auto-hidden ones are left out unless
+ * `includeHidden` (admins, and anything that must see the full set, e.g. reordering). With
+ * `includeHidden` every photo carries `hidden`.
+ */
+async function approvedPhotos(db, fieldId, { includeHidden = false } = {}) {
+  const all = await db.fieldPhoto.findMany({ where: { fieldId, status: 'APPROVED' }, orderBy: APPROVED_ORDER });
+  const hidden = await hiddenPhotoIds(db, all.map((p) => p.id));
+  if (includeHidden) return all.map((p) => ({ ...p, hidden: hidden.has(p.id) }));
+  return all.filter((p) => !hidden.has(p.id));
 }
 
 /** The sortOrder that places a newly approved photo last. */
@@ -33,11 +61,8 @@ async function nextSortOrder(db, fieldId) {
  * Call after anything that changes which approved photo is first.
  */
 async function syncFieldCover(db, fieldId) {
-  const first = await db.fieldPhoto.findFirst({
-    where: { fieldId, status: 'APPROVED' },
-    orderBy: APPROVED_ORDER,
-    select: { url: true },
-  });
+  // The cover is the first photo the public can see, so an auto-hidden photo never stays the cover.
+  const [first] = await approvedPhotos(db, fieldId);
   const image = first ? first.url : null;
   await db.field.update({ where: { id: fieldId }, data: { image } });
   return image;
@@ -87,6 +112,8 @@ async function allowanceCounts(db, fieldId, userId, now = Date.now()) {
 }
 
 module.exports = {
+  AUTO_HIDE_REPORT_THRESHOLD,
+  hiddenPhotoIds,
   photoForClient,
   approvedPhotos,
   nextSortOrder,
