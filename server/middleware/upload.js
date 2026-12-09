@@ -193,6 +193,28 @@ function absoluteUrlFor(req, subfolder, filename) {
   return `${getPublicOrigin(req)}/uploads/${subfolder}/${filename}`;
 }
 
+// Stores an already-sanitized image buffer in our Cloudinary folder under a fresh random id and
+// returns its https URL. For scripts that re-encode existing files; Cloudinary only (local disk
+// files are rewritten in place by whoever owns them).
+function uploadImageBuffer(subfolder, buffer) {
+  if (!useCloudinary()) return Promise.reject(new Error('uploadImageBuffer needs CLOUDINARY_URL'));
+  return new Promise((resolve, reject) => {
+    getCloudinary().uploader.upload_stream(
+      { folder: `${CLOUDINARY_FOLDER}/${subfolder}`, public_id: crypto.randomUUID(), resource_type: 'image' },
+      (err, result) => (err ? reject(err) : resolve(result.secure_url)),
+    ).end(buffer);
+  });
+}
+
+// Awaited variant of deleteUploadedFile for scripts that must know the old file is really gone
+// (and CDN-invalidated). Resolves true when a managed Cloudinary asset was destroyed.
+async function destroyManagedCloudinaryImage(url) {
+  const publicId = typeof url === 'string' && url.includes('res.cloudinary.com/') ? cloudinaryPublicId(url) : null;
+  if (!publicId) return false;
+  const res = await getCloudinary().uploader.destroy(publicId, { invalidate: true });
+  return res && (res.result === 'ok' || res.result === 'not found');
+}
+
 // True for a URL pointing at storage this server manages (our Cloudinary cloud or our own
 // /uploads/ path) -- i.e. one deleteUploadedFile() would act on.
 function isManagedUploadUrl(value) {
@@ -260,4 +282,6 @@ module.exports = {
   absoluteUrlFor,
   deleteUploadedFile,
   isManagedUploadUrl,
+  uploadImageBuffer,
+  destroyManagedCloudinaryImage,
 };
