@@ -45,6 +45,32 @@ async function approvedPhotos(db, fieldId, { includeHidden = false } = {}) {
   return all.filter((p) => !hidden.has(p.id));
 }
 
+/**
+ * Removes the URLs of auto-hidden photos from each field's legacy `photos` array (kept by the old
+ * admin upload path alongside the FieldPhoto gallery). Public field endpoints return that array
+ * as-is, so without this a hidden photo would still be reachable through it. Fields whose array
+ * is empty cost nothing; the rest cost two queries for the whole batch.
+ */
+async function stripHiddenPhotoUrls(db, fields) {
+  const withPhotos = fields.filter((f) => Array.isArray(f.photos) && f.photos.length);
+  if (!withPhotos.length) return fields;
+  const rows = await db.fieldPhoto.findMany({
+    where: {
+      status: 'APPROVED',
+      fieldId: { in: withPhotos.map((f) => f.id) },
+      url: { in: [...new Set(withPhotos.flatMap((f) => f.photos))] },
+    },
+    select: { id: true, fieldId: true, url: true },
+  });
+  if (!rows.length) return fields;
+  const hiddenIds = await hiddenPhotoIds(db, rows.map((r) => r.id));
+  if (!hiddenIds.size) return fields;
+  const hidden = new Set(rows.filter((r) => hiddenIds.has(r.id)).map((r) => `${r.fieldId}|${r.url}`));
+  return fields.map((f) => (Array.isArray(f.photos) && f.photos.some((u) => hidden.has(`${f.id}|${u}`))
+    ? { ...f, photos: f.photos.filter((u) => !hidden.has(`${f.id}|${u}`)) }
+    : f));
+}
+
 /** The sortOrder that places a newly approved photo last. */
 async function nextSortOrder(db, fieldId) {
   const last = await db.fieldPhoto.findFirst({
@@ -123,6 +149,7 @@ async function allowanceCounts(db, fieldId, userId, now = Date.now()) {
 
 module.exports = {
   AUTO_HIDE_REPORT_THRESHOLD,
+  stripHiddenPhotoUrls,
   hiddenPhotoIds,
   photoForClient,
   approvedPhotos,

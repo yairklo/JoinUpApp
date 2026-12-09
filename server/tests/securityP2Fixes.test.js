@@ -342,6 +342,22 @@ describe('security fixes for roster handoff, series access, and broadcasts', () 
     }
   });
 
+  test('an idempotent re-join does not wake the reminder planner; a real join does', async () => {
+    const gameScheduler = require('../services/gameScheduler');
+    const nudge = jest.spyOn(gameScheduler, 'nudgeReminders').mockImplementation(() => {});
+    try {
+      const game = await makeGame({ participants: { create: [{ userId: ORG, status: 'CONFIRMED', createdAt: T0 }] } });
+      let res = await request(app).post(`/api/games/${game.id}/join`).set(auth('tok_early'));
+      expect(res.statusCode).toBe(200);
+      expect(nudge).toHaveBeenCalledTimes(1);
+      res = await request(app).post(`/api/games/${game.id}/join`).set(auth('tok_early'));
+      expect(res.statusCode).toBe(200);
+      expect(nudge).toHaveBeenCalledTimes(1);
+    } finally {
+      nudge.mockRestore();
+    }
+  });
+
   test('a waitlisted participant is not an eligible successor; a regular member can still leave', async () => {
     const game = await makeGame({
       participants: {

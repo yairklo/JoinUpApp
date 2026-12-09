@@ -351,3 +351,41 @@ describe('reports on published photos (real database)', () => {
     expect(await prisma.fieldPhotoReport.count({ where: { photoId } })).toBe(0);
   });
 });
+
+describe('public field endpoints hide auto-hidden legacy photo URLs (real database)', () => {
+  let fieldId;
+  const SHOWN = 'https://example.com/legacy-shown.jpg';
+  const HIDDEN = 'https://example.com/legacy-hidden.jpg';
+
+  beforeAll(async () => {
+    const f = await prisma.field.create({
+      data: { name: 'FpDbLegacyHidden', location: 'x', type: 'OPEN', photos: [SHOWN, HIDDEN] },
+    });
+    fieldId = f.id;
+    await prisma.fieldPhoto.create({ data: { fieldId, url: SHOWN, status: 'APPROVED', sortOrder: 0 } });
+    const hidden = await prisma.fieldPhoto.create({ data: { fieldId, url: HIDDEN, status: 'APPROVED', sortOrder: 1 } });
+    // Three open reports (reporter deleted -> null, which the unique index allows repeatedly).
+    for (let i = 0; i < 3; i += 1) {
+      await prisma.fieldPhotoReport.create({ data: { photoId: hidden.id, reporterId: null, reason: 'OTHER' } });
+    }
+  });
+  afterAll(async () => {
+    await prisma.field.delete({ where: { id: fieldId } }).catch(() => {});
+  });
+
+  test('GET /api/fields/:id and the field list drop the hidden url, keep the others', async () => {
+    const one = await request(app).get(`/api/fields/${fieldId}`);
+    expect(one.statusCode).toBe(200);
+    expect(one.body.photos).toEqual([SHOWN]);
+
+    const list = await request(app).get('/api/fields?take=100&skip=0');
+    expect(list.statusCode).toBe(200);
+    const row = list.body.items.find((f) => f.id === fieldId);
+    expect(row).toBeTruthy();
+    expect(row.photos).toEqual([SHOWN]);
+
+    const byType = await request(app).get('/api/fields/type/open');
+    const typed = byType.body.find((f) => f.id === fieldId);
+    if (typed) expect(typed.photos).toEqual([SHOWN]);
+  });
+});

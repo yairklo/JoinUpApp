@@ -354,13 +354,14 @@ function notifyAdminsOfPeopleReport(fieldId, hidden, io) {
     ]);
     const c = notifCopy.fieldPhotoPeopleReport({ fieldName: field?.name, hidden });
     // No dedicated NotificationType exists (it is a Prisma enum; adding one needs a migration), so
-    // this rides GAME_UPDATED and carries its destination in data.link.
+    // this rides GAME_UPDATED. `link` is the web page that lists reported photos; mobile maps
+    // `kind` to its own screen (utils/notificationRoute.ts).
     await notificationService.sendNotificationToMany(
       users.map((u) => u.id),
       'GAME_UPDATED',
       c.title,
       c.body,
-      { fieldId, link: '/admin/moderation', ...notifCopy.enData(c) },
+      { fieldId, kind: 'FIELD_PHOTO_REPORT', link: '/admin/fields', ...notifCopy.enData(c) },
       io,
     );
   })().catch((err) => console.error('[NOTIFICATIONS] Failed to notify admins of photo report', fieldId, err));

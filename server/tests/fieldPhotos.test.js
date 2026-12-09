@@ -874,7 +874,8 @@ describe('Field photo gallery', () => {
         const [ids, type, , , data] = notify.mock.calls[0];
         expect(ids).toEqual(['user_admin_fp']);
         expect(type).toBe('GAME_UPDATED');
-        expect(data.link).toBe('/admin/moderation');
+        expect(data.link).toBe('/admin/fields');
+        expect(data.kind).toBe('FIELD_PHOTO_REPORT');
         expect(JSON.stringify(notify.mock.calls[0].slice(0, 5))).not.toContain(MEMBER);
       } finally {
         notify.mockRestore();
