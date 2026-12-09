@@ -163,7 +163,7 @@ const { createImageUpload, handleSingleUpload, absoluteUrlFor, deleteUploadedFil
 const router = express.Router();
 // Field photos are shown publicly: strip EXIF/GPS from every one (see middleware/upload.js).
 const fieldImageUpload = createImageUpload('fields', { sanitize: true });
-const { nextSortOrder, syncFieldCover, lockFieldForPhotos, ensureLocalUser } = require('../utils/fieldPhotos');
+const { nextSortOrder, syncFieldCover, lockFieldForPhotos, ensureLocalUser, stripHiddenPhotoUrls } = require('../utils/fieldPhotos');
 const { MAX_FIELD_PHOTOS } = require('../shared/upload');
 
 // Adds the browse/admin pages' free-text (name/location/city/neighborhood/
@@ -207,7 +207,7 @@ router.get('/', attachOptionalUser, async (req, res) => {
         }),
         prisma.field.count({ where }),
       ]);
-      return res.json({ items: fields.map(mapFieldForClient), total, hasMore: skip + fields.length < total });
+      return res.json({ items: (await stripHiddenPhotoUrls(prisma, fields)).map(mapFieldForClient), total, hasMore: skip + fields.length < total });
     }
 
     const fields = await prisma.field.findMany({
@@ -215,7 +215,7 @@ router.get('/', attachOptionalUser, async (req, res) => {
       orderBy: { name: 'asc' },
       include: { _count: { select: { favorites: true } } }
     });
-    res.json(fields.map(mapFieldForClient));
+    res.json((await stripHiddenPhotoUrls(prisma, fields)).map(mapFieldForClient));
   } catch (error) {
     console.error('Get fields error:', error);
     // Fallback: serve from local JSON for dev environments without DB
@@ -374,7 +374,7 @@ router.get('/search', async (req, res) => {
         }
       }
     });
-    res.json(fields.map(mapFieldForClient));
+    res.json((await stripHiddenPhotoUrls(prisma, fields)).map(mapFieldForClient));
   } catch (error) {
     console.error('Search fields error:', error);
     if (hasBoundingBox(req.query)) {
@@ -412,7 +412,7 @@ router.get('/type/:type', async (req, res) => {
       where: { type: type.toUpperCase() === 'CLOSED' ? 'CLOSED' : 'OPEN', available: true },
       include: { _count: { select: { favorites: true } } }
     });
-    res.json(fields.map(mapFieldForClient));
+    res.json((await stripHiddenPhotoUrls(prisma, fields)).map(mapFieldForClient));
   } catch (error) {
     console.error('Get fields by type error:', error);
     // Fallback: filter local JSON
@@ -1065,7 +1065,8 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Field not found' });
     }
 
-    res.json(mapFieldForClient(field));
+    const [visible] = await stripHiddenPhotoUrls(prisma, [field]);
+    res.json(mapFieldForClient(visible));
   } catch (error) {
     console.error('Get field error:', error);
     // Fallback: read from local JSON

@@ -133,12 +133,13 @@ router.post('/:id/join', authenticateToken, async (req, res) => {
       where: { gameId: game.id, userId: req.user.id }
     });
 
-    const finishJoinResponse = async (extra = {}) => {
+    // `committed: false` = nothing was written (idempotent re-join): no planner wake.
+    const finishJoinResponse = async (extra = {}, { committed = true } = {}) => {
       const updated = await prisma.game.findUnique({
         where: { id: game.id },
         include: { field: true, participants: { include: { user: true } } }
       });
-      nudgeAfterRosterCommit();
+      if (committed) nudgeAfterRosterCommit();
       broadcastGameUpdate(req.io, game.id, updated).catch(err => console.error('[SOCKET] Failed to broadcast game update', game.id, err));
       // Re-resolve access: a fresh PENDING request must not unlock the roster of a friends-only game.
       const viewerAccess = access === 'REQUEST' ? await getGameAccess(prisma, updated, req.user.id, { isAdmin: !!req.user?.isAdmin }) : 'FULL';
@@ -148,13 +149,13 @@ router.post('/:id/join', authenticateToken, async (req, res) => {
     // Idempotent re-join: resync roster for the client without DB profile writes or duplicate notifications
     if (existing) {
       if (existing.status === 'CONFIRMED' || existing.status === 'WAITLISTED') {
-        return finishJoinResponse();
+        return finishJoinResponse({}, { committed: false });
       }
       if (existing.status === 'PENDING' && existing.isWaitlistOffer) {
         return res.status(400).json({ error: 'A spot is already offered to you' });
       }
       if (existing.status === 'PENDING') {
-        return finishJoinResponse({ pending: true });
+        return finishJoinResponse({ pending: true }, { committed: false });
       }
       // REJECTED falls through — handled per join-policy below
     }
@@ -248,7 +249,7 @@ router.post('/:id/join', authenticateToken, async (req, res) => {
     }
 
     if (outcome === 'UNCHANGED') {
-      return finishJoinResponse();
+      return finishJoinResponse({}, { committed: false });
     }
     if (outcome === 'WAITLISTED') {
       notifyOrganizerOfWaitlistJoin(game, req.user, req.io);

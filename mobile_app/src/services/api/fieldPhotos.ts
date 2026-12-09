@@ -26,6 +26,17 @@ export interface PendingFieldPhoto extends FieldPhoto {
     uploader: { id: string; name: string | null } | null;
 }
 
+/** A published photo with open reports against it, for the admin queue. */
+export interface ReportedFieldPhoto {
+    photo: FieldPhoto & { field: { id: string; name: string } };
+    count: number;
+    reasons: Partial<Record<FieldPhotoReportReason, number>>;
+    firstReportedAt: string;
+    lastReportedAt?: string;
+    /** 3+ open reports: hidden from public lists until an admin decides. Resolving restores it. */
+    hidden?: boolean;
+}
+
 /** A local image ready for a multipart upload (same shape as fields.ts's PickedImage). */
 export interface LocalPhoto {
     uri: string;
@@ -117,6 +128,12 @@ export const fieldPhotosApi = {
 
     reject: (photoId: string, token: string) =>
         apiClient<FieldPhoto>(`/api/field-photos/${photoId}/reject`, { method: 'POST', token }),
+
+    listReports: (token: string) => apiClient<ReportedFieldPhoto[]>('/api/field-photos/reports', { token }),
+
+    /** Leaves the photo up (restores it if it was auto-hidden) and clears its open reports. */
+    resolveReports: (photoId: string, token: string) =>
+        apiClient<{ ok: true; resolved: number }>(`/api/field-photos/${photoId}/reports/resolve`, { method: 'POST', token }),
 
     /** `orderedIds` must be exactly the field's approved photo ids, in the new order. */
     reorder: (fieldId: string, orderedIds: string[], token: string) =>
