@@ -378,8 +378,14 @@ describe('public field endpoints hide auto-hidden legacy photo URLs (real databa
     expect(one.statusCode).toBe(200);
     expect(one.body.photos).toEqual([SHOWN]);
 
-    const list = await request(app).get('/api/fields?take=100&skip=0&q=FpDbLegacyHidden');
-    const row = (list.body.items || list.body).find((f) => f.id === fieldId);
-    if (row) expect(row.photos).toEqual([SHOWN]);
+    const list = await request(app).get('/api/fields?take=100&skip=0');
+    expect(list.statusCode).toBe(200);
+    const row = list.body.items.find((f) => f.id === fieldId);
+    expect(row).toBeTruthy();
+    expect(row.photos).toEqual([SHOWN]);
+
+    const byType = await request(app).get('/api/fields/type/open');
+    const typed = byType.body.find((f) => f.id === fieldId);
+    if (typed) expect(typed.photos).toEqual([SHOWN]);
   });
 });
