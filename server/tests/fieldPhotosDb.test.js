@@ -392,9 +392,15 @@ describe('public field endpoints hide auto-hidden legacy photo URLs (real databa
     }
   });
   afterAll(async () => {
-    await prisma.game.deleteMany({ where: { fieldId } }).catch(() => {});
-    await prisma.field.delete({ where: { id: fieldId } }).catch(() => {});
-    await prisma.user.deleteMany({ where: { id: 'user_fpdb_organizer' } }).catch(() => {});
+    try {
+      // FavoriteField and Game restrict deleting the field and user, so they go first.
+      await prisma.favoriteField.deleteMany({ where: { fieldId } });
+      await prisma.game.deleteMany({ where: { fieldId } });
+      await prisma.field.delete({ where: { id: fieldId } });
+      await prisma.user.deleteMany({ where: { id: 'user_fpdb_organizer' } });
+    } catch (err) {
+      console.warn('fieldPhotosDb legacy-hidden cleanup skipped:', err.message);
+    }
   });
 
   test('GET /api/fields/:id and the field list drop the hidden url, keep the others', async () => {
@@ -439,6 +445,7 @@ describe('public field endpoints hide auto-hidden legacy photo URLs (real databa
       expect(inList.field.photos).toEqual([SHOWN]);
     });
 
+    // Regression guard: the game mappers do not serialize field.photos today; this keeps it that way.
     test('game payloads (teams update, game details) never contain the hidden url', async () => {
       const teams = await organizer(request(app).put(`/api/games/${gameId}/teams`)).send({ teams: [] });
       expect(teams.statusCode).toBe(200);

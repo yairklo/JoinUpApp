@@ -614,10 +614,11 @@ router.post('/:id/leave', authenticateToken, rejectIfCancelled, async (req, res)
 router.post('/:id/waitlist-confirm', authenticateToken, rejectIfCancelled, async (req, res) => {
   try {
     const { accept } = req.body;
-    const game = await stripHiddenPhotoUrlsFromEmbeddedFields(prisma, await prisma.game.findUnique({
+    // Only read for logic here, never serialized, so no photo stripping needed.
+    const game = await prisma.game.findUnique({
       where: { id: req.params.id },
       include: { field: true }
-    }));
+    });
     if (!game) {
       return res.status(404).json({ error: 'Game not found' });
     }

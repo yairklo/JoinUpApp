@@ -31,10 +31,10 @@ export default function AdminPendingPhotosScreen() {
         try {
             const token = await getToken();
             if (!token) {
-                // No session: say so instead of showing an empty queue.
+                // No session: say so instead of showing an empty (or stale) queue. The finally
+                // below clears loading/refreshing.
+                setPhotos([]);
                 setError('נדרש להתחבר מחדש');
-                setLoading(false);
-                setRefreshing(false);
                 return;
             }
             setPhotos(await fieldPhotosApi.listPending(token));
