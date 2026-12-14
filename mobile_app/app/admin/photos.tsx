@@ -30,7 +30,13 @@ export default function AdminPendingPhotosScreen() {
     const load = useCallback(async () => {
         try {
             const token = await getToken();
-            if (!token) return;
+            if (!token) {
+                // No session: say so instead of showing an empty queue.
+                setError('נדרש להתחבר מחדש');
+                setLoading(false);
+                setRefreshing(false);
+                return;
+            }
             setPhotos(await fieldPhotosApi.listPending(token));
             setError(null);
         } catch (e) {
