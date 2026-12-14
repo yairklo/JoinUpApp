@@ -9,11 +9,12 @@ import GameLocationMap from "@/components/GameLocationMap";
 import FieldNewGameButton from "@/components/FieldNewGameButton";
 import FieldCommentsSection from "@/components/FieldCommentsSection";
 import FieldIssueReportSection from "@/components/FieldIssueReportSection";
+import ParkingInfo from "@/components/ParkingInfo";
 
 // MUI Imports
 import Container from "@mui/material/Container";
 import Card from "@mui/material/Card";
-import SafeImage from "@/components/ui/SafeImage";
+import FieldGallery from "@/components/fields/FieldGallery";
 import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
 import Alert from "@mui/material/Alert";
@@ -39,6 +40,9 @@ type Field = {
   favoritesCount?: number;
   lat?: number | null;
   lng?: number | null;
+  parkingLat?: number | null;
+  parkingLng?: number | null;
+  parkingNote?: string | null;
 };
 
 type BusyCell = { avg: number | null; samples: number };
@@ -70,6 +74,22 @@ async function fetchField(id: string): Promise<Field | null> {
     return res.json();
   } catch {
     return null;
+  }
+}
+
+// Approved gallery photos, fetched without credentials on purpose: the server-rendered HTML then
+// only ever contains public photos. The signed-in viewer's own pending photos are added in the
+// browser by FieldGallery, from a private, uncached request.
+async function fetchApprovedPhotos(id: string, cover?: string | null): Promise<string[]> {
+  try {
+    const res = await fetch(`${API_BASE}/api/fields/${id}/photos`, { cache: "no-store" });
+    if (!res.ok) throw new Error(String(res.status));
+    const body: { photos?: { url: string }[] } = await res.json();
+    return (body.photos ?? []).map((p) => p.url);
+  } catch {
+    // Gallery unavailable: fall back to the single cover, unless it is the stock placeholder.
+    const real = cover && cover.trim().length > 0 && !cover.includes("images.unsplash.com");
+    return real ? [cover as string] : [];
   }
 }
 
@@ -115,27 +135,21 @@ export default async function FieldProfilePage(props: { params: Promise<{ id: st
   }
 
   const address = buildAddress(field);
-  const imgSrc = field.image && field.image.trim().length > 0 ? field.image : "/images/default-field.jpg";
+  const photos = await fetchApprovedPhotos(id, field.image);
   const sports = field.supportedSports || [];
+  const hasFieldPin = typeof field.lat === "number" && typeof field.lng === "number";
+  const hasParking = typeof field.parkingLat === "number" && typeof field.parkingLng === "number";
 
   return (
     <main dir="rtl">
       <Container maxWidth="md" sx={{ py: 4 }}>
         {/* Field Header & Info */}
         <Card sx={{ mb: 3, overflow: "hidden" }}>
-          <SafeImage
-            src={imgSrc}
-            alt={field.name}
-            style={{ display: "block", width: "100%", height: 220, objectFit: "cover" }}
-            fallback={
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src="/images/default-field.jpg" alt={field.name} style={{ display: "block", width: "100%", height: 220, objectFit: "cover" }} />
-            }
-          />
+          <FieldGallery fieldId={field.id} fieldName={field.name} initialPhotos={photos} />
           <Box sx={{ p: 3 }}>
             <Stack direction="row" justifyContent="space-between" alignItems="flex-start" flexWrap="wrap" gap={1}>
               <Box>
-                <Typography variant="h4" fontWeight={800}>{field.name}</Typography>
+                <Typography variant="h4" component="h1" fontWeight={800}>{field.name}</Typography>
                 {address && (
                   <Typography variant="body1" color="text.secondary" sx={{ mt: 0.5 }}>
                     {address}
@@ -183,9 +197,22 @@ export default async function FieldProfilePage(props: { params: Promise<{ id: st
           </Box>
         </Card>
 
-        {typeof field.lat === "number" && typeof field.lng === "number" && (
+        {(hasFieldPin || hasParking || !!field.parkingNote) && (
           <Card sx={{ mb: 3, overflow: "hidden" }}>
-            <GameLocationMap lat={field.lat} lng={field.lng} title={field.name} height={280} />
+            {hasFieldPin && (
+              <GameLocationMap
+                lat={field.lat as number}
+                lng={field.lng as number}
+                title={field.name}
+                height={280}
+                parking={
+                  hasParking
+                    ? { lat: field.parkingLat as number, lng: field.parkingLng as number, note: field.parkingNote }
+                    : null
+                }
+              />
+            )}
+            <ParkingInfo lat={field.parkingLat} lng={field.parkingLng} note={field.parkingNote} fieldName={field.name} />
           </Card>
         )}
 

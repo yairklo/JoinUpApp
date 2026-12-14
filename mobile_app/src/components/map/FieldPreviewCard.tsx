@@ -7,6 +7,7 @@ import FavoriteButton from '@/components/FavoriteButton';
 import { getSportColorHex, getSportIconName } from '@/utils/mapSport';
 import { SPORT_MAPPING } from '@/utils/sports';
 import SafeImage from '@/components/SafeImage';
+import { realFieldCover } from '@joinup/shared/upload';
 import { usePalette } from '@/theme/palette';
 
 export interface PreviewField {
@@ -128,9 +129,9 @@ export default function FieldPreviewCard({
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     {/* Thumbnail or sport icon */}
                     <View style={{ position: 'relative' }}>
-                        {field.image ? (
+                        {realFieldCover(field.image) ? (
                             <SafeImage
-                                source={{ uri: field.image }}
+                                source={{ uri: realFieldCover(field.image) as string }}
                                 style={{ width: 60, height: 60, borderRadius: 14, backgroundColor: p.chipBg }}
                             />
                         ) : (

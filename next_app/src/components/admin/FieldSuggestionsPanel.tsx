@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { fieldSuggestionsApi, FieldSuggestion } from "@/services/api/fieldSuggestions";
 import FieldEditorDialog, { FieldEditorInitialValues } from "@/components/admin/FieldEditorDialog";
+import ConfirmDialog from "@/components/ConfirmDialog";
 
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
@@ -29,6 +30,9 @@ function toInitialValues(s: FieldSuggestion): FieldEditorInitialValues {
     description: s.contactInfo ? `איש קשר (מהצעת משתמש): ${s.contactInfo}` : "",
     lat: s.lat ?? null,
     lng: s.lng ?? null,
+    parkingLat: s.parkingLat ?? null,
+    parkingLng: s.parkingLng ?? null,
+    parkingNote: s.parkingNote || "",
     ...(sport === "SOCCER" || sport === "BASKETBALL" || sport === "TENNIS" ? { supportedSports: [sport] } : {}),
   };
 }
@@ -43,6 +47,9 @@ export default function FieldSuggestionsPanel({ onFieldCreated }: { onFieldCreat
   const [error, setError] = useState<string | null>(null);
   const [approving, setApproving] = useState<FieldSuggestion | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
+  // Kept after the dialog closes (only `open` flips) so its text does not blank during the close animation.
+  const [confirmingReject, setConfirmingReject] = useState<FieldSuggestion | null>(null);
+  const [rejectOpen, setRejectOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -62,7 +69,6 @@ export default function FieldSuggestionsPanel({ onFieldCreated }: { onFieldCreat
   }, [load]);
 
   const handleReject = async (s: FieldSuggestion) => {
-    if (!window.confirm(`לדחות את ההצעה "${s.name}"?`)) return;
     setRejectingId(s.id);
     try {
       const token = await getToken();
@@ -127,7 +133,7 @@ export default function FieldSuggestionsPanel({ onFieldCreated }: { onFieldCreat
                     color="error"
                     startIcon={<CloseIcon />}
                     disabled={rejectingId === s.id}
-                    onClick={() => handleReject(s)}
+                    onClick={() => { setConfirmingReject(s); setRejectOpen(true); }}
                   >
                     דחה
                   </Button>
@@ -137,6 +143,20 @@ export default function FieldSuggestionsPanel({ onFieldCreated }: { onFieldCreat
           </Stack>
         )}
       </CardContent>
+
+      <ConfirmDialog
+        open={rejectOpen && !!confirmingReject}
+        title="לדחות את ההצעה?"
+        message={`ההצעה "${confirmingReject?.name ?? ""}" תידחה ולא תתווסף כמגרש.`}
+        confirmLabel="דחיית ההצעה"
+        destructive
+        onClose={() => setRejectOpen(false)}
+        onConfirm={() => {
+          const s = confirmingReject;
+          setRejectOpen(false);
+          if (s) void handleReject(s);
+        }}
+      />
 
       <FieldEditorDialog
         open={!!approving}

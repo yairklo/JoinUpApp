@@ -43,3 +43,10 @@ test('unknown payload returns null', () => {
   assert.equal(r({}), null);
   assert.equal(r({ data: { link: '/' } }), null);
 });
+
+test('field photo report notice opens the mobile reported-photos screen (web link is ignored)', () => {
+  assert.equal(
+    r({ type: 'GAME_UPDATED', data: { kind: 'FIELD_PHOTO_REPORT', fieldId: 'f1', link: '/admin/fields' } }),
+    '/admin/reported-photos',
+  );
+});

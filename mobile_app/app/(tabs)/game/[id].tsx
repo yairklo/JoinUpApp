@@ -8,6 +8,7 @@ import { Game } from '@/types/game';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSeriesLogic } from '@/hooks/useSeriesLogic';
+import SuccessorPickerModal, { eligibleSuccessors } from '@/components/SuccessorPickerModal';
 import { useTranslation } from 'react-i18next';
 import PendingRequestsList from '@/components/PendingRequestsList';
 import GameRatingsPanel from '@/components/GameRatingsPanel';
@@ -26,6 +27,7 @@ import { SPORT_MAPPING } from '@/utils/sports';
 import SafeImage from '@/components/SafeImage';
 import OpenInMapButton from '@/components/OpenInMapButton';
 import { appAlert } from '@/i18n/appAlert';
+import { gameShareUrl } from '@/utils/shareUrl';
 
 const HERO_HEIGHT = 200;
 
@@ -198,8 +200,40 @@ export default function GameDetailsScreen() {
         }
     };
 
+    const [successorPickerOpen, setSuccessorPickerOpen] = useState(false);
+
+    const performLeave = async (successorId?: string) => {
+        if (!game) return;
+        setSuccessorPickerOpen(false);
+        setActionLoading(true);
+        try {
+            const token = await getToken();
+            if (!token) return;
+            const res = await gamesApi.leave(game.id, token, successorId);
+            notifyGameUpdate(game.id, "leave", user?.id || "");
+            appAlert(
+                t('common.success', 'הצלחה'),
+                t('game.leftGameSuccess', 'עזבת את המשחק בהצלחה.')
+            );
+            if ((res as any)?.deleted) {
+                router.replace('/(tabs)');
+            } else {
+                await fetchGame();
+            }
+        } catch (err: any) {
+            appAlert(t('common.error', 'שגיאה'), err?.message || err?.response?.data?.error || t('game.actionFailed', 'הפעולה נכשלה'));
+        } finally {
+            setActionLoading(false);
+        }
+    };
+
     const handleעזוב = async () => {
         if (!game) return;
+        // An organizer must appoint another confirmed participant before leaving.
+        if (game.organizerId === user?.id) {
+            setSuccessorPickerOpen(true);
+            return;
+        }
         Alert.alert(
             t('game.confirmLeaveTitle', 'עזיבת משחק'),
             t('game.confirmLeaveMessage', 'האם אתה בטוח שברצונך לעזוב את המשחק?'),
@@ -208,28 +242,7 @@ export default function GameDetailsScreen() {
                 {
                     text: t('game.leave', 'עזוב'),
                     style: "destructive",
-                    onPress: async () => {
-                        setActionLoading(true);
-                        try {
-                            const token = await getToken();
-                            if (!token) return;
-                            const res = await gamesApi.leave(game.id, token);
-                            notifyGameUpdate(game.id, "leave", user?.id || "");
-                            appAlert(
-                                t('common.success', 'הצלחה'),
-                                t('game.leftGameSuccess', 'עזבת את המשחק בהצלחה.')
-                            );
-                            if ((res as any)?.deleted) {
-                                router.replace('/(tabs)');
-                            } else {
-                                await fetchGame();
-                            }
-                        } catch (err: any) {
-                            appAlert(t('common.error', 'שגיאה'), err?.message || err?.response?.data?.error || t('game.actionFailed', 'הפעולה נכשלה'));
-                        } finally {
-                            setActionLoading(false);
-                        }
-                    }
+                    onPress: () => performLeave()
                 }
             ]
         );
@@ -509,11 +522,11 @@ export default function GameDetailsScreen() {
                         onPress={() => {
                             Share.share({
                                 message: t('game.shareMessage', {
-                                    defaultValue: `הצטרפו אלי למשחק ב-${game.field?.name || game.fieldName || ''} בתאריך ${game.date.split('-').reverse().join('/')} בשעה ${game.time}!\nhttps://joinup.app/game/${game.id}`,
+                                    defaultValue: `הצטרפו אלי למשחק ב-${game.field?.name || game.fieldName || ''} בתאריך ${game.date.split('-').reverse().join('/')} בשעה ${game.time}!\n${gameShareUrl(game.id)}`,
                                     fieldName: game.field?.name || game.fieldName || '',
                                     date: game.date.split('-').reverse().join('/'),
                                     time: game.time,
-                                    id: game.id,
+                                    url: gameShareUrl(game.id),
                                 }),
                                 title: t('game.shareTitle', 'הצטרף למשחק שלי')
                             });
@@ -548,7 +561,7 @@ export default function GameDetailsScreen() {
                             
                             const defaultTitle = t('game.calendarDefaultTitle', 'משחק JoinUp');
                             const title = encodeURIComponent(game.title || game.fieldName || defaultTitle);
-                            const details = encodeURIComponent(`${defaultTitle}\n\nhttps://joinup.app/game/${game.id}`);
+                            const details = encodeURIComponent(`${defaultTitle}\n\n${gameShareUrl(game.id)}`);
                             const location = encodeURIComponent(game.field?.location || game.fieldLocation || '');
                             
                             const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${formatGoogleDate(startDate)}/${formatGoogleDate(endDate)}&details=${details}&location=${location}`;
@@ -869,7 +882,7 @@ export default function GameDetailsScreen() {
                 onRequestClose={() => series.actions.setOpen(false)}
             >
                 <View className="flex-1 justify-end bg-black/50">
-                    <View className="bg-white dark:bg-cyber-card rounded-t-3xl p-6 h-[70%]">
+                    <View className="bg-white dark:bg-cyber-card rounded-t-3xl p-6 h-[70%]" style={{ paddingBottom: insets.bottom + 24 }}>
                         <View className="flex-row justify-between items-center mb-6">
                             <Text className="text-xl font-bold text-gray-800 dark:text-cyber-text">{t('series.createGroup', 'צור קבוצה')}</Text>
                             <TouchableOpacity onPress={() => series.actions.setOpen(false)}>
@@ -925,6 +938,12 @@ export default function GameDetailsScreen() {
                     </View>
                 </View>
             </Modal>
+            <SuccessorPickerModal
+                visible={successorPickerOpen}
+                candidates={eligibleSuccessors(game.participants, user?.id)}
+                onPick={(id) => performLeave(id)}
+                onCancel={() => setSuccessorPickerOpen(false)}
+            />
         </SafeAreaView>
     );
 }

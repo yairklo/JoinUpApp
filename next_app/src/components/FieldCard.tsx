@@ -1,4 +1,5 @@
 "use client";
+import { realFieldCover } from "@joinup/shared/upload";
 import type { KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 
@@ -54,7 +55,8 @@ export default function FieldCard({ field }: { field: Field }) {
   const primarySport = field.supportedSports?.find(
     (s): s is SportType => s in SPORT_IMAGES
   );
-  const hasPhoto = !!field.image && field.image.trim().length > 0;
+  const cover = realFieldCover(field.image);
+  const hasPhoto = !!cover;
   const isFree = !field.price || field.price <= 0;
   const isOpen = field.type === "open";
 
@@ -96,7 +98,7 @@ export default function FieldCard({ field }: { field: Field }) {
       <Box sx={{ position: "relative", overflow: "hidden", flexShrink: 0 }}>
         {hasPhoto ? (
           <SafeImage
-            src={field.image}
+            src={cover as string}
             alt={field.name}
             style={{ display: "block", width: "100%", height: 150, objectFit: "cover" }}
             // Dead/missing photo: same generated art as a field with no photo.

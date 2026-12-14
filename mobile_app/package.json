@@ -15,7 +15,7 @@
     "update:development": "node scripts/eas-update.mjs development",
     "update:preview": "node scripts/eas-update.mjs preview",
     "update:production": "node scripts/eas-update.mjs production",
-    "test:unit": "node --test src/utils/apiErrorKind.test.mjs src/services/api/uploadPolicy.test.mjs src/services/api/retryAfter.test.mjs src/services/api/requestTimeout.test.mjs src/i18n/deviceLanguage.test.mjs src/utils/friendSuggestions.test.mjs src/utils/orderFields.test.mjs src/utils/mapRegion.test.mjs src/utils/notificationRoute.test.mjs src/utils/pushTapGuard.test.mjs src/utils/dateLocale.test.mjs"
+    "test:unit": "node --test src/utils/apiErrorKind.test.mjs src/services/api/uploadPolicy.test.mjs src/services/api/retryAfter.test.mjs src/services/api/requestTimeout.test.mjs src/i18n/deviceLanguage.test.mjs src/utils/friendSuggestions.test.mjs src/utils/orderFields.test.mjs src/utils/mapRegion.test.mjs src/utils/notificationRoute.test.mjs src/utils/pushTapGuard.test.mjs src/utils/dateLocale.test.mjs src/utils/successors.test.mjs src/utils/shareUrl.test.mjs src/utils/pendingDeepLink.test.mjs src/utils/gameFormInput.test.mjs"
   },
   "dependencies": {
     "@babel/runtime": "^7.20.0",
@@ -29,12 +29,14 @@
     "expo": "~54.0.36",
     "expo-auth-session": "~7.0.11",
     "expo-blur": "~15.0.8",
+    "expo-build-properties": "~1.0.10",
     "expo-constants": "~18.0.13",
     "expo-crypto": "~15.0.9",
     "expo-dev-client": "~6.0.21",
     "expo-device": "~8.0.10",
     "expo-font": "~14.0.12",
     "expo-image": "~3.0.11",
+    "expo-image-manipulator": "~14.0.8",
     "expo-image-picker": "~17.0.11",
     "expo-linear-gradient": "~15.0.8",
     "expo-linking": "~8.0.11",

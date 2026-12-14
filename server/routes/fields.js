@@ -6,6 +6,7 @@ const { prisma } = require('../lib/prisma');
 const dataManager = require('../utils/dataManager');
 const { getJerusalemDayHour } = require('../utils/timezone');
 const { sqlCanonicalCityExpr } = require('../utils/cityAliases');
+const { sanitizeFreeText } = require('../utils/sanitize');
 
 function mapFieldForClient(f) {
   if (!f) return f;
@@ -62,7 +63,60 @@ function hasBoundingBox(query) {
 
 const VALID_SPORT_TYPES = ['SOCCER', 'BASKETBALL', 'TENNIS'];
 
-// Validates the 9 optional Field detail columns shared by POST/PUT. Returns
+const PARKING_NOTE_MAX_LENGTH = 140;
+
+// Strict coordinate parse: Number() alone turns '' / ' ' into 0, true into 1 and [5] into 5, all of
+// which would pass as real coordinates. Only a finite number, or a non-blank numeric string, within
+// +-max is accepted; anything else returns null.
+function parseCoordinate(value, max) {
+  let n;
+  if (typeof value === 'number') n = value;
+  else if (typeof value === 'string' && value.trim() !== '') n = Number(value);
+  else return null;
+  return Number.isFinite(n) && Math.abs(n) <= max ? n : null;
+}
+
+// Optional parking spot (pin + short note), shared by Field create/update, suggestion submit and
+// suggestion approve. Same contract as validateOptionalFieldExtras: only keys present in `body`
+// end up in { data }. The pin is a pair -- parkingLat and parkingLng must arrive together, either
+// both valid coordinates or both null/'' (which clears the pin).
+// Pin and note are independent and each optional: a note can exist without a pin, and clearing
+// one (null/'') never touches the other.
+function validateParking(body) {
+  const data = {};
+  const hasLat = body.parkingLat !== undefined;
+  const hasLng = body.parkingLng !== undefined;
+  if (hasLat !== hasLng) return { error: 'parkingLat and parkingLng must be sent together' };
+  if (hasLat) {
+    const isEmpty = (v) => v === null || v === '';
+    if (isEmpty(body.parkingLat) && isEmpty(body.parkingLng)) {
+      data.parkingLat = null;
+      data.parkingLng = null;
+    } else if (isEmpty(body.parkingLat) || isEmpty(body.parkingLng)) {
+      return { error: 'parkingLat and parkingLng must be sent together' };
+    } else {
+      const lat = parseCoordinate(body.parkingLat, 90);
+      const lng = parseCoordinate(body.parkingLng, 180);
+      if (lat === null || lng === null) {
+        return { error: 'parkingLat/parkingLng must be valid coordinates' };
+      }
+      data.parkingLat = lat;
+      data.parkingLng = lng;
+    }
+  }
+  if (body.parkingNote !== undefined) {
+    if (body.parkingNote !== null && typeof body.parkingNote !== 'string') {
+      return { error: 'parkingNote must be a string' };
+    }
+    const note = typeof body.parkingNote === 'string'
+      ? sanitizeFreeText(body.parkingNote.trim(), PARKING_NOTE_MAX_LENGTH).trim()
+      : '';
+    data.parkingNote = note || null;
+  }
+  return { data };
+}
+
+// Validates the optional Field detail columns shared by POST/PUT. Returns
 // { data } with only the keys present in `body` (so callers can spread the
 // result into a create/update payload without disturbing omitted fields), or
 // { error } if something present is invalid. Callers must check `error` and
@@ -95,6 +149,10 @@ function validateOptionalFieldExtras(body) {
     data.lng = lng;
   }
 
+  const parking = validateParking(body);
+  if (parking.error) return { error: parking.error };
+  Object.assign(data, parking.data);
+
   return { data };
 }
 
@@ -103,7 +161,10 @@ const { requireAdmin } = require('../utils/admin');
 const { createImageUpload, handleSingleUpload, absoluteUrlFor, deleteUploadedFile } = require('../middleware/upload');
 
 const router = express.Router();
-const fieldImageUpload = createImageUpload('fields');
+// Field photos are shown publicly: strip EXIF/GPS from every one (see middleware/upload.js).
+const fieldImageUpload = createImageUpload('fields', { sanitize: true });
+const { nextSortOrder, syncFieldCover, lockFieldForPhotos, ensureLocalUser, stripHiddenPhotoUrls } = require('../utils/fieldPhotos');
+const { MAX_FIELD_PHOTOS } = require('../shared/upload');
 
 // Adds the browse/admin pages' free-text (name/location/city/neighborhood/
 // street) and sport filters on top of a base where-clause. Only touches the
@@ -146,7 +207,7 @@ router.get('/', attachOptionalUser, async (req, res) => {
         }),
         prisma.field.count({ where }),
       ]);
-      return res.json({ items: fields.map(mapFieldForClient), total, hasMore: skip + fields.length < total });
+      return res.json({ items: (await stripHiddenPhotoUrls(prisma, fields)).map(mapFieldForClient), total, hasMore: skip + fields.length < total });
     }
 
     const fields = await prisma.field.findMany({
@@ -154,7 +215,7 @@ router.get('/', attachOptionalUser, async (req, res) => {
       orderBy: { name: 'asc' },
       include: { _count: { select: { favorites: true } } }
     });
-    res.json(fields.map(mapFieldForClient));
+    res.json((await stripHiddenPhotoUrls(prisma, fields)).map(mapFieldForClient));
   } catch (error) {
     console.error('Get fields error:', error);
     // Fallback: serve from local JSON for dev environments without DB
@@ -313,7 +374,7 @@ router.get('/search', async (req, res) => {
         }
       }
     });
-    res.json(fields.map(mapFieldForClient));
+    res.json((await stripHiddenPhotoUrls(prisma, fields)).map(mapFieldForClient));
   } catch (error) {
     console.error('Search fields error:', error);
     if (hasBoundingBox(req.query)) {
@@ -351,7 +412,7 @@ router.get('/type/:type', async (req, res) => {
       where: { type: type.toUpperCase() === 'CLOSED' ? 'CLOSED' : 'OPEN', available: true },
       include: { _count: { select: { favorites: true } } }
     });
-    res.json(fields.map(mapFieldForClient));
+    res.json((await stripHiddenPhotoUrls(prisma, fields)).map(mapFieldForClient));
   } catch (error) {
     console.error('Get fields by type error:', error);
     // Fallback: filter local JSON
@@ -1004,7 +1065,8 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Field not found' });
     }
 
-    res.json(mapFieldForClient(field));
+    const [visible] = await stripHiddenPhotoUrls(prisma, [field]);
+    res.json(mapFieldForClient(visible));
   } catch (error) {
     console.error('Get field error:', error);
     // Fallback: read from local JSON
@@ -1104,7 +1166,31 @@ router.post('/:id/image', authenticateToken, requireAdmin, handleSingleUpload(fi
     }
 
     const imageUrl = absoluteUrlFor(req, 'fields', req.file.filename);
-    const updated = await prisma.field.update({ where: { id: req.params.id }, data: { image: imageUrl } });
+    // Legacy "replace the cover" (older admin clients). The gallery lives in FieldPhoto now, so
+    // mirror it there: the old cover's row goes, the new image becomes the first approved photo.
+    const fieldId = req.params.id;
+    // FieldPhoto.uploadedById is a foreign key; the admin's Clerk account may have no User row yet.
+    await ensureLocalUser(prisma, req.user);
+    const updated = await prisma.$transaction(async (tx) => {
+      if (existing.image) await tx.fieldPhoto.deleteMany({ where: { fieldId, url: existing.image } });
+      const first = await tx.fieldPhoto.findFirst({
+        where: { fieldId, status: 'APPROVED' },
+        orderBy: { sortOrder: 'asc' },
+        select: { sortOrder: true },
+      });
+      await tx.fieldPhoto.create({
+        data: {
+          fieldId,
+          url: imageUrl,
+          status: 'APPROVED',
+          sortOrder: first ? first.sortOrder - 1 : 0,
+          uploadedById: req.user.id,
+          reviewedAt: new Date(),
+          reviewedById: req.user.id,
+        },
+      });
+      return tx.field.update({ where: { id: fieldId }, data: { image: imageUrl } });
+    });
     if (existing.image) deleteUploadedFile(existing.image);
 
     res.json(mapFieldForClient(updated));
@@ -1120,9 +1206,14 @@ router.delete('/:id/image', authenticateToken, requireAdmin, async (req, res) =>
   try {
     const existing = await prisma.field.findUnique({ where: { id: req.params.id }, select: { image: true } });
     if (!existing) return res.status(404).json({ error: 'Field not found' });
-    await prisma.field.update({ where: { id: req.params.id }, data: { image: null } });
+    // Removing the cover removes that gallery photo; the next approved photo (if any) takes over.
+    const fieldId = req.params.id;
+    const image = await prisma.$transaction(async (tx) => {
+      if (existing.image) await tx.fieldPhoto.deleteMany({ where: { fieldId, url: existing.image } });
+      return syncFieldCover(tx, fieldId);
+    });
     if (existing.image) deleteUploadedFile(existing.image);
-    res.json({ image: null });
+    res.json({ image });
   } catch (error) {
     console.error('Remove field image error:', error);
     res.status(500).json({ error: 'Failed to remove field image' });
@@ -1142,10 +1233,34 @@ router.post('/:id/photos', authenticateToken, requireAdmin, handleSingleUpload(f
     }
 
     const photoUrl = absoluteUrlFor(req, 'fields', req.file.filename);
-    const updated = await prisma.field.update({
-      where: { id: req.params.id },
-      data: { photos: { push: photoUrl } },
+    // Legacy admin "add to gallery" (older admin clients; new ones use routes/fieldPhotos.js).
+    // Still appends to the old array for those clients' response, and mirrors into FieldPhoto,
+    // which is what the gallery actually reads.
+    const fieldId = req.params.id;
+    await ensureLocalUser(prisma, req.user);
+    const updated = await prisma.$transaction(async (tx) => {
+      await lockFieldForPhotos(tx, fieldId);
+      const approved = await tx.fieldPhoto.count({ where: { fieldId, status: 'APPROVED' } });
+      if (approved >= MAX_FIELD_PHOTOS) return null;
+      await tx.fieldPhoto.create({
+        data: {
+          fieldId,
+          url: photoUrl,
+          status: 'APPROVED',
+          sortOrder: await nextSortOrder(tx, fieldId),
+          uploadedById: req.user.id,
+          reviewedAt: new Date(),
+          reviewedById: req.user.id,
+        },
+      });
+      await tx.field.update({ where: { id: fieldId }, data: { photos: { push: photoUrl } } });
+      await syncFieldCover(tx, fieldId);
+      return tx.field.findUnique({ where: { id: fieldId } });
     });
+    if (!updated) {
+      // 4xx: handleSingleUpload discards the stored file.
+      return res.status(409).json({ error: 'This field already has the maximum number of photos', code: 'FIELD_FULL' });
+    }
     res.status(201).json(mapFieldForClient(updated));
   } catch (error) {
     console.error('Add field photo error:', error);
@@ -1165,11 +1280,14 @@ router.delete('/:id/photos', authenticateToken, requireAdmin, async (req, res) =
     if (!existing) return res.status(404).json({ error: 'Field not found' });
 
     const remaining = existing.photos.filter((p) => p !== url);
-    const updated = await prisma.field.update({
-      where: { id: req.params.id },
-      data: { photos: { set: remaining } },
+    const fieldId = req.params.id;
+    const { updated, removedRows } = await prisma.$transaction(async (tx) => {
+      await tx.field.update({ where: { id: fieldId }, data: { photos: { set: remaining } } });
+      const { count } = await tx.fieldPhoto.deleteMany({ where: { fieldId, url } });
+      if (count > 0) await syncFieldCover(tx, fieldId);
+      return { updated: await tx.field.findUnique({ where: { id: fieldId } }), removedRows: count };
     });
-    if (remaining.length !== existing.photos.length) deleteUploadedFile(url);
+    if (remaining.length !== existing.photos.length || removedRows > 0) deleteUploadedFile(url);
     res.json(mapFieldForClient(updated));
   } catch (error) {
     console.error('Remove field photo error:', error);
@@ -1192,4 +1310,5 @@ module.exports = router;
 // Reused by routes/fieldSuggestions.js so approving a suggestion validates/shapes the new Field
 // exactly like the admin create endpoint above.
 module.exports.validateOptionalFieldExtras = validateOptionalFieldExtras;
+module.exports.validateParking = validateParking;
 module.exports.mapFieldForClient = mapFieldForClient;

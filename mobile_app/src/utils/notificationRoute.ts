@@ -38,6 +38,9 @@ export function resolveNotificationRoute(input: NotificationRouteInput): string 
   const seriesId = str(data.seriesId);
   if (seriesId) return `/series/${seriesId}`;
 
+  // Admin notice about a reported field photo: web links to /admin/fields, mobile has its own screen.
+  if (str(data.kind) === 'FIELD_PHOTO_REPORT') return '/admin/reported-photos';
+
   if (type === 'TOURNAMENT_TEAM_INVITE') return '/tournaments/invites';
   const tournamentId = str(data.tournamentId);
   if (tournamentId) return `/tournaments/${tournamentId}`;
