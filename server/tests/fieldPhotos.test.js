@@ -76,6 +76,11 @@ describe('Field photo gallery', () => {
   };
 
   const matches = (row, where = {}) => Object.entries(where).every(([k, v]) => {
+    // A report's relation filter on its photo, e.g. { photo: { status: 'APPROVED' } }.
+    if (k === 'photo' && 'photoId' in row) {
+      const photo = rows.find((p) => p.id === row.photoId);
+      return !!photo && matches(photo, v);
+    }
     if (v && typeof v === 'object' && !(v instanceof Date)) {
       if ('in' in v) return v.in.includes(row[k]);
       if ('gte' in v) return row[k] >= v.gte;

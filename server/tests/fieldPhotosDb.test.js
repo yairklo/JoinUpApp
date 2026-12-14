@@ -346,6 +346,27 @@ describe('reports on published photos (real database)', () => {
     expect(rows.filter((r) => r.reporterId === null)).toHaveLength(1);
   });
 
+  test('reports on PENDING or REJECTED photos stay out of the admin queue', async () => {
+    const pending = await prisma.fieldPhoto.create({
+      data: { fieldId, url: `https://example.com/${fieldId}/pending.jpg`, status: 'PENDING', sortOrder: 0 },
+    });
+    const rejected = await prisma.fieldPhoto.create({
+      data: { fieldId, url: `https://example.com/${fieldId}/rejected.jpg`, status: 'REJECTED', sortOrder: 0 },
+    });
+    // Plus an open report on the approved photo, so the queue is not trivially empty.
+    for (const id of [pending.id, rejected.id, photoId]) {
+      await prisma.fieldPhotoReport.create({ data: { photoId: id, reporterId: null, reason: 'OTHER' } });
+    }
+
+    const list = await admin(request(app).get('/api/field-photos/reports'));
+    expect(list.statusCode).toBe(200);
+    const ids = list.body.map((e) => e.photo.id);
+    expect(ids).toContain(photoId);
+    expect(ids).not.toContain(pending.id);
+    expect(ids).not.toContain(rejected.id);
+    expect(list.body.every((e) => e.photo.status === 'APPROVED')).toBe(true);
+  });
+
   test("an admin removing the photo removes its reports with it", async () => {
     const removed = await admin(request(app).delete(`/api/fields/${fieldId}/photos/${photoId}`));
     expect(removed.statusCode).toBe(200);
