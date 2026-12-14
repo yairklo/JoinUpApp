@@ -1,4 +1,5 @@
 const express = require('express');
+const { stripHiddenPhotoUrlsFromEmbeddedFields } = require('../utils/fieldPhotos');
 const { authenticateToken } = require('../utils/auth');
 const {
   prisma,
@@ -80,7 +81,7 @@ router.put('/:id/teams', authenticateToken, async (req, res) => {
       await assignManagersToOwnTeams(gameId, seatIds);
     }
 
-    const updated = await prisma.game.findUnique({
+    const updated = await stripHiddenPhotoUrlsFromEmbeddedFields(prisma, await prisma.game.findUnique({
       where: { id: gameId },
       include: {
         field: true,
@@ -88,7 +89,7 @@ router.put('/:id/teams', authenticateToken, async (req, res) => {
         roles: { include: { user: true } },
         teams: true
       }
-    });
+    }));
     return res.json(mapGameForClient(updated, req.user.id));
   } catch (e) {
     console.error('Update teams error:', e);

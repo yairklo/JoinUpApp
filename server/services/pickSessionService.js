@@ -1,6 +1,7 @@
 const { prisma, ROLE_LEVEL, getRoleLevel, mapGameForClient, broadcastGameUpdate } = require('./gameService');
 const gameScheduler = require('./gameScheduler');
 const { publicDisplayName } = require('../utils/publicName');
+const { stripHiddenPhotoUrlsFromEmbeddedFields } = require('../utils/fieldPhotos');
 
 const TEAM_COLORS = ['#f97316', '#3b82f6', '#ef4444', '#22c55e', '#eab308', '#a855f7', '#1f2937', '#14b8a6'];
 
@@ -276,7 +277,7 @@ async function buildPickSessionState(gameId, viewerId) {
     await assignManagersToOwnTeams(gameId, managerIdsEarly);
   }
 
-  const game = await prisma.game.findUnique({
+  const game = await stripHiddenPhotoUrlsFromEmbeddedFields(prisma, await prisma.game.findUnique({
     where: { id: gameId },
     include: {
       field: true,
@@ -289,7 +290,7 @@ async function buildPickSessionState(gameId, viewerId) {
       },
       organizer: { select: { id: true, name: true, imageUrl: true } },
     },
-  });
+  }));
   if (!game) throw httpError('Game not found', 404);
 
   const managerIds = await getManagerIdsForGame(gameId, game);

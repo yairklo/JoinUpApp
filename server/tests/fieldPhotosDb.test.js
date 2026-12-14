@@ -16,6 +16,7 @@ jest.mock('../utils/auth', () => {
     mock_fpdb_parallel: { id: 'user_fpdb_parallel', name: 'FpDbParallel', isAdmin: false },
     mock_fpdb_reporter1: { id: 'user_fpdb_reporter1', name: 'FpDbReporter1', isAdmin: false },
     mock_fpdb_reporter2: { id: 'user_fpdb_reporter2', name: 'FpDbReporter2', isAdmin: false },
+    mock_fpdb_organizer: { id: 'user_fpdb_organizer', name: 'FpDbOrganizer', isAdmin: false },
   };
   const tokenOf = (req) => {
     const h = req.headers['authorization'];
@@ -370,7 +371,9 @@ describe('public field endpoints hide auto-hidden legacy photo URLs (real databa
     }
   });
   afterAll(async () => {
+    await prisma.game.deleteMany({ where: { fieldId } }).catch(() => {});
     await prisma.field.delete({ where: { id: fieldId } }).catch(() => {});
+    await prisma.user.deleteMany({ where: { id: 'user_fpdb_organizer' } }).catch(() => {});
   });
 
   test('GET /api/fields/:id and the field list drop the hidden url, keep the others', async () => {
@@ -387,5 +390,52 @@ describe('public field endpoints hide auto-hidden legacy photo URLs (real databa
     const byType = await request(app).get('/api/fields/type/open');
     const typed = byType.body.find((f) => f.id === fieldId);
     if (typed) expect(typed.photos).toEqual([SHOWN]);
+  });
+
+  // Other payloads embed the Field row (`include: { field: true }`): a game, a favorite. The
+  // hidden url must not ride along through them either.
+  describe('embedded Field rows', () => {
+    const organizer = (r) => r.set('Authorization', 'Bearer mock_fpdb_organizer');
+    let gameId;
+
+    beforeAll(async () => {
+      await prisma.user.upsert({ where: { id: 'user_fpdb_organizer' }, update: {}, create: { id: 'user_fpdb_organizer', name: 'FpDbOrganizer' } });
+      const game = await prisma.game.create({
+        data: { fieldId, organizerId: 'user_fpdb_organizer', start: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000), maxPlayers: 10 },
+      });
+      gameId = game.id;
+      await prisma.favoriteField.create({ data: { userId: 'user_fpdb_organizer', fieldId } });
+    });
+
+    test('the helper strips the hidden url from a game row that includes its field', async () => {
+      const { stripHiddenPhotoUrlsFromEmbeddedFields } = require('../utils/fieldPhotos');
+      const row = await prisma.game.findUnique({ where: { id: gameId }, include: { field: true } });
+      expect(row.field.photos).toEqual([SHOWN, HIDDEN]); // the raw row still has it
+      const visible = await stripHiddenPhotoUrlsFromEmbeddedFields(prisma, row);
+      expect(visible.field.photos).toEqual([SHOWN]);
+      expect(visible.id).toBe(gameId);
+      const [inList] = await stripHiddenPhotoUrlsFromEmbeddedFields(prisma, [row]);
+      expect(inList.field.photos).toEqual([SHOWN]);
+    });
+
+    test('game payloads (teams update, game details) never contain the hidden url', async () => {
+      const teams = await organizer(request(app).put(`/api/games/${gameId}/teams`)).send({ teams: [] });
+      expect(teams.statusCode).toBe(200);
+      expect(teams.body.id).toBe(gameId);
+      expect(JSON.stringify(teams.body)).not.toContain(HIDDEN);
+
+      const details = await organizer(request(app).get(`/api/games/${gameId}`));
+      expect(details.statusCode).toBe(200);
+      expect(JSON.stringify(details.body)).not.toContain(HIDDEN);
+    });
+
+    test('GET /api/users/:id/favorites drops the hidden url, keeps the others', async () => {
+      const res = await organizer(request(app).get('/api/users/user_fpdb_organizer/favorites'));
+      expect(res.statusCode).toBe(200);
+      const fav = res.body.find((f) => f.id === fieldId);
+      expect(fav).toBeTruthy();
+      expect(fav.photos).toEqual([SHOWN]);
+      expect(JSON.stringify(res.body)).not.toContain(HIDDEN);
+    });
   });
 });

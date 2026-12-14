@@ -1,4 +1,5 @@
 const express = require('express');
+const { stripHiddenPhotoUrlsFromEmbeddedFields } = require('../utils/fieldPhotos');
 const { prisma } = require('../lib/prisma');
 const { authenticateToken, attachOptionalUser, invalidateAccountState } = require('../utils/auth');
 const { NotificationService } = require('../services/notificationService');
@@ -302,7 +303,7 @@ router.get('/', authenticateToken, async (req, res) => {
 router.get('/:id/favorites', authenticateToken, async (req, res) => {
   try {
     if (req.params.id !== req.user.id) return res.status(403).json({ error: 'Access denied' });
-    const rows = await prisma.favoriteField.findMany({ where: { userId: req.params.id }, include: { field: true } });
+    const rows = await stripHiddenPhotoUrlsFromEmbeddedFields(prisma, await prisma.favoriteField.findMany({ where: { userId: req.params.id }, include: { field: true } }));
     res.json(rows.map(r => r.field));
   } catch (e) {
     console.error('Get favorites error:', e);
