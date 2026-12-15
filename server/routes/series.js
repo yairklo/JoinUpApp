@@ -1,4 +1,5 @@
 const express = require('express');
+const { stripHiddenPhotoUrlsFromEmbeddedFields } = require('../utils/fieldPhotos');
 const { pickSuccessorId } = require('../utils/pickSuccessor');
 const { authenticateToken, attachOptionalUser } = require('../utils/auth');
 const { prisma } = require('../lib/prisma');
@@ -1119,7 +1120,7 @@ router.post('/:seriesId/delete', authenticateToken, async (req, res) => {
       // HEIR PROMOTION: Broadcast the upcoming detached games
       if (idsToDetach.length > 0) {
         try {
-          const heir = await prisma.game.findFirst({
+          const heir = await stripHiddenPhotoUrlsFromEmbeddedFields(prisma, await prisma.game.findFirst({
             where: {
               id: { in: idsToDetach },
               start: { gt: new Date() }
@@ -1133,7 +1134,7 @@ router.post('/:seriesId/delete', authenticateToken, async (req, res) => {
               teams: true,
               roles: { include: { user: true } }
             }
-          });
+          }));
 
           // Friends-only games stay off the public socket (roster and location). A public heir
           // goes to its city room as a viewer-agnostic payload, same as game creation.
