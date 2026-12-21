@@ -26,9 +26,21 @@ const schemas = {
     city: id.optional(),
     sport: sport.optional(),
     date: z.string().date().optional(),
+    dateFrom: z.string().date().optional(),
+    dateTo: z.string().date().optional(),
+    startAfter: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+      .optional(),
+    openSpotsOnly: z.boolean().optional(),
+    minOpenSpots: z.number().int().nonnegative().optional(),
+    lat: z.number().min(-90).max(90).optional(),
+    lng: z.number().min(-180).max(180).optional(),
+    radiusKm: z.number().finite().positive().optional(),
     fieldId: id.optional(),
     isOpenToJoin: z.boolean().optional(),
     ...page,
+    offset: z.number().int().nonnegative().safe().default(0),
   },
   get_game: { gameId: id },
   find_fields: { location: id.optional(), type: z.enum(['OPEN', 'CLOSED']).optional(), ...page },
@@ -36,6 +48,7 @@ const schemas = {
   report_field_activity: { fieldId: id, busyLevel: z.number().int().min(1).max(5) },
   find_friends: { q: id.optional(), ...page },
   join_game: { gameId: id },
+  cancel_game: { gameId: id, confirm: z.literal(true) },
   leave_game: { gameId: id, successorId: id.optional(), confirm: z.literal(true) },
   send_game_message: { gameId: id, text: z.string().trim().min(1).max(1000), confirm: z.literal(true) },
   create_game_with_roster: {
@@ -94,9 +107,28 @@ async function call(handler, user, io, id, body, query = {}) {
       },
     },
   );
+  if (
+    status >= 400 &&
+    [
+      'NO_CONFIRMED_SUCCESSOR',
+      'INVALID_SUCCESSOR',
+      'LEAVE_CONFLICT',
+      'SUCCESSOR_REQUIRED',
+      'NOT_ON_ROSTER',
+      'GAME_NOT_OPEN',
+    ].includes(result?.code)
+  ) {
+    check(false, result.code);
+  }
   check(
     status < 400 && result,
-    status === 429 ? 'RATE_LIMITED' : status === 403 ? 'FORBIDDEN' : 'ACTION_REJECTED',
+    status === 429
+      ? 'RATE_LIMITED'
+      : status === 403
+        ? 'FORBIDDEN'
+        : status === 404
+          ? 'NOT_FOUND'
+          : 'ACTION_REJECTED',
   );
   return result;
 }
@@ -162,8 +194,16 @@ async function run(op, args, user, io) {
       );
       return card(service.mapGameForClient(created, user.id));
     }
-    case 'find_games':
-      return slice((await service.searchGames(args, user?.id)).map(card));
+    case 'find_games': {
+      const games = await service.searchGames(args, user?.id, { ranked: true, isAdmin: user?.isAdmin });
+      const items = games.slice(0, limit).map((game) => ({
+        ...card(game),
+        city: game.city,
+        openSpots: game.openSpots,
+        ...(game.distanceKm != null && { distanceKm: Number(game.distanceKm.toFixed(2)) }),
+      }));
+      return { items, nextOffset: games.length > limit ? offset + limit : null };
+    }
     case 'get_game':
       return card(await service.getGameById(gameId, user?.id));
     case 'find_fields': {
@@ -228,8 +268,12 @@ async function run(op, args, user, io) {
     }
     case 'join_game':
       return card(await call(require('../routes/gameRoster').operations.join, user, io, gameId, args));
+    case 'cancel_game': {
+      // Never pass the REST admin override through this organizer-only tool.
+      const game = await service.cancelGame(gameId, user.id, false, io);
+      return { gameId, status: game.status };
+    }
     case 'leave_game': {
-      check(await prisma.game.findFirst({ where: { id: gameId, status: 'OPEN' } }));
       await call(require('../routes/gameRoster').operations.leave, user, io, gameId, args);
       return { left: true };
     }

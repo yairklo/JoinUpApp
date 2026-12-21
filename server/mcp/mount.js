@@ -7,7 +7,16 @@ const { createRateLimiter } = require('../middleware/rateLimit');
 const actions = require('../services/rosterActions');
 const ALLOWED_ACCESS_TOKEN_TYPES = new Set(['at+jwt', 'application/at+jwt']);
 const AUTH_SERVER_METADATA_TTL_MS = 5 * 60 * 1000;
+const leaveReasons = {
+  NOT_ON_ROSTER: 'You are not participating in this game.',
+  SUCCESSOR_REQUIRED: 'Choose a confirmed successor account or use cancel_game to cancel the game.',
+  NO_CONFIRMED_SUCCESSOR: 'No confirmed account can take over. Add a registered player or use cancel_game.',
+  INVALID_SUCCESSOR: 'Choose another confirmed participant by account ID.',
+  LEAVE_CONFLICT: 'The roster changed. Refresh it before leaving.',
+  GAME_NOT_OPEN: 'A cancelled or completed game cannot be left.',
+};
 const descriptions = {
+  find_games: 'Upcoming games. Use date or inclusive dateFrom/dateTo (YYYY-MM-DD), startAfter (HH:mm inclusive, Jerusalem), minOpenSpots, and lat/lng with optional radiusKm. Available games first, then nearest and soonest. Continue with nextOffset.',
   create_game_with_roster:
     'Create one game. Include the organizer automatically. Use friendId for verified friends or name for an unlinked seat. Duration in hours.',
   get_roster: 'Get participant IDs, invitation flags, teams and the current roster version.',
@@ -18,7 +27,9 @@ const descriptions = {
   set_claim_policy: 'Require or disable manager review. By default valid links claim immediately.',
   request_claim:
     'Link the signed-in account to the selected guest seat. Pass the invitation token from the link.',
-  generate_teams: 'Propose random teams balanced by size. Call set_teams to apply after user review.',
+  cancel_game: 'Organizer only. Cancel this game after explicit confirmation. Requires confirm: true.',
+  leave_game: 'Leave a game. Organizers must provide a confirmed successor account ID or use cancel_game.',
+  generate_teams: 'Preview only. No teams are saved until you call set_teams with the proposed teams and version.',
   set_teams: 'Replace all team assignments using get_roster version. Omitted participants become unassigned.',
   report_field_activity:
     'Report observed crowding from 1 (quiet) to 5 (busy). One report per hour per field.',
@@ -218,7 +229,9 @@ function mount(app, getIo, env = process.env) {
                 const data = await actions.invoke(op, args, user, getIo());
                 return { structuredContent: data, content: [{ type: 'text', text: JSON.stringify(data) }] };
               } catch (e) {
-                return { isError: true, content: [{ type: 'text', text: actions.error(e).code }] };
+                const { code } = actions.error(e);
+                const message = op === 'leave_game' && leaveReasons[code];
+                return { isError: true, content: [{ type: 'text', text: message ? code + ': ' + message : code }] };
               }
             },
           );

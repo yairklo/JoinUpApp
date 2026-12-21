@@ -475,22 +475,32 @@ class LeaveConflict extends Error {
 }
 
 // Leave game
-async function leave(req, res) {
+async function leave(req, res, { explicitTransfer = false } = {}) {
   try {
     const game = await prisma.game.findUnique({ where: { id: req.params.id } });
     if (!game) {
       return res.status(404).json({ error: 'Game not found' });
     }
 
-    if (game.status === 'COMPLETED') {
+    if (!explicitTransfer && game.status === 'COMPLETED') {
       return res.status(400).json({ error: 'Cannot leave a completed game' });
     }
-
     const participants = await prisma.participation.findMany({ where: { gameId: game.id } });
     const isParticipant = participants.some(p => p.userId === req.user.id);
 
     if (!isParticipant) {
-      return res.status(400).json({ error: 'You are not a participant in this game' });
+      return res.status(400).json({ error: 'You are not a participant in this game', ...(explicitTransfer && { code: 'NOT_ON_ROSTER' }) });
+    }
+    if (explicitTransfer && game.status !== 'OPEN') {
+      return res.status(400).json({ error: 'Cannot leave a closed game', code: 'GAME_NOT_OPEN' });
+    }
+    // Legacy clients can auto-transfer or delete a solo game. MCP callers must
+    // explicitly transfer ownership or confirm cancellation through cancel_game.
+    if (explicitTransfer && participants.length === 1) {
+      return res.status(400).json({ code: 'NO_CONFIRMED_SUCCESSOR' });
+    }
+    if (explicitTransfer && game.organizerId === req.user.id && !req.body.successorId) {
+      return res.status(400).json({ code: 'SUCCESSOR_REQUIRED' });
     }
 
     // CHECK: Is this the last player?
@@ -611,7 +621,7 @@ async function leave(req, res) {
     res.status(500).json({ error: 'Failed to leave game' });
   }
 }
-router.post('/:id/leave', authenticateToken, rejectIfCancelled, leave);
+router.post('/:id/leave', authenticateToken, rejectIfCancelled, (req, res) => leave(req, res));
 
 router.post('/:id/waitlist-confirm', authenticateToken, rejectIfCancelled, async (req, res) => {
   try {
@@ -899,4 +909,4 @@ router.patch('/:id/participants/:userId/captain', authenticateToken, rejectIfCan
 
 module.exports = router;
 
-module.exports.operations = { join, leave };
+module.exports.operations = { join, leave: (req, res) => leave(req, res, { explicitTransfer: true }) };

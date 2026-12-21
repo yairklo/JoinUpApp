@@ -64,7 +64,10 @@ function params(link) {
 }
 test('personal link claims immediately, keeps team and participant, rejects second use', async () => {
   const { gameId, participantId, roster } = await create();
-  const proposal = await invoke('generate_teams', { gameId, count: 2 }, owner);
+  const { preview, hint, ...proposal } = await invoke('generate_teams', { gameId, count: 2 }, owner);
+  expect(preview).toBe(true);
+  expect(hint).toContain('set_teams');
+  expect((await roster()).teams).toEqual([]);
   await write('set_teams', { gameId, ...proposal });
   await expect(write('set_teams', { gameId, ...proposal })).rejects.toMatchObject({ reason: 'STALE_ROSTER' });
   const teamId = (await roster()).players.find((x) => x.guest).teamId;
@@ -116,7 +119,10 @@ test('private groups, transactional rollback, idempotency and seat limits', asyn
   expect((await roster()).players).toHaveLength(3);
   const args = { name: 'group', gameId, idempotencyKey: randomUUID() };
   await write('add_group', args);
-  await expect(write('add_group', args)).rejects.toMatchObject({ reason: 'ALREADY_SUBMITTED' });
+  await expect(write('add_group', args)).resolves.toMatchObject({ replayed: true });
+  await expect(write('add_group', { ...args, name: 'changed' })).rejects.toMatchObject({
+    reason: 'KEY_CONFLICT',
+  });
   await expect(write('add_players', { gameId, players: [{ name: 'extra' }] })).rejects.toMatchObject({
     reason: 'FULL',
   });
@@ -160,4 +166,97 @@ test('a concurrent claim prevents removal from a stale manager screen', async ()
   await expect(
     write('remove_players', { gameId, participantIds: [participantId], version }),
   ).rejects.toMatchObject({ reason: 'STALE_ROSTER' });
+});
+
+test('only the organizer can confirm cancellation, and repeated cancellation is safe', async () => {
+  const { gameId } = await create();
+  const args = { gameId, confirm: true };
+  await expect(write('leave_game', args)).rejects.toMatchObject({ reason: 'SUCCESSOR_REQUIRED' });
+  await expect(write('leave_game', { ...args, successorId: other.id })).rejects.toMatchObject({
+    reason: 'INVALID_SUCCESSOR',
+  });
+  await expect(write('cancel_game', { gameId })).rejects.toThrow();
+  await expect(write('cancel_game', args, { ...friend, isAdmin: true })).rejects.toMatchObject({
+    status: 403,
+  });
+  for (let i = 0; i < 2; i++) {
+    await expect(write('cancel_game', args)).resolves.toEqual({ gameId, status: 'CANCELLED' });
+  }
+  await expect(write('leave_game', args)).rejects.toMatchObject({ reason: 'GAME_NOT_OPEN' });
+});
+
+test('removing a guest deletes its active personal token and prevents redemption', async () => {
+  const { gameId, participantId } = await create();
+  const link = params(await write('create_claim_link', { gameId, participantId }));
+  expect((await invoke('claim_options', link, guest)).players).toHaveLength(1);
+  await write('remove_players', { gameId, participantIds: [participantId] });
+  expect(await prisma.guestSeat.findUnique({ where: { id: participantId } })).toBeNull();
+  await expect(write('request_claim', link, guest)).rejects.toMatchObject({ reason: 'FORBIDDEN' });
+});
+
+test('find_games combines date, sport, venue, capacity and geo before paging, without private leaks', async () => {
+  const title = randomUUID();
+  const at = (hour) => new Date(Date.UTC(new Date().getUTCFullYear() + 1, 0, 10, hour)).toISOString();
+  const day = at(10).slice(0, 10);
+  const createAt = async (hour, lng, options = {}) => {
+    const { gameId } = await create({ title, start: at(hour), ...options });
+    await prisma.game.update({ where: { id: gameId }, data: { customLat: 32, customLng: lng } });
+    return gameId;
+  };
+  const far = await createAt(11, 34.82);
+  const near = await createAt(14, 34.81);
+  const hidden = await createAt(12, 34.8, { isFriendsOnly: true });
+  await createAt(13, 34.8, { maxPlayers: 3 });
+  await createAt(9, 34.8);
+  await createAt(15, 35.5);
+  const filters = {
+    dateFrom: day,
+    dateTo: day,
+    startAfter: '13:00',
+    city: 'test',
+    q: title,
+    fieldId: field.id,
+    sport: 'SOCCER',
+    lat: 32,
+    lng: 34.8,
+    radiusKm: 4,
+    minOpenSpots: 2,
+    limit: 1,
+  };
+  const page = await invoke('find_games', filters, null);
+  expect(page.items[0]).toMatchObject({ id: near, openSpots: 2 });
+  expect(page.items[0].distanceKm).toBeCloseTo(0.94, 1);
+  expect(page.items[0]).not.toHaveProperty('participants');
+  expect(page.nextOffset).toBe(1);
+  const next = await invoke('find_games', { ...filters, offset: page.nextOffset }, other);
+  expect(next.items.map((g) => g.id)).toEqual([far]);
+  expect(next.nextOffset).toBeNull();
+  expect((await invoke('find_games', filters, owner)).items[0].id).toBe(hidden);
+  expect((await invoke('find_games', { ...filters, sport: 'TENNIS' }, owner)).items).toEqual([]);
+});
+
+test('MCP cannot implicitly delete a solo game, even with an arbitrary successor', async () => {
+  const { gameId, roster } = await create();
+  const participantIds = (await roster()).players
+    .filter((p) => p.guest || p.name === 'friend')
+    .map((p) => p.participantId);
+  await write('remove_players', { gameId, participantIds });
+  await expect(write('leave_game', { gameId, confirm: true, successorId: other.id })).rejects.toMatchObject({
+    reason: 'NO_CONFIRMED_SUCCESSOR',
+  });
+  expect((await roster()).players).toHaveLength(1);
+});
+
+test('ranked availability respects guest windows and lotteries', async () => {
+  const title = randomUUID();
+  const { gameId } = await create({ title });
+  const filters = { q: title, openSpotsOnly: true };
+  await prisma.game.update({
+    where: { id: gameId },
+    data: { membersOnlyPriority: true, guestRegistrationOpensAt: new Date(Date.now() + 3600000) },
+  });
+  expect((await invoke('find_games', filters, null)).items).toEqual([]);
+  expect((await invoke('find_games', filters, owner)).items).toHaveLength(1);
+  await prisma.game.update({ where: { id: gameId }, data: { lotteryEnabled: true } });
+  expect((await invoke('find_games', filters, owner)).items).toEqual([]);
 });

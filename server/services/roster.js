@@ -274,7 +274,12 @@ async function execute(tx, op, input, actor, after) {
         const [p] = pool.splice(require('crypto').randomInt(pool.length), 1);
         teams[pool.length % teams.length].participantIds.push(p.id);
       }
-      return { version: version(game), teams };
+      return {
+        preview: true,
+        hint: 'Call set_teams with gameId, version, teams and a new idempotencyKey to save this split.',
+        version: version(game),
+        teams,
+      };
     }
     check(input.version === version(game), 'STALE_ROSTER');
     if (op === 'swap_players') {
