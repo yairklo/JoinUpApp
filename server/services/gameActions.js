@@ -26,9 +26,21 @@ const schemas = {
     city: id.optional(),
     sport: sport.optional(),
     date: z.string().date().optional(),
+    dateFrom: z.string().date().optional(),
+    dateTo: z.string().date().optional(),
+    startAfter: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+      .optional(),
+    openSpotsOnly: z.boolean().optional(),
+    minOpenSpots: z.number().int().nonnegative().optional(),
+    lat: z.number().min(-90).max(90).optional(),
+    lng: z.number().min(-180).max(180).optional(),
+    radiusKm: z.number().finite().positive().optional(),
     fieldId: id.optional(),
     isOpenToJoin: z.boolean().optional(),
     ...page,
+    offset: z.number().int().nonnegative().safe().default(0),
   },
   get_game: { gameId: id },
   find_fields: { location: id.optional(), type: z.enum(['OPEN', 'CLOSED']).optional(), ...page },
@@ -95,12 +107,28 @@ async function call(handler, user, io, id, body, query = {}) {
       },
     },
   );
-  if (status >= 400 && ['NO_CONFIRMED_SUCCESSOR', 'INVALID_SUCCESSOR', 'LEAVE_CONFLICT'].includes(result?.code)) {
+  if (
+    status >= 400 &&
+    [
+      'NO_CONFIRMED_SUCCESSOR',
+      'INVALID_SUCCESSOR',
+      'LEAVE_CONFLICT',
+      'SUCCESSOR_REQUIRED',
+      'NOT_ON_ROSTER',
+      'GAME_NOT_OPEN',
+    ].includes(result?.code)
+  ) {
     check(false, result.code);
   }
   check(
     status < 400 && result,
-    status === 429 ? 'RATE_LIMITED' : status === 403 ? 'FORBIDDEN' : 'ACTION_REJECTED',
+    status === 429
+      ? 'RATE_LIMITED'
+      : status === 403
+        ? 'FORBIDDEN'
+        : status === 404
+          ? 'NOT_FOUND'
+          : 'ACTION_REJECTED',
   );
   return result;
 }
@@ -166,8 +194,16 @@ async function run(op, args, user, io) {
       );
       return card(service.mapGameForClient(created, user.id));
     }
-    case 'find_games':
-      return slice((await service.searchGames(args, user?.id)).map(card));
+    case 'find_games': {
+      const games = await service.searchGames(args, user?.id, { ranked: true, isAdmin: user?.isAdmin });
+      const items = games.slice(0, limit).map((game) => ({
+        ...card(game),
+        city: game.city,
+        openSpots: game.openSpots,
+        ...(game.distanceKm != null && { distanceKm: Number(game.distanceKm.toFixed(2)) }),
+      }));
+      return { items, nextOffset: games.length > limit ? offset + limit : null };
+    }
     case 'get_game':
       return card(await service.getGameById(gameId, user?.id));
     case 'find_fields': {
@@ -238,16 +274,6 @@ async function run(op, args, user, io) {
       return { gameId, status: game.status };
     }
     case 'leave_game': {
-      const game = await prisma.game.findUnique({
-        where: { id: gameId },
-        select: { status: true, organizerId: true },
-      });
-      check(game, 'NOT_FOUND');
-      check(game.status === 'OPEN', 'GAME_NOT_OPEN');
-      check(await prisma.participation.findFirst({ where: { gameId, userId: user.id }, select: { id: true } }), 'NOT_ON_ROSTER');
-      if (game.organizerId === user.id) {
-        check(args.successorId, 'SUCCESSOR_REQUIRED');
-      }
       await call(require('../routes/gameRoster').operations.leave, user, io, gameId, args);
       return { left: true };
     }

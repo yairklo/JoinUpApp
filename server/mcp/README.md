@@ -35,3 +35,9 @@ Use tools/list for schemas. Generate a UUID idempotencyKey per intended mutation
 5. save_group replaces the caller's private named roster. list_groups, add_group and delete_group operate on that owner's lists. Guest entries remain names, not global identities. copy_roster and duplicate_game recheck friend relationships. Individual player statistics require a linked account.
 
 Before enabling remote traffic, check discovery, a real grant for each connector, and read/write scope separation in a staging tenant. Verify the shared Dev web origin and API origin agree. Disable MCP_ENABLED to remove MCP routes independently of the web claim page.
+
+## Discovery and game lifecycle
+
+Use find_games with a Jerusalem calendar date or inclusive dateFrom and dateTo. startAfter is an inclusive HH:mm lower bound on each matching local day. Only upcoming OPEN games qualify. A latitude and longitude enable distance ordering, and radiusKm additionally excludes unknown or out-of-range locations. Distances are straight-line kilometers. openSpots counts free places for open registration, subtracting confirmed seats and pending waitlist offers. Approval, lottery and eligibility rules still apply when joining. Use openSpotsOnly or minOpenSpots to filter. Rank by available vs full, distance, start, then ID. Continue with nextOffset until null.
+
+An organizer leaving via leave_game must explicitly identify a confirmed successor. To cancel instead, call cancel_game with gameId, confirm set to true and a new idempotencyKey. Cancellation is restricted to the organizer even for admin accounts.

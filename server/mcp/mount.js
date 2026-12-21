@@ -16,6 +16,7 @@ const leaveReasons = {
   GAME_NOT_OPEN: 'A cancelled or completed game cannot be left.',
 };
 const descriptions = {
+  find_games: 'Upcoming games. Use date or inclusive dateFrom/dateTo (YYYY-MM-DD), startAfter (HH:mm inclusive, Jerusalem), minOpenSpots, and lat/lng with optional radiusKm. Available games first, then nearest and soonest. Continue with nextOffset.',
   create_game_with_roster:
     'Create one game. Include the organizer automatically. Use friendId for verified friends or name for an unlinked seat. Duration in hours.',
   get_roster: 'Get participant IDs, invitation flags, teams and the current roster version.',

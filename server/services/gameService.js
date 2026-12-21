@@ -1,3 +1,4 @@
+const { searchWindow, rankGames } = require('./gameSearch');
 const { playerKey } = require('../utils/participantIdentity');
 const { SportType } = require('@prisma/client');
 const { getBlockedEitherWayIds } = require('../utils/blocks');
@@ -28,6 +29,7 @@ const gameScheduler = require('./gameScheduler');
 const {
   guestGameData,
   isGameInsider,
+  isGuestWindowClosed,
   isGuestWindowOrderValid,
   isValidGuestOpenHours,
   pickWelcomeMessage,
@@ -1405,7 +1407,8 @@ async function createGame(payload, creatorUser, io, initialRoster = []) {
  * filtering, and the extended (2nd-degree) social-network Recursive CTE lookup. Returns
  * client-ready mapped results (via `mapGameForSearchClient`), deduplicated by series.
  */
-async function searchGames(queryParams, viewerId, { dedupe = true } = {}) {
+async function searchGames(queryParams, viewerId, { dedupe = true, ranked = false, isAdmin = false } = {}) {
+  const now = new Date();
   const { fieldId, date, isOpenToJoin, q, city, minLat, maxLat, minLng, maxLng, sport, networkGames } = queryParams || {};
   const where = {};
   if (fieldId) where.fieldId = String(fieldId);
@@ -1449,7 +1452,10 @@ async function searchGames(queryParams, viewerId, { dedupe = true } = {}) {
     }
   }
 
-  if (date) {
+  if (ranked) {
+    where.start = searchWindow(queryParams, now);
+    where.status = 'OPEN';
+  } else if (date) {
     where.start = buildActiveGameStartFilter(date);
   } else {
     // Filter out games that started more than 30 minutes ago.
@@ -1517,9 +1523,39 @@ async function searchGames(queryParams, viewerId, { dedupe = true } = {}) {
 
   const games = await prisma.game.findMany({
     where: finalWhere,
-    select: SEARCH_GAME_SELECT,
+    select: ranked ? {
+      ...SEARCH_GAME_SELECT,
+      membersOnlyPriority: true,
+      guestRegistrationOpensAt: true,
+      lotteryEnabled: true,
+      lotteryExecutedAt: true,
+    } : SEARCH_GAME_SELECT,
     orderBy: { start: 'asc' }
   });
+
+  if (ranked) {
+    for (const game of games) {
+      if (isGuestWindowClosed(game, now) && !game.participants.some(p => p.userId === viewerId)) {
+        game.registrationRestricted = !(await isGameInsider(prisma, game, viewerId, { isAdmin }));
+      }
+    }
+    const matches = rankGames(games, queryParams, now);
+    const seen = new Set();
+    const results = [];
+    const { offset = 0, limit = 5 } = queryParams;
+    let skipped = 0;
+    for (const { game, openSpots, distanceKm } of matches) {
+      if (dedupe && game.seriesId && seen.has(game.seriesId)) continue;
+      // Distance and ordering can reveal hidden addresses. Exclude outsiders
+      // before counting series, offsets or the lookahead row.
+      if (isGameFriendsOnlyNow(game) && await getGameAccess(prisma, game, viewerId) !== 'FULL') continue;
+      if (game.seriesId) seen.add(game.seriesId);
+      if (skipped++ < offset) continue;
+      results.push({ ...mapGameForSearchClient(game, viewerId), openSpots, distanceKm });
+      if (results.length > limit) break; // One lookahead row signals another page.
+    }
+    return results;
+  }
 
   const deduped = dedupe ? deduplicateSeriesGames(games) : games;
   return mapListForViewer(deduped, viewerId);
@@ -2081,7 +2117,7 @@ async function cancelGame(gameId, userId, isAdmin, io) {
   // Compare-and-set on status so two concurrent cancels cannot both "win" (and both notify): only
   // the request that actually flips OPEN -> CANCELLED goes on to notify.
   const flipped = await prisma.game.updateMany({
-    where: { id: gameId, status: 'OPEN', ...(!isAdmin && { organizerId: userId }) },
+    where: { id: gameId, status: 'OPEN', ...(isAdmin ? {} : { organizerId: userId }) },
     data: { status: 'CANCELLED', isOpenToJoin: false },
   });
   const updated = await prisma.game.findUnique({ where: { id: gameId }, include });

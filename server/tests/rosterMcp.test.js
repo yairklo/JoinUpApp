@@ -176,7 +176,22 @@ test('OAuth subject is the actor, jwtVerify options are enforced, getClerkUserCa
     await rpc('tools/call', { name: 'add_players', arguments: {} })
       .set('Authorization', 'Bearer fixture')
       .expect(403);
+    await rpc('tools/call', { name: 'cancel_game', arguments: {} })
+      .set('Authorization', 'Bearer fixture')
+      .expect(403);
     expect(invoke).toHaveBeenCalledTimes(1);
+
+    jwtVerify.mockResolvedValueOnce({
+      protectedHeader: { typ: 'at+jwt' },
+      payload: { sub: 'account', client_id: 'host', scope: 'joinup:read joinup:write' },
+    });
+    invoke.mockRejectedValueOnce(Object.assign(new Error('private'), { reason: 'SUCCESSOR_REQUIRED' }));
+    const leave = await rpc('tools/call', {
+      name: 'leave_game',
+      arguments: { gameId: 'g', confirm: true, idempotencyKey: crypto.randomUUID() },
+    }).set('Authorization', 'Bearer fixture').expect(200);
+    expect(leave.body.result.content[0].text).toMatch(/^SUCCESSOR_REQUIRED: .*cancel_game/);
+    expect(leave.body.result.content[0].text).not.toContain('private');
 
     // Tool error redaction: never leak raw exception message
     invoke.mockRejectedValueOnce(new Error('sensitive internal stack/connection details'));
