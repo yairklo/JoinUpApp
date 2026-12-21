@@ -1,0 +1,139 @@
+:root {
+  color-scheme: light dark;
+  --accent: light-dark(#006958, #6de7c9);
+  --line: light-dark(#dce6e4, #354846);
+  --tint: light-dark(#e4f7f1, #153832);
+  font:
+    15px/1.55 system-ui,
+    sans-serif;
+  color: light-dark(#142e30, #edf7f5);
+  background: light-dark(#f6faf9, #10201f);
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+}
+[data-theme='light'] {
+  color-scheme: light;
+}
+body {
+  margin: 0;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+main,
+.grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+article {
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: light-dark(white, #192a29);
+}
+article .row + .row,
+.grid p {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  margin-top: 10px;
+}
+h2,
+h3,
+p {
+  margin: 0;
+}
+h2 {
+  font-size: 1.18rem;
+}
+h3 {
+  margin: 6px 0;
+  font-size: 1.1rem;
+}
+p {
+  margin-bottom: 8px;
+}
+.brand,
+.badge,
+strong,
+aside {
+  color: var(--accent);
+}
+.brand,
+time,
+article button:last-child,
+bdi + span {
+  margin-inline-start: auto;
+}
+.badge,
+.notice {
+  background: var(--tint);
+  padding: 4px 10px;
+  border-radius: 10px;
+  font-weight: 650;
+}
+.notice {
+  padding: 10px;
+  background: light-dark(#fff1cc, #563e17);
+}
+button {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 9px 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.primary {
+  background: var(--accent);
+  color: light-dark(white, #10201f);
+  border-color: transparent;
+}
+button:hover {
+  border-color: var(--accent);
+}
+button:disabled {
+  opacity: 0.55;
+}
+aside:not(:empty) {
+  padding-top: 12px;
+}
+@media (max-width: 360px) {
+  body,
+  article {
+    padding: 9px;
+  }
+  button {
+    font-size: 0.92rem;
+  }
+  .grid {
+    gap: 6px;
+  }
+}
+small {
+  display: block;
+  margin-block-start: 8px;
+}
+button {
+  min-height: 44px;
+}
+button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+input {
+  box-sizing: border-box;
+  width: 100%;
+  font-size: 16px;
+}

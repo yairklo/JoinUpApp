@@ -1548,7 +1548,7 @@ async function searchGames(queryParams, viewerId, { dedupe = true, ranked = fals
       if (dedupe && game.seriesId && seen.has(game.seriesId)) continue;
       // Distance and ordering can reveal hidden addresses. Exclude outsiders
       // before counting series, offsets or the lookahead row.
-      if (isGameFriendsOnlyNow(game) && await getGameAccess(prisma, game, viewerId) !== 'FULL') continue;
+      if (isGameFriendsOnlyNow(game) && await getGameAccess(prisma, game, viewerId, { isAdmin }) !== 'FULL') continue;
       if (game.seriesId) seen.add(game.seriesId);
       if (skipped++ < offset) continue;
       results.push({ ...mapGameForSearchClient(game, viewerId), openSpots, distanceKm });
