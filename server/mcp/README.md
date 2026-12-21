@@ -26,7 +26,7 @@ Discovery endpoints: `/.well-known/oauth-protected-resource`, `/.well-known/oaut
 
 ## Workflow
 
-Use tools/list for schemas. Generate a UUID idempotencyKey per intended mutation. A repeated key returns ALREADY_SUBMITTED or KEY_CONFLICT. Reservations persist even after an error. Re-read state before making another attempt. No cached sensitive response is returned.
+Use tools/list for schemas. Generate a UUID idempotencyKey per intended mutation. An exact retry returns replayed: true. Reusing the key for a different action or payload returns KEY_CONFLICT. Reservations persist even after an error. Re-read state before making another attempt. No cached sensitive response is returned.
 
 1. Resolve friends using find_friends. Use create_game_with_roster with an existing fieldId, title, sport, ISO start with offset, duration in hours, maxPlayers, isFriendsOnly, isOpenToJoin and players such as [{"friendId": "friend-id"},{"name":"Alex"}]. Organizer is included automatically. Names alone never select accounts.
 2. Use get_roster for participantId values. create_claim_link reserves one named seat. create_roster_link lets anyone with the link see and choose an unclaimed name. Share only with intended players. Both expire in 24 hours. Issuing a replacement invalidates the previous token of that kind. revoke_claim_link and revoke_roster_link invalidate them independently.

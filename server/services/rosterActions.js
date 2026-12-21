@@ -43,7 +43,9 @@ async function invoke(op, args, user, io) {
     } catch (e) {
       if (e.code !== 'P2002') throw e;
       const old = await prisma.rosterReceipt.findUnique({ where: { key } });
-      roster.check(false, old?.digest === digest ? 'ALREADY_SUBMITTED' : 'KEY_CONFLICT');
+      roster.check(old?.digest === digest, 'KEY_CONFLICT');
+      // Reservations precede execution. Do not imply success or replay private results.
+      return { replayed: true, hint: 'Already submitted. Check current state before retrying.' };
     }
   }
   const service = Object.hasOwn(games.schemas, op) ? games : roster;

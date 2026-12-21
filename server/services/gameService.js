@@ -2081,11 +2081,13 @@ async function cancelGame(gameId, userId, isAdmin, io) {
   // Compare-and-set on status so two concurrent cancels cannot both "win" (and both notify): only
   // the request that actually flips OPEN -> CANCELLED goes on to notify.
   const flipped = await prisma.game.updateMany({
-    where: { id: gameId, status: 'OPEN' },
+    where: { id: gameId, status: 'OPEN', ...(!isAdmin && { organizerId: userId }) },
     data: { status: 'CANCELLED', isOpenToJoin: false },
   });
   const updated = await prisma.game.findUnique({ where: { id: gameId }, include });
   if (flipped.count === 0) {
+    if (!updated) throw httpError('Game not found', 404);
+    if (!isAdmin && updated.organizerId !== userId) throw httpError('Organizer changed', 403);
     if (updated.status === 'COMPLETED') throw httpError('Game already completed', 400);
     return mapGameForClient(updated, userId); // already cancelled: idempotent, no second notification
   }

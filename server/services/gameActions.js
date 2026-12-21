@@ -36,6 +36,7 @@ const schemas = {
   report_field_activity: { fieldId: id, busyLevel: z.number().int().min(1).max(5) },
   find_friends: { q: id.optional(), ...page },
   join_game: { gameId: id },
+  cancel_game: { gameId: id, confirm: z.literal(true) },
   leave_game: { gameId: id, successorId: id.optional(), confirm: z.literal(true) },
   send_game_message: { gameId: id, text: z.string().trim().min(1).max(1000), confirm: z.literal(true) },
   create_game_with_roster: {
@@ -94,6 +95,9 @@ async function call(handler, user, io, id, body, query = {}) {
       },
     },
   );
+  if (status >= 400 && ['NO_CONFIRMED_SUCCESSOR', 'INVALID_SUCCESSOR', 'LEAVE_CONFLICT'].includes(result?.code)) {
+    check(false, result.code);
+  }
   check(
     status < 400 && result,
     status === 429 ? 'RATE_LIMITED' : status === 403 ? 'FORBIDDEN' : 'ACTION_REJECTED',
@@ -228,8 +232,22 @@ async function run(op, args, user, io) {
     }
     case 'join_game':
       return card(await call(require('../routes/gameRoster').operations.join, user, io, gameId, args));
+    case 'cancel_game': {
+      // Never pass the REST admin override through this organizer-only tool.
+      const game = await service.cancelGame(gameId, user.id, false, io);
+      return { gameId, status: game.status };
+    }
     case 'leave_game': {
-      check(await prisma.game.findFirst({ where: { id: gameId, status: 'OPEN' } }));
+      const game = await prisma.game.findUnique({
+        where: { id: gameId },
+        select: { status: true, organizerId: true },
+      });
+      check(game, 'NOT_FOUND');
+      check(game.status === 'OPEN', 'GAME_NOT_OPEN');
+      check(await prisma.participation.findFirst({ where: { gameId, userId: user.id }, select: { id: true } }), 'NOT_ON_ROSTER');
+      if (game.organizerId === user.id) {
+        check(args.successorId, 'SUCCESSOR_REQUIRED');
+      }
       await call(require('../routes/gameRoster').operations.leave, user, io, gameId, args);
       return { left: true };
     }
