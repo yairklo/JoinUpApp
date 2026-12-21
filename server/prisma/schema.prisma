@@ -9,6 +9,8 @@ datasource db {
 }
 
 model User {
+  playerGroups PlayerGroup[]
+  seatClaims SeatClaim[]
   id                        String                     @id
   email                     String?                    @unique
   name                      String?
@@ -424,6 +426,8 @@ model FieldPhotoReport {
 }
 
 model Game {
+  requireClaimApproval Boolean @default(false)
+  rosterLink RosterLink?
   id                   String            @id @default(cuid())
   fieldId              String
   start                DateTime
@@ -505,9 +509,13 @@ model Game {
 }
 
 model Participation {
+  managerInviteFrom String?
+  teamInviteFrom String?
+  teamEditor Boolean @default(false)
   id              String              @id @default(cuid())
   gameId          String
-  userId          String
+  userId          String?
+  guest           GuestSeat?
   createdAt       DateTime            @default(now())
   status          ParticipationStatus @default(CONFIRMED)
   teamId          String?
@@ -515,7 +523,7 @@ model Participation {
   isCaptain       Boolean             @default(false)
   game            Game                @relation(fields: [gameId], references: [id])
   team            Team?               @relation(fields: [teamId], references: [id])
-  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User?                @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([gameId, userId])
   @@index([userId])
@@ -1549,4 +1557,48 @@ model AppSetting {
   key       String   @id
   value     Json
   updatedAt DateTime @updatedAt
+}
+
+/// Private aliases never appear in a plain Participation include.
+model GuestSeat {
+  id          String        @id
+  participant Participation @relation(fields: [id], references: [id], onDelete: Cascade)
+  name        String
+  tokenHash   String?       @unique
+  expiresAt   DateTime?
+  claims      SeatClaim[]
+}
+
+model SeatClaim {
+  id        String    @id @default(cuid())
+  seatId    String
+  seat      GuestSeat @relation(fields: [seatId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  @@unique([seatId, userId])
+}
+
+model PlayerGroup {
+  id      String @id @default(cuid())
+  ownerId String
+  owner   User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name    String
+  players Json
+
+  @@unique([ownerId, name])
+}
+
+model RosterReceipt {
+  key       String   @id
+  digest    String
+  createdAt DateTime @default(now())
+}
+
+model RosterLink {
+  gameId    String   @id
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
 }

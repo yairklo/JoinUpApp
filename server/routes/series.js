@@ -1,3 +1,4 @@
+const { playerKey } = require('../utils/participantIdentity');
 const express = require('express');
 const { stripHiddenPhotoUrlsFromEmbeddedFields } = require('../utils/fieldPhotos');
 const { pickSuccessorId } = require('../utils/pickSuccessor');
@@ -71,13 +72,13 @@ function mapGameForClient(game) {
   const lotteryPending = !!game.lotteryEnabled && !game.lotteryExecutedAt && !!game.lotteryAt && now < new Date(game.lotteryAt);
   const overbooked = !!game.lotteryEnabled && !game.lotteryExecutedAt && totalSignups > game.maxPlayers;
   const participants = confirmed.map(p => ({
-    id: p.userId,
+    id: playerKey(p),
     name: publicDisplayName(p.user?.name, 'משתמש'),
     avatar: p.user?.imageUrl || null,
     teamId: p.teamId || null
   }));
   const waitlistParticipants = waitlisted.map(p => ({
-    id: p.userId,
+    id: playerKey(p),
     name: publicDisplayName(p.user?.name, 'משתמש'),
     avatar: p.user?.imageUrl || null
   }));
@@ -92,7 +93,7 @@ function mapGameForClient(game) {
   const teams = (game?.teams ? game.teams : []).map(t => {
     const playerIds = allParts
       .filter(p => p && p.teamId === t.id)
-      .map(p => p.userId)
+      .map(p => playerKey(p))
       .filter(Boolean);
     return {
       id: t.id,

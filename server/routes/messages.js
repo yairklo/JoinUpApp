@@ -92,7 +92,7 @@ router.get('/', authenticateToken, async (req, res) => {
 });
 
 // POST /api/messages  { roomId, text }
-router.post('/', authenticateToken, async (req, res) => {
+async function send(req, res) {
   try {
     const { roomId, text } = req.body || {};
     if (!roomId || !text) return res.status(400).json({ error: 'roomId and text are required' });
@@ -163,7 +163,8 @@ router.post('/', authenticateToken, async (req, res) => {
     console.error('Create message error:', e);
     res.status(500).json({ error: 'Failed to create message' });
   }
-});
+}
+router.post('/', authenticateToken, send);
 
 // A sender can delete a message right after sending it; keep it reportable for a while.
 const DELETED_REPORT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -239,3 +240,5 @@ router.post('/:id/report', authenticateToken, async (req, res) => {
 module.exports = router;
 
 
+
+module.exports.operations = { send };

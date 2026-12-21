@@ -83,7 +83,7 @@ async function rejectIfCancelled(req, res, next) {
   }
 }
 
-router.post('/:id/join', authenticateToken, async (req, res) => {
+async function join(req, res) {
   try {
     const gameInclude = { participants: true, roles: true };
     let game = await prisma.game.findUnique({ where: { id: req.params.id }, include: gameInclude });
@@ -272,7 +272,8 @@ router.post('/:id/join', authenticateToken, async (req, res) => {
     console.error('Join game error:', error);
     res.status(500).json({ error: 'Failed to join game' });
   }
-});
+}
+router.post('/:id/join', authenticateToken, join);
 
 // List pending join requests (organizer/manager only)
 router.get('/:id/join-requests', authenticateToken, async (req, res) => {
@@ -474,7 +475,7 @@ class LeaveConflict extends Error {
 }
 
 // Leave game
-router.post('/:id/leave', authenticateToken, rejectIfCancelled, async (req, res) => {
+async function leave(req, res) {
   try {
     const game = await prisma.game.findUnique({ where: { id: req.params.id } });
     if (!game) {
@@ -529,7 +530,7 @@ router.post('/:id/leave', authenticateToken, rejectIfCancelled, async (req, res)
       // The organizer may not leave without a successor (explicit, or auto-picked for old clients), so a game is never
       // left without an admin. The appointee must be another confirmed participant.
       let successorId = typeof req.body?.successorId === 'string' ? req.body.successorId : '';
-      const eligible = participants.filter((p) => p.status === 'CONFIRMED' && p.userId !== req.user.id);
+      const eligible = participants.filter((p) => p.userId && p.status === 'CONFIRMED' && p.userId !== req.user.id);
       if (!eligible.length) {
         return res.status(400).json({
           error: 'לא ניתן לעזוב את המשחק כי אין משתתף מאושר שאפשר להעביר אליו את ניהול המשחק',
@@ -609,7 +610,8 @@ router.post('/:id/leave', authenticateToken, rejectIfCancelled, async (req, res)
     console.error('Leave game error:', error);
     res.status(500).json({ error: 'Failed to leave game' });
   }
-});
+}
+router.post('/:id/leave', authenticateToken, rejectIfCancelled, leave);
 
 router.post('/:id/waitlist-confirm', authenticateToken, rejectIfCancelled, async (req, res) => {
   try {
@@ -896,3 +898,5 @@ router.patch('/:id/participants/:userId/captain', authenticateToken, rejectIfCan
 });
 
 module.exports = router;
+
+module.exports.operations = { join, leave };

@@ -120,6 +120,7 @@ const socketCorsOriginCallback = createCorsOriginCallback({
   rejectWithError: true,
 });
 
+if (process.env.MCP_ENABLED === 'true') require('./mcp/mount').mount(app, () => io);
 app.use(
   cors({
     origin: corsOriginCallback,
@@ -211,6 +212,7 @@ app.use('/api', require('./middleware/scrubEmailNames').scrubEmailNames);
 app.use('/api', require('./routes/fieldPhotos'));
 app.use('/api/fields', fieldsRoutes);
 app.use('/api/games', gamesRoutes);
+app.use('/api/roster', require('./routes/roster'));
 app.use('/api/series', seriesRoutes);
 app.use('/api/manage', manageRoutes);
 app.use('/api/users', usersRoutes);
