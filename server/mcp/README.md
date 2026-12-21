@@ -2,11 +2,27 @@
 
 Apply the checked-in Prisma migration to an approved development database before starting this revision. Generate Prisma Client in server/ with Node 24. Keep existing Clerk, Postgres and Redis configuration. No mobile release is required for the claim page. The new manager operations are available through MCP and authenticated POST /api/roster/{operation} with JSON bodies. Their closed Zod schemas live in services/roster.js and services/gameActions.js.
 
-## OAuth resource server
+## OAuth resource server (Clerk)
 
-MCP_ENABLED=true mounts stateless Streamable HTTP. Leave it unset until the issuer is configured. Set MCP_PUBLIC_URL to the exact externally visible HTTPS URL ending in /mcp, MCP_ISSUER to the issuer string, MCP_JWKS_URL to its trusted HTTPS JWKS endpoint, MCP_CLIENT_IDS to the comma-separated authorized OAuth client IDs, MCP_ALLOWED_ORIGINS to exact allowed browser origins and MCP_WEB_ORIGIN to the HTTPS site origin for links. Preserve the public Host header at ingress. The web build needs NEXT_PUBLIC_API_URL and the existing Clerk provider. Never log invitation fragments or authorization headers.
+MCP_ENABLED=true mounts stateless Streamable HTTP at `/mcp`. Leave it unset until Clerk OAuth is configured.
 
-Register each connector callback exactly as displayed by the host. Require authorization code and PKCE S256. Discovery is at /.well-known/oauth-protected-resource/mcp. The issuer must return short-lived RS256 or ES256 at+jwt access tokens with the MCP URL as audience, the JoinUp Clerk ID as subject, client_id, iat, exp and a space-delimited scope including joinup:read and optionally joinup:write. If the tenant cannot issue this profile, configure a trusted OAuth issuer federated with Clerk that maps the verified Clerk subject to sub. Do not accept session tokens or a user-supplied subject. The resource server does not provision an issuer or perform client registration.
+Required env vars when `MCP_ENABLED=true`:
+- `MCP_PUBLIC_URL`: exact externally visible HTTPS URL ending in `/mcp` (Dev: `https://joinup-dev-api.duckdns.org/mcp`).
+- `MCP_ISSUER`: Clerk Frontend API issuer URL (e.g. `https://<your-dev-instance>.clerk.accounts.dev`).
+- `MCP_WEB_ORIGIN`: HTTPS web origin for claim/game links (Dev: `https://join-up-app-git-dev-yair-klausners-projects.vercel.app`).
+
+Optional env vars:
+- `MCP_JWKS_URL`: defaults to `${MCP_ISSUER}/.well-known/jwks.json`.
+- `MCP_CLIENT_IDS`: optional comma-separated client ID allowlist. Omit for ChatGPT / Claude Dynamic Client Registration (DCR) and CIMD.
+- `MCP_ALLOWED_ORIGINS`: comma-separated exact browser origins allowed to call `/mcp` directly (e.g. `https://chatgpt.com,https://claude.ai`).
+- `MCP_REQUIRE_AUTH`: set to `true` if a client requires an immediate `401` challenge on unauthenticated `initialize` instead of mixed-auth (`noauth` + `oauth2`) tool discovery.
+
+Clerk Dashboard setup (Dev instance):
+1. Create two custom OAuth scopes under **OAuth applications -> Scopes**: `joinup:read` and `joinup:write`.
+2. Enable **Dynamic Client Registration (DCR)** and/or **CIMD** under **OAuth applications -> Client onboarding / Settings**, and add `joinup:read` and `joinup:write` to the allowed scopes for dynamic clients (or assign them to a pre-registered OAuth app).
+3. Register the MCP server URL (`https://joinup-dev-api.duckdns.org/mcp`) under **Agents -> MCP servers** (or enable **Include Audience** + JWT access token format) so Clerk mints short-lived RS256/ES256 `at+jwt` (or `application/at+jwt`) access tokens with `aud` equal to `MCP_PUBLIC_URL`, `sub` equal to the Clerk user ID, `client_id`, `iat`, `exp`, and scopes in `scp` or `scope`.
+
+Discovery endpoints: `/.well-known/oauth-protected-resource`, `/.well-known/oauth-protected-resource/mcp`, and RFC 8414 fallback `/.well-known/oauth-authorization-server`. Session JWTs are rejected (`typ` must be `at+jwt` or `application/at+jwt`). Never log invitation fragments or authorization headers.
 
 ## Workflow
 

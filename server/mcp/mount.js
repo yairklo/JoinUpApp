@@ -2,9 +2,11 @@ const express = require('express');
 const { McpServer } = require('@modelcontextprotocol/sdk/server/mcp.js');
 const { StreamableHTTPServerTransport } = require('@modelcontextprotocol/sdk/server/streamableHttp.js');
 const { createRemoteJWKSet, jwtVerify } = require('jose');
-const { clerkClient, mapAuthenticatedUser } = require('../utils/auth');
+const { clerkClient, getClerkUserCached, mapAuthenticatedUser } = require('../utils/auth');
 const { createRateLimiter } = require('../middleware/rateLimit');
 const actions = require('../services/rosterActions');
+const ALLOWED_ACCESS_TOKEN_TYPES = new Set(['at+jwt', 'application/at+jwt']);
+const AUTH_SERVER_METADATA_TTL_MS = 5 * 60 * 1000;
 const descriptions = {
   create_game_with_roster:
     'Create one game. Include the organizer automatically. Use friendId for verified friends or name for an unlinked seat. Duration in hours.',
@@ -24,25 +26,50 @@ const descriptions = {
   invite_manager: 'Invite a registered participant to manage the game. Requires their acceptance.',
   send_game_message: 'Send a confirmed message to the group chat for this game.',
 };
-function validateGrant(payload, clients) {
+function extractScopes(payload) {
+  const raw = payload?.scp !== undefined ? payload.scp : payload?.scope;
+  if (Array.isArray(raw)) {
+    return raw.filter((s) => typeof s === 'string').map((s) => s.trim()).filter(Boolean);
+  }
+  if (typeof raw === 'string') {
+    return raw.split(/\s+/).filter(Boolean);
+  }
+  return [];
+}
+function normalizeHost(host) {
+  return String(host || '')
+    .trim()
+    .toLowerCase()
+    .replace(/:443$/, '');
+}
+function validateGrant(payload, clients = []) {
+  const scopes = extractScopes(payload);
+  const clientId = typeof payload?.client_id === 'string' ? payload.client_id.trim() : '';
   if (
+    typeof payload?.sub !== 'string' ||
     !payload.sub ||
-    !clients.includes(payload.client_id) ||
-    typeof payload.scope !== 'string' ||
-    !payload.scope.split(' ').includes('joinup:read')
+    !clientId ||
+    (clients.length > 0 && !clients.includes(clientId)) ||
+    !scopes.includes('joinup:read')
   )
     throw new Error('Invalid grant');
-  return { id: payload.sub, write: payload.scope.split(' ').includes('joinup:write') };
+  return { id: payload.sub, write: scopes.includes('joinup:write') };
 }
 function mount(app, getIo, env = process.env) {
   const resource = new URL(env.MCP_PUBLIC_URL);
   const issuer = new URL(env.MCP_ISSUER);
-  const jwks = new URL(env.MCP_JWKS_URL);
-  const clients = env.MCP_CLIENT_IDS.split(',')
+  const issuerUrl = issuer.href.replace(/\/+$/, '');
+  const jwks = new URL(env.MCP_JWKS_URL || issuer.origin + '/.well-known/jwks.json');
+  const clients = (env.MCP_CLIENT_IDS || '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter((x) => x && x !== '*');
+  const allowedOrigins = (env.MCP_ALLOWED_ORIGINS || '')
+    .split(',')
     .map((x) => x.trim())
     .filter(Boolean);
+  const requireAuth = env.MCP_REQUIRE_AUTH === 'true';
   if (
-    !clients.length ||
     resource.pathname !== '/mcp' ||
     [resource, issuer, jwks].some((u) => u.protocol !== 'https:')
   )
@@ -50,22 +77,55 @@ function mount(app, getIo, env = process.env) {
   const keys = createRemoteJWKSet(jwks);
   const metadata = '/.well-known/oauth-protected-resource';
   const challenge = 'Bearer resource_metadata="' + resource.origin + metadata + '/mcp"';
+  const authChallenge = (scopes) => (scopes ? `${challenge}, scope="${scopes}"` : challenge);
+  const setDiscoveryCors = (res) =>
+    res.set({
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      'Access-Control-Allow-Headers': 'Accept, Content-Type, MCP-Protocol-Version',
+    });
+  app.options([metadata, metadata + '/mcp', '/.well-known/oauth-authorization-server'], (req, res) =>
+    setDiscoveryCors(res).sendStatus(204),
+  );
   app.get([metadata, metadata + '/mcp'], (req, res) =>
-    res.set('Access-Control-Allow-Origin', '*').json({
+    setDiscoveryCors(res).json({
       resource: resource.href,
-      authorization_servers: [env.MCP_ISSUER],
+      authorization_servers: [issuerUrl],
       bearer_methods_supported: ['header'],
       scopes_supported: ['joinup:read', 'joinup:write'],
     }),
   );
+  // RFC 8414 fallback for MCP clients (e.g. 2025-03-26) that probe the resource origin directly.
+  let cachedAuthServerMetadata = null;
+  let cachedAuthServerMetadataAt = 0;
+  app.get('/.well-known/oauth-authorization-server', async (req, res) => {
+    setDiscoveryCors(res);
+    const now = Date.now();
+    if (cachedAuthServerMetadata && now - cachedAuthServerMetadataAt < AUTH_SERVER_METADATA_TTL_MS) {
+      return res.set('Cache-Control', 'public, max-age=300').json(cachedAuthServerMetadata);
+    }
+    try {
+      const upstream = await fetch(`${issuerUrl}/.well-known/oauth-authorization-server`, {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!upstream.ok) return res.sendStatus(502);
+      const body = await upstream.json();
+      cachedAuthServerMetadata = body;
+      cachedAuthServerMetadataAt = now;
+      return res.set('Cache-Control', 'public, max-age=300').json(body);
+    } catch {
+      return res.sendStatus(502);
+    }
+  });
   const limit = (prefix, max) => createRateLimiter({ prefix, windowMs: 60000, max });
   const write = limit('mcp-write', 15);
   app.all(
     '/mcp',
     (req, res, next) => {
-      if (req.headers.host !== resource.host) return res.sendStatus(403);
+      if (normalizeHost(req.headers.host) !== normalizeHost(resource.host)) return res.sendStatus(403);
       const origin = req.get('origin');
-      if (origin && !(env.MCP_ALLOWED_ORIGINS || '').split(',').includes(origin)) return res.sendStatus(403);
+      if (origin && !allowedOrigins.includes(origin)) return res.sendStatus(403);
       if (origin) res.vary('Origin').set('Access-Control-Allow-Origin', origin);
       res.set({
         'Cache-Control': 'no-store',
@@ -92,27 +152,40 @@ function mount(app, getIo, env = process.env) {
       if (req.headers.authorization !== undefined) {
         try {
           const token = /^Bearer ([^ ]+)$/i.exec(req.headers.authorization)?.[1];
-          const { payload } = await jwtVerify(token, keys, {
-            issuer: env.MCP_ISSUER,
+          if (!token) throw new Error('Missing bearer token');
+          const { payload, protectedHeader } = await jwtVerify(token, keys, {
+            issuer: issuerUrl,
             audience: resource.href,
             algorithms: ['RS256', 'ES256'],
-            typ: 'at+jwt',
             requiredClaims: ['exp', 'iat', 'sub'],
           });
+          if (!ALLOWED_ACCESS_TOKEN_TYPES.has(String(protectedHeader?.typ || '').toLowerCase())) {
+            throw new Error('Invalid token type');
+          }
           grant = validateGrant(payload, clients);
         } catch {
           return res.set('WWW-Authenticate', challenge).sendStatus(401);
         }
         try {
-          user = mapAuthenticatedUser(grant.id, await clerkClient.users.getUser(grant.id));
+          const clerkUser = await (getClerkUserCached
+            ? getClerkUserCached(grant.id)
+            : clerkClient.users.getUser(grant.id));
+          user = mapAuthenticatedUser(grant.id, clerkUser);
         } catch {
           return res.sendStatus(503);
         }
         if (user.isBanned) return res.sendStatus(403);
       }
+      if (requireAuth && !user) {
+        return res
+          .set('WWW-Authenticate', authChallenge('joinup:read joinup:write'))
+          .sendStatus(401);
+      }
       const requested = req.body?.method === 'tools/call' && req.body.params?.name;
-      if (requested && !actions.guest.has(requested) && !user)
-        return res.set('WWW-Authenticate', challenge).sendStatus(401);
+      if (requested && !actions.guest.has(requested) && !user) {
+        const needed = actions.reads.has(requested) ? 'joinup:read' : 'joinup:read joinup:write';
+        return res.set('WWW-Authenticate', authChallenge(needed)).sendStatus(401);
+      }
       if (requested && !actions.reads.has(requested) && !grant?.write)
         return res
           .set(
@@ -156,4 +229,4 @@ function mount(app, getIo, env = process.env) {
     },
   );
 }
-module.exports = { mount, validateGrant };
+module.exports = { mount, validateGrant, extractScopes };

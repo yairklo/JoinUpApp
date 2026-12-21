@@ -6,7 +6,7 @@ jest.mock('../utils/auth', () => ({
   clerkClient: { users: { getUser: jest.fn() } },
   mapAuthenticatedUser: jest.fn(),
 }));
-const { mount, validateGrant } = require('../mcp/mount');
+const { mount, validateGrant, extractScopes } = require('../mcp/mount');
 const actions = require('../services/rosterActions');
 const roster = require('../services/roster');
 const app = express();
@@ -28,7 +28,8 @@ test('discovery and auth challenge agree', async () => {
   expect(metadata.body.resource).toBe('https://api.example/mcp');
   await rpc('tools/call', { name: 'add_players', arguments: {} })
     .expect(401)
-    .expect('www-authenticate', /oauth-protected-resource/);
+    .expect('www-authenticate', /oauth-protected-resource/)
+    .expect('www-authenticate', /scope="joinup:read joinup:write"/);
 });
 test('initialize and list are stateless', async () => {
   const init = await rpc('initialize', {
@@ -50,6 +51,11 @@ test('grant pinned to the host and scopes', () => {
   const grant = { sub: 'u', client_id: 'host', scope: 'joinup:read' };
   expect(validateGrant(grant, ['host'])).toEqual({ id: 'u', write: false });
   expect(() => validateGrant(grant, ['other'])).toThrow();
+  expect(extractScopes({ scp: ['joinup:read', 'joinup:write'] })).toEqual(['joinup:read', 'joinup:write']);
+  expect(validateGrant({ sub: 'u', client_id: 'dyn', scp: ['joinup:read', 'joinup:write'] })).toEqual({
+    id: 'u',
+    write: true,
+  });
 });
 test('closed inputs reject actor spoofing, ambiguous names and missing idempotency keys', () => {
   const schema = actions.schema('add_players');
@@ -82,7 +88,10 @@ test('anonymous guest names are never linked by equality', async () => {
 test('OAuth subject is the actor and read-only grants cannot mutate', async () => {
   const { jwtVerify } = require('jose');
   const { clerkClient, mapAuthenticatedUser } = require('../utils/auth');
-  jwtVerify.mockResolvedValue({ payload: { sub: 'account', client_id: 'host', scope: 'joinup:read' } });
+  jwtVerify.mockResolvedValue({
+    protectedHeader: { typ: 'at+jwt' },
+    payload: { sub: 'account', client_id: 'host', scope: 'joinup:read' },
+  });
   clerkClient.users.getUser.mockResolvedValue({ id: 'account' });
   mapAuthenticatedUser.mockImplementation((id) => ({ id, isBanned: false }));
   const invoke = jest.spyOn(actions, 'invoke').mockResolvedValue({ groups: [] });
@@ -104,4 +113,83 @@ test('OAuth subject is the actor and read-only grants cannot mutate', async () =
     invoke.mockRestore();
     jwtVerify.mockReset();
   }
+});
+test('Clerk OAuth compatibility: scp array, application/at+jwt, DCR without static client IDs, rejects session JWTs', async () => {
+  const { jwtVerify } = require('jose');
+  const { clerkClient, mapAuthenticatedUser } = require('../utils/auth');
+  const dcrApp = express();
+  mount(dcrApp, () => null, {
+    MCP_PUBLIC_URL: 'https://api.example/mcp',
+    MCP_ISSUER: 'https://clerk.example/',
+    MCP_ALLOWED_ORIGINS: 'https://chatgpt.com, https://claude.ai',
+  });
+  const dcrRpc = (method, params) =>
+    request(dcrApp)
+      .post('/mcp')
+      .set('Host', 'api.example:443')
+      .set('Origin', 'https://claude.ai')
+      .set('Accept', 'application/json, text/event-stream')
+      .send({ jsonrpc: '2.0', id: 1, method, params });
+
+  const meta = await request(dcrApp).get('/.well-known/oauth-protected-resource/mcp').expect(200);
+  expect(meta.body.authorization_servers).toEqual(['https://clerk.example']);
+  await request(dcrApp).options('/.well-known/oauth-protected-resource/mcp').expect(204);
+
+  const origFetch = global.fetch;
+  global.fetch = jest.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      issuer: 'https://clerk.example',
+      authorization_endpoint: 'https://clerk.example/oauth/authorize',
+      token_endpoint: 'https://clerk.example/oauth/token',
+    }),
+  });
+  const invoke = jest.spyOn(actions, 'invoke').mockResolvedValue({ groups: [] });
+  clerkClient.users.getUser.mockResolvedValue({ id: 'user_clerk_1' });
+  mapAuthenticatedUser.mockReturnValue({ id: 'user_clerk_1', isBanned: false });
+  try {
+    const authServerMeta = await request(dcrApp).get('/.well-known/oauth-authorization-server').expect(200);
+    expect(authServerMeta.body.authorization_endpoint).toBe('https://clerk.example/oauth/authorize');
+
+    jwtVerify.mockResolvedValueOnce({
+      protectedHeader: { typ: 'JWT' },
+      payload: { sub: 'user_clerk_1', client_id: 'dyn_123', scp: ['joinup:read'] },
+    });
+    await dcrRpc('tools/call', { name: 'list_groups', arguments: {} })
+      .set('Authorization', 'Bearer session-jwt')
+      .expect(401);
+
+    jwtVerify.mockResolvedValueOnce({
+      protectedHeader: { typ: 'application/at+jwt' },
+      payload: { sub: 'user_clerk_1', client_id: 'dyn_claude_client', scp: ['joinup:read', 'joinup:write'] },
+    });
+    await dcrRpc('tools/call', { name: 'list_groups', arguments: {} })
+      .set('Authorization', 'Bearer clerk-oauth-jwt')
+      .expect(200);
+    expect(invoke).toHaveBeenCalledWith(
+      'list_groups',
+      {},
+      expect.objectContaining({ id: 'user_clerk_1' }),
+      null,
+    );
+  } finally {
+    global.fetch = origFetch;
+    invoke.mockRestore();
+    jwtVerify.mockReset();
+  }
+});
+test('MCP_REQUIRE_AUTH=true challenges unauthenticated initialize with WWW-Authenticate scopes', async () => {
+  const strictApp = express();
+  mount(strictApp, () => null, {
+    MCP_PUBLIC_URL: 'https://api.example/mcp',
+    MCP_ISSUER: 'https://clerk.example',
+    MCP_REQUIRE_AUTH: 'true',
+  });
+  await request(strictApp)
+    .post('/mcp')
+    .set('Host', 'api.example')
+    .set('Accept', 'application/json, text/event-stream')
+    .send({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} })
+    .expect(401)
+    .expect('www-authenticate', /scope="joinup:read joinup:write"/);
 });
