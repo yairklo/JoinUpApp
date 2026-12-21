@@ -199,6 +199,7 @@ async function run(op, args, user, io) {
       const items = games.slice(0, limit).map((game) => ({
         ...card(game),
         city: game.city,
+        fieldName: game.fieldName,
         openSpots: game.openSpots,
         ...(game.distanceKm != null && { distanceKm: Number(game.distanceKm.toFixed(2)) }),
       }));

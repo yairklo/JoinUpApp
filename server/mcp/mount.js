@@ -4,6 +4,7 @@ const { StreamableHTTPServerTransport } = require('@modelcontextprotocol/sdk/ser
 const { createRemoteJWKSet, jwtVerify } = require('jose');
 const { clerkClient, getClerkUserCached, mapAuthenticatedUser } = require('../utils/auth');
 const { createRateLimiter } = require('../middleware/rateLimit');
+const widgets = require('./widgets');
 const actions = require('../services/rosterActions');
 const ALLOWED_ACCESS_TOKEN_TYPES = new Set(['at+jwt', 'application/at+jwt']);
 const AUTH_SERVER_METADATA_TTL_MS = 5 * 60 * 1000;
@@ -21,7 +22,7 @@ const descriptions = {
     'Create one game. Include the organizer automatically. Use friendId for verified friends or name for an unlinked seat. Duration in hours.',
   get_roster: 'Get participant IDs, invitation flags, teams and the current roster version.',
   add_players: 'Reserve places in one transaction. Never infer a friendId from a name.',
-  create_claim_link: 'Issue a 24-hour private link to a single named seat. Replaces the prior link.',
+  create_claim_link: 'Issue a 24-hour private link to a single named seat. Replaces the prior link. Omit delivery unless invoked by the roster widget.',
   create_roster_link:
     'Issue a 24-hour shared link exposing unclaimed names. Anyone with the link may select a seat.',
   set_claim_policy: 'Require or disable manager review. By default valid links claim immediately.',
@@ -213,6 +214,7 @@ function mount(app, getIo, env = process.env) {
           .sendStatus(403);
       try {
         const server = new McpServer({ name: 'joinup', version: '1.0.0' });
+        widgets.register(server, env);
         for (const op of actions.operations()) {
           const read = actions.reads.has(op);
           const oauth = { type: 'oauth2', scopes: read ? ['joinup:read'] : ['joinup:read', 'joinup:write'] };
@@ -222,12 +224,15 @@ function mount(app, getIo, env = process.env) {
               description: descriptions[op] || op.replaceAll('_', ' '),
               inputSchema: actions.schema(op),
               annotations: { readOnlyHint: read, destructiveHint: !read },
-              _meta: { securitySchemes: actions.guest.has(op) ? [{ type: 'noauth' }, oauth] : [oauth] },
+              _meta: {
+                ...widgets.toolMeta(op),
+                securitySchemes: actions.guest.has(op) ? [{ type: 'noauth' }, oauth] : [oauth],
+              },
             },
             async (args) => {
               try {
                 const data = await actions.invoke(op, args, user, getIo());
-                return { structuredContent: data, content: [{ type: 'text', text: JSON.stringify(data) }] };
+                return widgets.result(op, data, args);
               } catch (e) {
                 const { code } = actions.error(e);
                 const message = op === 'leave_game' && leaveReasons[code];

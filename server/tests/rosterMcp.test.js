@@ -317,3 +317,105 @@ test('MCP_REQUIRE_AUTH=true challenges unauthenticated initialize with WWW-Authe
     .expect(401)
     .expect('www-authenticate', /scope="joinup:read joinup:write"/);
 });
+
+test('Apps resources are self-contained RTL documents with restrictive CSP and matching tool templates', async () => {
+  const { resources } = (await rpc('resources/list', {}).expect(200)).body.result;
+  const { tools } = (await rpc('tools/list', {}).expect(200)).body.result;
+  expect(resources).toHaveLength(3);
+  for (const [view, names] of Object.entries({
+    games: ['find_games'],
+    roster: ['get_roster', 'create_game_with_roster', 'add_players', 'remove_players'],
+    teams: ['generate_teams', 'set_teams'],
+  })) {
+    const uri = 'ui://joinup/' + view + '-v1.html';
+    const entry = resources.find((r) => r.uri === uri);
+    expect(entry.mimeType).toBe('text/html;profile=mcp-app');
+    const [doc] = (await rpc('resources/read', { uri }).expect(200)).body.result.contents;
+    expect(doc._meta.ui.csp).toEqual({
+      connectDomains: [],
+      resourceDomains: [],
+      frameDomains: [],
+      baseUriDomains: [],
+    });
+    expect(doc._meta).toEqual(entry._meta);
+    expect(doc.text).toContain('<html lang="he" dir="rtl">');
+    expect(doc.text).toContain("default-src 'none'");
+    for (const tag of ['script', 'style']) {
+      const source = doc.text.split('<' + tag + '>')[1].split('</' + tag + '>')[0];
+      expect(doc.text).toContain(
+        "'sha256-" + require('crypto').createHash('sha256').update(source).digest('base64') + "'",
+      );
+    }
+    expect(doc.text).not.toMatch(/innerHTML|document\.write|fetch\(|<script src|base64,|Bearer |eyJ/);
+    for (const name of names) {
+      const meta = tools.find((t) => t.name === name)._meta;
+      expect(meta.ui.resourceUri).toBe(uri);
+      expect(meta['openai/outputTemplate']).toBe(uri);
+      expect(meta.securitySchemes).toBeDefined();
+    }
+  }
+});
+test('Apps keep text and structured fallback lean and isolate widget-only claim delivery', async () => {
+  require('jose').jwtVerify.mockResolvedValue({
+    protectedHeader: { typ: 'at+jwt' },
+    payload: { sub: 'account', client_id: 'host', scope: 'joinup:read joinup:write' },
+  });
+  const auth = require('../utils/auth');
+  auth.getClerkUserCached.mockResolvedValue({ id: 'account' });
+  auth.mapAuthenticatedUser.mockImplementation((id) => ({ id, isBanned: false }));
+  const invoke = jest.spyOn(actions, 'invoke');
+  const secret = 'eyJheader.eyJpayload.signature';
+  const gameId = 'g',
+    version = 'v',
+    idempotencyKey = require('crypto').randomUUID();
+  const teams = ['A', 'B'].map((name) => ({ name, color: '#123456', participantIds: [name] }));
+  const malicious = '<img src=x onerror=alert(1)>';
+  const extra = { token: secret, image: 'data:image/png;base64,abc', user: { email: 'private@example.org' } };
+  const call = async (name, args, data) => {
+    invoke.mockResolvedValueOnce({ ...data, ...extra });
+    return (
+      await rpc('tools/call', { name, arguments: args })
+        .set('Authorization', 'Bearer ' + secret)
+        .expect(200)
+    ).body.result;
+  };
+  try {
+    for (const [name, args, data, expected] of [
+      [
+        'find_games',
+        {},
+        { items: [{ id: gameId, title: malicious, fieldName: secret, ...extra }], nextOffset: null },
+        { items: [{ id: gameId, title: malicious }], nextOffset: null },
+      ],
+      [
+        'get_roster',
+        { gameId },
+        { players: [{ guest: true, name: malicious, ...extra }, { name: 'private@example.org' }], teams: [] },
+        { gameId, players: [{ guest: true, name: malicious }, { name: 'משתמש' }], teams: [] },
+      ],
+      [
+        'generate_teams',
+        { gameId, count: 2 },
+        { version, teams, preview: true },
+        { gameId, version, teams, preview: true },
+      ],
+      ['set_teams', { gameId, version, teams, idempotencyKey }, { updated: true }, { gameId, updated: true }],
+    ]) {
+      const result = await call(name, args, data);
+      expect(result.structuredContent).toEqual(expected);
+      expect(JSON.parse(result.content[0].text)).toEqual(expected);
+      expect(JSON.stringify(result)).not.toMatch(/eyJ|base64|private@/);
+    }
+    const href = 'https://join-up-app.vercel.app/claim#gameId=g&participantId=p&token=' + 'a'.repeat(43);
+    const link = await call(
+      'create_claim_link',
+      { gameId, participantId: 'p', idempotencyKey, delivery: 'widget' },
+      { href },
+    );
+    expect(link._meta['joinup/claimLink']).toBe(href);
+    expect(link.structuredContent).toEqual({ created: true });
+    expect(link.content[0].text).not.toContain(href);
+  } finally {
+    invoke.mockRestore();
+  }
+});
