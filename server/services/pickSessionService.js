@@ -1,3 +1,4 @@
+const { playerKey, playerFilter } = require('../utils/participantIdentity');
 const { prisma, ROLE_LEVEL, getRoleLevel, mapGameForClient, broadcastGameUpdate } = require('./gameService');
 const gameScheduler = require('./gameScheduler');
 const { publicDisplayName } = require('../utils/publicName');
@@ -195,12 +196,12 @@ async function assignManagersToOwnTeams(gameId, managerIds) {
 function computeBench(confirmedParticipants, managerIds) {
   const managerSet = new Set((managerIds || []).map(String));
   const assigned = new Set(
-    (confirmedParticipants || []).filter((p) => p.teamId).map((p) => p.userId)
+    (confirmedParticipants || []).filter((p) => p.teamId).map(playerKey)
   );
   return (confirmedParticipants || [])
-    .filter((p) => !assigned.has(p.userId) && !managerSet.has(String(p.userId)))
+    .filter((p) => !assigned.has(playerKey(p)) && !managerSet.has(String(p.userId)))
     .map((p) => ({
-      id: p.userId,
+      id: playerKey(p),
       name: publicDisplayName(p.user?.name, null),
       avatar: p.user?.imageUrl || null,
     }));
@@ -316,11 +317,11 @@ async function buildPickSessionState(gameId, viewerId) {
     name: t.name,
     color: t.color,
     managerId: t.managerId || null,
-    playerIds: confirmed.filter((p) => p.teamId === t.id).map((p) => p.userId),
+    playerIds: confirmed.filter((p) => p.teamId === t.id).map(playerKey),
     players: confirmed
       .filter((p) => p.teamId === t.id)
       .map((p) => ({
-        id: p.userId,
+        id: playerKey(p),
         name: publicDisplayName(p.user?.name, null),
         avatar: p.user?.imageUrl || null,
       })),
@@ -564,8 +565,8 @@ async function makePick(gameId, actorUserId, { playerId, onBehalfOfManagerId }, 
     throw httpError('Managers are pre-assigned to their own team and cannot be picked', 400);
   }
 
-  const part = await prisma.participation.findUnique({
-    where: { gameId_userId: { gameId, userId: playerId } },
+  const part = await prisma.participation.findFirst({
+    where: { gameId, ...playerFilter([playerId]) },
   });
   if (!part || part.status !== 'CONFIRMED') {
     throw httpError('Player is not a confirmed participant', 400);
@@ -640,9 +641,9 @@ async function proposeTrade(gameId, proposerId, { receiverId, offeredPlayerIds, 
   }
 
   const parts = await prisma.participation.findMany({
-    where: { gameId, userId: { in: [...offered, ...requested] }, status: 'CONFIRMED' },
+    where: { gameId, ...playerFilter([...offered, ...requested]), status: 'CONFIRMED' },
   });
-  const byUser = Object.fromEntries(parts.map((p) => [p.userId, p]));
+  const byUser = Object.fromEntries(parts.map((p) => [playerKey(p), p]));
 
   for (const pid of offered) {
     if (managerIds.includes(String(pid))) {
@@ -702,13 +703,13 @@ async function resolveTrade(gameId, userId, tradeId, approve, io) {
     await prisma.$transaction(async (tx) => {
       if (trade.offeredPlayerIds.length) {
         await tx.participation.updateMany({
-          where: { gameId, userId: { in: trade.offeredPlayerIds } },
+          where: { gameId, ...playerFilter(trade.offeredPlayerIds) },
           data: { teamId: receiverTeam.id },
         });
       }
       if (trade.requestedPlayerIds.length) {
         await tx.participation.updateMany({
-          where: { gameId, userId: { in: trade.requestedPlayerIds } },
+          where: { gameId, ...playerFilter(trade.requestedPlayerIds) },
           data: { teamId: proposerTeam.id },
         });
       }

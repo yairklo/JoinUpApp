@@ -523,7 +523,7 @@ export default function GameLiveSection({
             kind="game"
             testId="game-organizer-leave"
             candidates={(game.participants || [])
-              .filter((p) => p.id !== viewerId)
+              .filter((p) => p.id !== viewerId && !p.id.startsWith("guest:"))
               .map((p) => ({ id: p.id, name: p.name, avatar: p.avatar }))}
             onLeave={async (successorId, token) => {
               const body = await gamesApi.leave(game.id, token, successorId);

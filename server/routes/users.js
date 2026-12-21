@@ -553,6 +553,8 @@ router.delete('/me', authenticateToken, async (req, res) => {
     const existing = await prisma.user.findUnique({ where: { id: userId }, select: { imageUrl: true } });
     if (existing) {
       await prisma.$transaction([
+        prisma.playerGroup.deleteMany({ where: { ownerId: userId } }),
+        prisma.seatClaim.deleteMany({ where: { userId } }),
         prisma.participation.deleteMany({ where: { userId } }),
         prisma.chatParticipant.deleteMany({ where: { userId } }),
         prisma.reaction.deleteMany({ where: { userId } }),

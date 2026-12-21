@@ -1,3 +1,4 @@
+const { playerKey } = require('../utils/participantIdentity');
 const { SportType } = require('@prisma/client');
 const { getBlockedEitherWayIds } = require('../utils/blocks');
 const { NotificationService } = require('./notificationService');
@@ -143,14 +144,14 @@ function mapGameForClient(game, viewerId, { anonymous = false } = {}) {
     [...allParts, ...(game.roles || [])].filter(hiddenFromViewer).map((p) => p.userId)
   );
   const participants = confirmed.filter(p => !hiddenFromViewer(p)).map(p => ({
-    id: p.userId,
+    id: playerKey(p),
     name: publicDisplayName(p.user?.name),
     avatar: p.user?.imageUrl || null,
     teamId: p.teamId || null,
     isCaptain: !!p.isCaptain
   }));
   const waitlistParticipants = waitlisted.filter(p => !hiddenFromViewer(p)).map(p => ({
-    id: p.userId,
+    id: playerKey(p),
     name: publicDisplayName(p.user?.name),
     avatar: p.user?.imageUrl || null,
     isCaptain: !!p.isCaptain
@@ -171,7 +172,7 @@ function mapGameForClient(game, viewerId, { anonymous = false } = {}) {
   const teams = (game?.teams ? game.teams : []).map(t => {
     const playerIds = allParts
       .filter(p => p && p.teamId === t.id && !hiddenFromViewer(p))
-      .map(p => p.userId)
+      .map(p => playerKey(p))
       .filter(Boolean);
     // Display safety: if a team has a managerId, ensure they appear on the roster
     // even if a stale participation row has not been healed yet.
@@ -344,7 +345,7 @@ const SEARCH_GAME_SELECT = {
     },
   },
   participants: {
-    select: { userId: true, status: true, isWaitlistOffer: true },
+    select: { id: true, userId: true, status: true, isWaitlistOffer: true },
   },
 };
 
@@ -396,7 +397,7 @@ function mapGameForSearchClient(game, viewerId) {
     participants: viewerId
       ? (game.participants || [])
         .filter((p) => p.status === 'CONFIRMED')
-        .map((p) => ({ id: p.userId }))
+        .map((p) => ({ id: playerKey(p) }))
       : [],
     field: game.field
       ? {
@@ -532,17 +533,7 @@ async function canManageGame(gameId, userId) {
   return level >= ROLE_LEVEL.MODERATOR;
 }
 
-async function offerSpotToNextWaitlistUser(gameId, io) {
-  const firstWaitlist = await prisma.participation.findFirst({
-    where: { gameId, status: 'WAITLISTED' },
-    orderBy: { createdAt: 'asc' }
-  });
-  if (firstWaitlist) {
-    await prisma.participation.update({
-      where: { id: firstWaitlist.id },
-      data: { status: 'PENDING', isWaitlistOffer: true }
-    });
-
+function notifyWaitlistOffer(gameId, firstWaitlist, io) {
     try {
       const c = notifCopy.gameWaitlistOffer();
       notificationService.sendNotification(
@@ -556,6 +547,21 @@ async function offerSpotToNextWaitlistUser(gameId, io) {
     } catch (err) {
       console.error('[NOTIFICATIONS] Fatal validation exception in sendNotification call', gameId, err);
     }
+
+}
+
+async function offerSpotToNextWaitlistUser(gameId, io) {
+  const firstWaitlist = await prisma.participation.findFirst({
+    where: { gameId, status: 'WAITLISTED' },
+    orderBy: { createdAt: 'asc' }
+  });
+  if (firstWaitlist) {
+    await prisma.participation.update({
+      where: { id: firstWaitlist.id },
+      data: { status: 'PENDING', isWaitlistOffer: true }
+    });
+
+    notifyWaitlistOffer(gameId, firstWaitlist, io);
 
     const updated = await prisma.game.findUnique({
       where: { id: gameId },
@@ -754,7 +760,7 @@ async function broadcastGameUpdate(io, gameId, preFetchedGame) {
   if (!game) return;
 
   const recipients = new Set([game.organizerId]);
-  (game.participants || []).forEach(p => recipients.add(p.userId));
+  (game.participants || []).forEach(p => p.userId && recipients.add(p.userId));
   (game.roles || []).forEach(r => recipients.add(r.userId));
 
   // Friends-only: a pending/rejected outsider on the roster must keep seeing the game as
@@ -850,7 +856,7 @@ function buildOccurrenceParticipants({ organizerId, organizerInLottery, maxPlaye
  * lived in `POST /api/games`. Throws an Error with a `.status` (and optional `.details`) on
  * validation/lookup failures so the route layer can translate it into an HTTP response.
  */
-async function createGame(payload, creatorUser, io) {
+async function createGame(payload, creatorUser, io, initialRoster = []) {
   const {
     fieldId: rawFieldId,
     newField: rawNewField,
@@ -1303,6 +1309,7 @@ async function createGame(payload, creatorUser, io) {
         description: description || '',
         welcomeMessage: effectiveWelcomeMessage || null,
         organizerId: creatorUser.id,
+        requireClaimApproval: payload.requireClaimApproval === true,
         // Organizer: confirmed by default, or waitlisted if included in lottery
         participants: {
           create: [
@@ -1333,6 +1340,10 @@ async function createGame(payload, creatorUser, io) {
       ...invitedUserIds,
     ]);
 
+    if (initialRoster.length) {
+      await require('./roster').insertPlayers(tx, game, creatorUser.id, initialRoster);
+      return tx.game.findUnique({ where: { id: game.id }, include: GAME_CREATE_INCLUDE });
+    }
     return game;
   }, { timeout: 20000, maxWait: 10000 });
 
@@ -1370,12 +1381,13 @@ async function createGame(payload, creatorUser, io) {
 
   // 3. Friends of the creator + (public games only) users in the city, per their preferences.
   // Runs after the response and never blocks game creation if it fails.
-  notifyNetworkOfNewGame(created, creatorUser, io, { excludeIds: invitedUserIds })
+  const invitedAccounts = [...invitedUserIds, ...initialRoster.map(p => p.friendId).filter(Boolean)];
+  notifyNetworkOfNewGame(created, creatorUser, io, { excludeIds: invitedAccounts })
     .catch(err => console.error('[NOTIFICATIONS] Failed to notify network of new game', created.id, err));
 
   // 4. Friends invited at create-time get the same immediate "added to game" notification
   // as when a manager adds them later via POST /participants.
-  for (const invitedId of invitedUserIds) {
+  for (const invitedId of invitedAccounts) {
     notifyUserAddedToGame(notificationService, {
       userId: invitedId,
       adderName: creatorUser.name,
@@ -2083,7 +2095,7 @@ async function cancelGame(gameId, userId, isAdmin, io) {
   const cancelCopy = notifCopy.gameCancelled({ gameTitle: updated.title, when });
   const notified = new Set();
   for (const p of game.participants || []) {
-    if (p.userId === userId || notified.has(p.userId)) continue;
+    if (!p.userId || p.userId === userId || notified.has(p.userId)) continue;
     if (!['CONFIRMED', 'WAITLISTED', 'PENDING', 'NOT_SELECTED'].includes(p.status)) continue;
     notified.add(p.userId);
     notificationService.sendNotification(
@@ -2399,7 +2411,7 @@ async function getGameById(gameId, viewerId, { isAdmin = false } = {}) {
       const activeIds = [
         game.organizerId,
         ...((game.participants || [])
-          .filter((p) => p && ['CONFIRMED', 'WAITLISTED'].includes(p.status))
+          .filter((p) => p?.userId && ['CONFIRMED', 'WAITLISTED'].includes(p.status))
           .map((p) => p.userId)),
       ];
       await createGroupChatForGame(prisma, game.id, activeIds);
@@ -2449,7 +2461,7 @@ async function getGameRatings(gameId, viewerId) {
   const scoreByTarget = Object.fromEntries(existing.map(r => [r.targetId, r.score]));
   return {
     eligible: true,
-    teammates: parts.map(p => ({
+    teammates: parts.filter(p => p.user).map(p => ({
       id: p.user.id,
       name: publicDisplayName(p.user.name),
       imageUrl: p.user.imageUrl,
@@ -2476,6 +2488,8 @@ module.exports = {
   roleToLevel,
   getRoleLevel,
   canManageGame,
+  notifyRosterAddition: options => notifyUserAddedToGame(notificationService, options),
+  notifyWaitlistOffer,
   offerSpotToNextWaitlistUser,
   notifyOrganizerOfInstantJoin,
   notifyNetworkOfNewGame,

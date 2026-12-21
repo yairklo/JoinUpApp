@@ -133,7 +133,7 @@ async function getGameResult(gameId, viewerId, { isAdmin = false } = {}) {
     }),
     prisma.playerStatEntry.findMany({ where: { gameId }, select: { userId: true, sideId: true, key: true, value: true } }),
     prisma.participation.findMany({
-      where: { gameId, status: 'CONFIRMED' },
+      where: { gameId, status: 'CONFIRMED', userId: { not: null } },
       select: { userId: true, teamId: true, user: { select: { id: true, name: true, imageUrl: true } } },
       orderBy: { createdAt: 'asc' },
     }),
@@ -514,7 +514,7 @@ async function upsertGameResult(gameId, actorId, body, { isAdmin = false } = {})
     }
 
     const participants = await tx.participation.findMany({
-      where: { gameId, status: 'CONFIRMED' },
+      where: { gameId, status: 'CONFIRMED', userId: { not: null } },
       select: { userId: true, teamId: true },
     });
     const confirmed = new Set(participants.map((p) => p.userId));

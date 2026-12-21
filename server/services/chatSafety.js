@@ -133,7 +133,7 @@ async function resolveRoom(roomId, senderId) {
     where: { gameId: room, status: 'CONFIRMED', userId: { not: sender } },
     select: { userId: true },
   });
-  return { recipientIds: participations.map((p) => p.userId), isGroup: true };
+  return { recipientIds: participations.map((p) => p.userId).filter(Boolean), isGroup: true };
 }
 
 /** Everyone in the room except the sender. */

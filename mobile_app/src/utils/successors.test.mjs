@@ -7,6 +7,7 @@ test('excludes the leaver and anyone not confirmed', () => {
         { id: 'me' },
         { id: 'a', status: 'CONFIRMED' },
         { id: 'b', status: 'WAITLISTED' },
+        { id: 'guest:seat1', status: 'CONFIRMED' },
         { id: 'c' },
     ], 'me');
     assert.deepEqual(out.map((p) => p.id), ['a', 'c']);

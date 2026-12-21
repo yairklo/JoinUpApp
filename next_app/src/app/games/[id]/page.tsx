@@ -1,3 +1,4 @@
+import GuestRosterPanel from "@/components/GuestRosterPanel";
 import GameLiveSection from "@/components/GameLiveSection";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
@@ -312,6 +313,9 @@ export default async function GameDetails(props: {
 
                   <Divider sx={{ my: 2 }} />
 
+                  {(isOrganizer || game.managers?.some(m => m.id === userId && m.role === "MANAGER")) && game.status === "OPEN" && (
+                    <GuestRosterPanel gameId={game.id} />
+                  )}
                   <SeriesManager
                     gameId={game.id}
                     seriesId={game.seriesId}
