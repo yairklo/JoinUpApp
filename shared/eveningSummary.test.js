@@ -40,6 +40,15 @@ describe('summarizeEvening fixed teams', () => {
     expect(byPlayer.p2).toMatchObject({ rounds: 2, wins: 0, draws: 1, losses: 1, goals: 0 });
     expect(byPlayer.p3).toMatchObject({ rounds: 2, wins: 1, draws: 1, losses: 0, goals: 1 });
   });
+
+  test('ignores unclaimed guest roster rows with null userId', () => {
+    const summary = summarizeEvening({
+      lineupMode: 'FIXED_TEAMS',
+      rounds: [rounds[0]],
+      roster: [...roster, { userId: null, teamId: 'A' }, { userId: null, teamId: 'B' }],
+    });
+    expect(summary.players.map((p) => p.userId).sort()).toEqual(['p1', 'p2']);
+  });
 });
 
 describe('summarizeEvening rotating lineups', () => {

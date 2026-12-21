@@ -11,6 +11,7 @@ router.post('/:op', authenticateToken, async (req, res) => {
     res
       .status(
         {
+          UNAUTHORIZED: 401,
           FORBIDDEN: 403,
           AGE_GATE_REQUIRED: 403,
           ACCOUNT_DELETED: 403,

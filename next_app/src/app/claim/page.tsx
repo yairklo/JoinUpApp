@@ -1,12 +1,14 @@
 "use client";
 
 import { SignInButton, useAuth } from "@clerk/nextjs";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 type Options = {
   requireClaimApproval: boolean;
   players: { participantId: string; name: string }[];
 };
+
+type RosterError = Error & { code?: string };
 
 async function post(action: string, bearer: string | null, body: object) {
   if (!bearer) throw new Error();
@@ -21,7 +23,12 @@ async function post(action: string, bearer: string | null, body: object) {
       body: JSON.stringify(body),
     },
   );
-  if (!res.ok) throw new Error();
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    const err: RosterError = new Error(data?.code || "REQUEST_FAILED");
+    err.code = data?.code;
+    throw err;
+  }
   return res.json();
 }
 
@@ -39,22 +46,55 @@ export default function ClaimPage() {
   const [state, setState] = useState("ready");
   const [link, setLink] = useState("");
   const [options, setOptions] = useState<Options>();
+  const [reloadTick, setReloadTick] = useState(0);
+
+  const retry = useCallback(() => {
+    setState("ready");
+    setOptions(undefined);
+    setReloadTick((n) => n + 1);
+  }, []);
+
   useEffect(() => setLink(window.location.href), []);
+
+  useEffect(() => {
+    const onAgeGateCompleted = () => {
+      setState((prev) => (prev === "age_gate" ? "ready" : prev));
+      setReloadTick((n) => n + 1);
+    };
+    window.addEventListener("joinup:age-gate-completed", onAgeGateCompleted);
+    return () =>
+      window.removeEventListener(
+        "joinup:age-gate-completed",
+        onAgeGateCompleted,
+      );
+  }, []);
+
   useEffect(() => {
     if (!isSignedIn) return;
     let active = true;
     getToken()
       .then((t) => post("claim_options", t, invitation()))
       .then((data) => {
-        if (active) setOptions(data);
+        if (!active) return;
+        setOptions(data);
+        setState((prev) =>
+          prev === "age_gate" || prev === "error" ? "ready" : prev,
+        );
       })
-      .catch(() => {
-        if (active) setState("error");
+      .catch((err: RosterError) => {
+        if (!active) return;
+        setState((prev) =>
+          prev === "CLAIMED" || prev === "PENDING"
+            ? prev
+            : err?.code === "AGE_GATE_REQUIRED"
+              ? "age_gate"
+              : "error",
+        );
       });
     return () => {
       active = false;
     };
-  }, [getToken, isSignedIn]);
+  }, [getToken, isSignedIn, reloadTick]);
 
   async function claim(participantId: string) {
     setState("sending");
@@ -66,8 +106,9 @@ export default function ClaimPage() {
       });
       window.history.replaceState(null, "", "/claim");
       setState(result.state);
-    } catch {
-      setState("error");
+    } catch (err) {
+      const code = (err as RosterError)?.code;
+      setState(code === "AGE_GATE_REQUIRED" ? "age_gate" : "error");
     }
   }
 
@@ -84,11 +125,33 @@ export default function ClaimPage() {
         <p>המקום קושר לחשבון שלך בהצלחה.</p>
       ) : state === "PENDING" ? (
         <p>הבקשה נשלחה לאישור מנהל המשחק.</p>
+      ) : state === "age_gate" ? (
+        <div>
+          <p role="alert">
+            יש להשלים אימות גיל ותנאי שימוש כדי לקשר את המקום לחשבון.
+          </p>
+          <button
+            type="button"
+            className="mt-4 rounded-lg bg-green-800 px-4 py-2 text-white"
+            onClick={retry}
+          >
+            נסו שוב
+          </button>
+        </div>
       ) : state === "error" ? (
-        <p role="alert">
-          לא ניתן לקשר את המקום. ודאו שהקישור עדיין בתוקף ושאינכם רשומים כבר
-          למשחק.
-        </p>
+        <div>
+          <p role="alert">
+            לא ניתן לקשר את המקום. ודאו שהקישור עדיין בתוקף ושאינכם רשומים כבר
+            למשחק.
+          </p>
+          <button
+            type="button"
+            className="mt-4 rounded-lg bg-green-800 px-4 py-2 text-white"
+            onClick={retry}
+          >
+            נסו שוב
+          </button>
+        </div>
       ) : !options ? (
         "טוען…"
       ) : !options.players.length ? (

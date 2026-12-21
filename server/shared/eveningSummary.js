@@ -50,7 +50,7 @@ function expandFixedRounds(rounds, roster) {
     sides: sidesInOrder(round).map((side) => {
       if (!side.teamId) return { ...side, players: [...(side.players || [])] };
       const goals = new Map((side.players || []).map((p) => [p.userId, Number(p.goals) || 0]));
-      const members = people.filter((p) => p.teamId === side.teamId).map((p) => p.userId);
+      const members = people.filter((p) => p.teamId === side.teamId && p.userId).map((p) => p.userId);
       const ids = [...new Set([...members, ...goals.keys()])];
       return {
         ...side,

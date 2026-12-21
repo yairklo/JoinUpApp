@@ -3,7 +3,7 @@ const { z } = require('zod');
 const { prisma } = require('../lib/prisma');
 const { lockGameRow } = require('../utils/gameRowLock');
 const { areFriends, getGameAccess } = require('../utils/friendsOnlyAccess');
-const { getAgeGateStatus, AGE_GATE_STATUS } = require('../shared/ageGate');
+const { isAgeGateAllowed } = require('../utils/ageGatePolicy');
 const { leaveUserChatRoom } = require('../utils/socketChatRooms');
 const { publicDisplayName } = require('../utils/publicName');
 const hash = (x) => createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -149,13 +149,16 @@ async function execute(tx, op, input, actor, after) {
   if (op === 'claim_options' || op === 'request_claim') {
     if (input.token) check(personal || group);
     else check(game.requireClaimApproval && (await getGameAccess(tx, game, actor)) === 'FULL');
-    if (op === 'claim_options')
+    if (op === 'claim_options') {
+      check(game.status === 'OPEN', 'ROSTER_LOCKED');
+      await unblocked(tx, actor, game.organizerId);
       return {
         requireClaimApproval: game.requireClaimApproval,
         players: confirmed
           .filter((p) => p.guest && (group || p.id === participantId))
-          .map((p) => ({ participantId: p.id, name: p.guest.name })),
+          .map((p) => ({ participantId: p.id, name: p.guest?.name })),
       };
+    }
   } else check(admin || self);
   if (op === 'get_roster') {
     return {
@@ -172,6 +175,22 @@ async function execute(tx, op, input, actor, after) {
         isCaptain: p.isCaptain,
         teamEditor: p.teamEditor,
         guest: !!p.guest,
+      })),
+    };
+  }
+  if (op === 'list_claims') {
+    check(admin);
+    const rows = await tx.seatClaim.findMany({
+      where: { seatId: { in: confirmed.map((p) => p.id) } },
+      include: { user: { select: { name: true } } },
+      take: 100,
+    });
+    return {
+      claims: rows.map((c) => ({
+        claimId: c.id,
+        participantId: c.seatId,
+        name: publicDisplayName(c.user.name),
+        userId: c.userId,
       })),
     };
   }
@@ -328,10 +347,12 @@ async function execute(tx, op, input, actor, after) {
         (p) =>
           p.status === 'CONFIRMED' && (!p.userId || !game.participants.some((s) => s.userId === p.userId)),
       )
-      .map((p) => (p.userId ? { friendId: p.userId } : { name: p.guest.name }));
+      .filter((p) => p.userId || p.guest?.name)
+      .map((p) => (p.userId ? { friendId: p.userId } : { name: p.guest?.name }));
     return insertPlayers(tx, game, actor, players.parse(entries), after);
   }
   if (op === 'remove_players') {
+    check(new Set(input.participantIds).size === input.participantIds.length, 'INVALID_INPUT');
     if (input.version) check(input.version === version(game), 'STALE_ROSTER');
     for (const target of input.participantIds) {
       const p = confirmed.find((s) => s.id === target);
@@ -374,21 +395,6 @@ async function execute(tx, op, input, actor, after) {
         }
       : { revoked: true };
   }
-  if (op === 'list_claims') {
-    const rows = await tx.seatClaim.findMany({
-      where: { seatId: { in: confirmed.map((p) => p.id) } },
-      include: { user: { select: { name: true } } },
-      take: 100,
-    });
-    return {
-      claims: rows.map((c) => ({
-        claimId: c.id,
-        participantId: c.seatId,
-        name: publicDisplayName(c.user.name),
-        userId: c.userId,
-      })),
-    };
-  }
   if (op === 'review_claim') {
     const c = await tx.seatClaim.findUnique({ where: { id: input.claimId }, include: { user: true } });
     check(c && confirmed.some((p) => p.id === c.seatId && p.guest));
@@ -396,7 +402,7 @@ async function execute(tx, op, input, actor, after) {
       await tx.seatClaim.delete({ where: { id: c.id } });
       return { state: 'REJECTED' };
     }
-    check(!c.user.deletedAt && getAgeGateStatus(c.user) === AGE_GATE_STATUS.OK);
+    check(!c.user.deletedAt && isAgeGateAllowed(c.user));
     await unblocked(tx, game.organizerId, c.userId);
     await unblocked(tx, actor, c.userId);
     check(!game.participants.some((p) => p.userId === c.userId), 'ALREADY_ON_ROSTER');
@@ -423,7 +429,10 @@ async function run(op, input, user, io) {
         create: { ownerId, ...input },
         update: { players: input.players },
       });
-    else await prisma.playerGroup.delete({ where });
+    else {
+      const { count } = await prisma.playerGroup.deleteMany({ where: { ownerId, name: input.name } });
+      check(count > 0, 'NOT_FOUND');
+    }
     return { ok: true };
   }
   const after = [];

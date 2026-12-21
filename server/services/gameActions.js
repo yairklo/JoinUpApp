@@ -135,8 +135,8 @@ async function run(op, args, user, io) {
       } = source;
       const entries = args.copyRoster
         ? source.participants
-            .filter((p) => p.status === 'CONFIRMED' && p.userId !== user.id)
-            .map((p) => (p.userId ? { friendId: p.userId } : { name: p.guest.name }))
+            .filter((p) => p.status === 'CONFIRMED' && p.userId !== user.id && (p.userId || p.guest?.name))
+            .map((p) => (p.userId ? { friendId: p.userId } : { name: p.guest?.name }))
         : [];
       check(entries.length + 1 <= maxPlayers, 'FULL');
       const created = await service.createGame(
@@ -204,12 +204,21 @@ async function run(op, args, user, io) {
         where: {
           id: { in: ids },
           deletedAt: null,
-          ...(args.q ? { name: { contains: args.q, mode: 'insensitive' } } : {}),
+          ...(args.q
+            ? {
+                name: { contains: args.q, mode: 'insensitive' },
+                NOT: { name: { contains: '@' } },
+              }
+            : {}),
         },
         select: { id: true, name: true },
         orderBy: { id: 'asc' },
       });
-      return slice(friends.map((f) => ({ friendId: f.id, name: publicDisplayName(f.name) })));
+      const needle = args.q ? args.q.toLowerCase() : null;
+      const visible = friends
+        .map((f) => ({ friendId: f.id, name: publicDisplayName(f.name) }))
+        .filter((f) => !needle || (f.name && f.name.toLowerCase().includes(needle)));
+      return slice(visible);
     }
     case 'create_game_with_roster': {
       const { players = [], ...payload } = args;

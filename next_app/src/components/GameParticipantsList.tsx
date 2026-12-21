@@ -238,6 +238,7 @@ export default function GameParticipantsList({
 
   const canEditUser = (targetId: string) => {
     if (!canManage) return false;
+    if (targetId.startsWith("guest:")) return false;
     if (targetId === userId) return false;
     if (targetId === organizerId) return false;
     if (viewerIsOrganizer) return true; 
@@ -248,11 +249,55 @@ export default function GameParticipantsList({
   // Helper to render a single participant tile. The menu button sits beside (not inside) the
   // profile link so opening it never navigates.
   const renderParticipantRow = (p: Participant) => {
-    const isOrg = isOrganizer(p.id);
-    const isMgr = isManager(p.id);
-    const isMe = !!userId && p.id === userId;
-    const showMenu = canEditUser(p.id);
+    const isGuest = p.id.startsWith("guest:");
+    const isOrg = !isGuest && isOrganizer(p.id);
+    const isMgr = !isGuest && isManager(p.id);
+    const isMe = !isGuest && !!userId && p.id === userId;
+    const showMenu = !isGuest && canEditUser(p.id);
     const name = normalizeName(p.name) || "משתמש לא ידוע";
+    const tileBodySx = { display: "flex", alignItems: "center", gap: 1.25, textDecoration: "none", color: "inherit", flex: 1, minWidth: 0 } as const;
+    const tileBodyContent = (
+      <>
+        <Box sx={{ position: "relative", flexShrink: 0 }}>
+          <Avatar src={p.avatar} alt={name} name={name} size="md" />
+          {(isOrg || isMgr) && (
+            <Box
+              sx={{
+                position: "absolute",
+                bottom: -2,
+                insetInlineEnd: -2,
+                width: 18,
+                height: 18,
+                borderRadius: "50%",
+                display: "grid",
+                placeItems: "center",
+                color: "#fff",
+                bgcolor: isOrg ? "primary.main" : "info.main",
+                border: "2px solid",
+                borderColor: "background.paper",
+                "& svg": { fontSize: 11 },
+              }}
+            >
+              {isOrg ? <StarIcon /> : <AdminPanelSettingsIcon />}
+            </Box>
+          )}
+        </Box>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="body2" fontWeight={700} noWrap>
+            {name}
+          </Typography>
+          <Typography
+            variant="caption"
+            noWrap
+            component="div"
+            sx={{ fontWeight: 600, color: isOrg ? "primary.main" : isMgr ? "info.main" : "text.secondary" }}
+          >
+            {isGuest ? "אורח" : isOrg ? "מארגן" : isMgr ? "מנהל" : "שחקן"}
+            {isMe ? " · זה אתה" : ""}
+          </Typography>
+        </Box>
+      </>
+    );
 
     return (
       <Box
@@ -279,50 +324,11 @@ export default function GameParticipantsList({
           },
         })}
       >
-        <Box
-          component={Link}
-          href={`/users/${p.id}`}
-          sx={{ display: "flex", alignItems: "center", gap: 1.25, textDecoration: "none", color: "inherit", flex: 1, minWidth: 0 }}
-        >
-          <Box sx={{ position: "relative", flexShrink: 0 }}>
-            <Avatar src={p.avatar} alt={name} name={name} size="md" />
-            {(isOrg || isMgr) && (
-              <Box
-                sx={{
-                  position: "absolute",
-                  bottom: -2,
-                  insetInlineEnd: -2,
-                  width: 18,
-                  height: 18,
-                  borderRadius: "50%",
-                  display: "grid",
-                  placeItems: "center",
-                  color: "#fff",
-                  bgcolor: isOrg ? "primary.main" : "info.main",
-                  border: "2px solid",
-                  borderColor: "background.paper",
-                  "& svg": { fontSize: 11 },
-                }}
-              >
-                {isOrg ? <StarIcon /> : <AdminPanelSettingsIcon />}
-              </Box>
-            )}
-          </Box>
-          <Box sx={{ minWidth: 0 }}>
-            <Typography variant="body2" fontWeight={700} noWrap>
-              {name}
-            </Typography>
-            <Typography
-              variant="caption"
-              noWrap
-              component="div"
-              sx={{ fontWeight: 600, color: isOrg ? "primary.main" : isMgr ? "info.main" : "text.secondary" }}
-            >
-              {isOrg ? "מארגן" : isMgr ? "מנהל" : "שחקן"}
-              {isMe ? " · זה אתה" : ""}
-            </Typography>
-          </Box>
-        </Box>
+        {isGuest ? (
+          <Box sx={tileBodySx}>{tileBodyContent}</Box>
+        ) : (
+          <Box component={Link} href={`/users/${p.id}`} sx={tileBodySx}>{tileBodyContent}</Box>
+        )}
 
         {showMenu && (
           <IconButton aria-label="אפשרויות" onClick={(e) => openMenu(e, p)} size="small" sx={{ flexShrink: 0 }}>

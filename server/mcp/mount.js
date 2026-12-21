@@ -26,15 +26,22 @@ const descriptions = {
   invite_manager: 'Invite a registered participant to manage the game. Requires their acceptance.',
   send_game_message: 'Send a confirmed message to the group chat for this game.',
 };
-function extractScopes(payload) {
-  const raw = payload?.scp !== undefined ? payload.scp : payload?.scope;
+function parseScopeValue(raw) {
   if (Array.isArray(raw)) {
-    return raw.filter((s) => typeof s === 'string').map((s) => s.trim()).filter(Boolean);
+    return raw
+      .filter((s) => typeof s === 'string')
+      .map((s) => s.trim())
+      .filter(Boolean);
   }
   if (typeof raw === 'string') {
     return raw.split(/\s+/).filter(Boolean);
   }
   return [];
+}
+function extractScopes(payload) {
+  const fromScp = parseScopeValue(payload?.scp);
+  const fromScope = parseScopeValue(payload?.scope);
+  return [...new Set([...fromScp, ...fromScope])];
 }
 function normalizeHost(host) {
   return String(host || '')
@@ -44,16 +51,16 @@ function normalizeHost(host) {
 }
 function validateGrant(payload, clients = []) {
   const scopes = extractScopes(payload);
+  const sub = typeof payload?.sub === 'string' ? payload.sub.trim() : '';
   const clientId = typeof payload?.client_id === 'string' ? payload.client_id.trim() : '';
   if (
-    typeof payload?.sub !== 'string' ||
-    !payload.sub ||
+    !sub ||
     !clientId ||
     (clients.length > 0 && !clients.includes(clientId)) ||
     !scopes.includes('joinup:read')
   )
     throw new Error('Invalid grant');
-  return { id: payload.sub, write: scopes.includes('joinup:write') };
+  return { id: sub, write: scopes.includes('joinup:write') };
 }
 function mount(app, getIo, env = process.env) {
   const resource = new URL(env.MCP_PUBLIC_URL);
@@ -228,5 +235,20 @@ function mount(app, getIo, env = process.env) {
       }
     },
   );
+  app.use('/mcp', (err, req, res, _next) => {
+    if (res.headersSent) return;
+    const status =
+      err?.type === 'entity.too.large' || err?.status === 413
+        ? 413
+        : err?.type === 'entity.parse.failed' || err?.status === 400
+          ? 400
+          : 500;
+    res
+      .set('Cache-Control', 'no-store')
+      .status(status)
+      .json({
+        error: status === 413 ? 'PAYLOAD_TOO_LARGE' : status === 400 ? 'INVALID_JSON' : 'INTERNAL_ERROR',
+      });
+  });
 }
 module.exports = { mount, validateGrant, extractScopes };

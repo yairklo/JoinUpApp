@@ -514,7 +514,7 @@ async function upsertGameResult(gameId, actorId, body, { isAdmin = false } = {})
     }
 
     const participants = await tx.participation.findMany({
-      where: { gameId, status: 'CONFIRMED' },
+      where: { gameId, status: 'CONFIRMED', userId: { not: null } },
       select: { userId: true, teamId: true },
     });
     const confirmed = new Set(participants.map((p) => p.userId));
