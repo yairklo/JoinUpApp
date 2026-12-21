@@ -175,7 +175,8 @@
         button(
           'תצוגה מקדימה של הקבוצות',
           async () => {
-            const split = await tool('generate_teams', { gameId, count: 2 });
+            const count = teams?.length >= 2 ? teams.length : 2;
+            const split = await tool('generate_teams', { gameId, count });
             showTeams(split, data, () => roster(data, back));
           },
           true,
@@ -275,9 +276,10 @@
     }
     if (host === undefined) return;
     if (m.method === 'ui/notifications/tool-result') {
-      root.replaceChildren();
-      status.textContent = 'טוען…';
-      render(m.params?.structuredContent).catch(fail);
+      // Hosts may echo action receipts while the roster still owns the copy buttons.
+      const data = m.params?.structuredContent;
+      if (!Array.isArray(data?.items) && !data?.gameId && !data?.id) return;
+      render(data).catch(fail);
     }
     if (m.method === 'ui/notifications/host-context-changed') theme(m.params);
     if (m.method === 'ui/resource-teardown') {

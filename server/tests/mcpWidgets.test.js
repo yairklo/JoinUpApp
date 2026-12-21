@@ -124,11 +124,16 @@ test('cards and guests use literal text, host navigation, isolated invitation co
   const link = web + '/claim#gameId=g&participantId=p&token=' + 'x'.repeat(43);
   await reply({ created: true }, { 'joinup/claimLink': link });
   await invite;
+  const roster = texts();
+  await show({ created: true });
+  await show({ href: web + '/games/g' });
+  expect(texts()).toEqual(roster);
   await click('העתקת קישור אישי');
   expect(clipboard.writeText).toHaveBeenCalledWith(link);
   expect(texts().join('')).not.toContain(link);
   const generate = click('תצוגה מקדימה של הקבוצות');
   expect(latest().params.name).toBe('generate_teams');
+  expect(latest().params.arguments.count).toBe(2);
   const teams = ['p', 'd'].map((id) => ({ name: id, color: '#112233', participantIds: [id] }));
   await reply({ gameId, version, teams, preview: true });
   await generate;
@@ -166,4 +171,22 @@ test('standalone results load authorized roster state and never offer stale or d
   await show({ gameId, preview: true, version: 'old', teams: [{ name: 'א', participantIds: ['p'] }] });
   await reply(current);
   expect(texts()).not.toContain('שמירת הקבוצות');
+});
+
+test('preview preserves the existing number of teams', async () => {
+  const { show, latest, click, reply } = await host();
+  const teams = ['a', 'b', 'c'].map((id) => ({ id, name: id }));
+  await show({ gameId: 'g', version: 'v', teams, players: [], canEditTeams: true });
+  const preview = click('תצוגה מקדימה של הקבוצות');
+  expect(latest().params.arguments).toEqual({ gameId: 'g', count: 3 });
+  await reply({ gameId: 'g', version: 'v', preview: true, teams });
+  await preview;
+});
+
+test('search keeps ordinary data: text and rejects inline media', () => {
+  const title = 'Match data: Friday';
+  const items = [title, '  DaTa:text/plain,abc', 'photo DATA:image/png,abc', 'foo;BASE64,abc']
+    .map((title) => ({ title }));
+  const result = widgets.result('find_games', { items, nextOffset: null }, {});
+  expect(result.structuredContent.items).toEqual([{ title }, {}, {}, {}]);
 });

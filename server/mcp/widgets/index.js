@@ -73,7 +73,7 @@ function pick(row, fields) {
       continue;
     }
     if (typeof value === 'string') {
-      if (/\bbearer\s+|eyJ[\w-]+\.[\w-]+\.[\w-]+|data:|base64,|[?&#]token=/i.test(value)) continue;
+      if (/\bbearer\s+|eyJ[\w-]+\.[\w-]+\.[\w-]+|^\s*data:|data:image\/|;base64,|[?&#]token=/i.test(value)) continue;
       if (key === 'href' && !value.startsWith('https://')) continue;
       out[key] = value.slice(0, 512);
     } else if (value === null || typeof value === 'boolean' || Number.isFinite(value)) out[key] = value;
