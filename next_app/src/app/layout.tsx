@@ -9,13 +9,11 @@ import AppNavbar from "@/components/AppNavbar";
 import BottomNav from "@/components/BottomNav";
 import Footer from "@/components/Footer";
 import ThemeRegistry from "@/components/theme/themeRegistry";
-import NotificationAsker from "@/components/NotificationAsker";
-import AgeGate from "@/components/AgeGate";
+import SignedInShell from "@/components/SignedInShell";
 import OfflineStatusToast from "@/components/OfflineStatusToast";
 import PwaCacheCleanup from "@/components/PwaCacheCleanup";
 
 import { ChatProvider } from "@/context/ChatContext";
-import FloatingChatWindow from "@/components/FloatingChatWindow";
 import { SocketProvider } from "@/context/SocketContext";
 import { NotificationCountersProvider } from "@/context/NotificationCountersContext";
 import { resolveClerkProxyUrl } from "@/lib/clerkFrontendApiProxy";
@@ -98,9 +96,7 @@ export default function RootLayout({
                   <Footer />
 
                   <BottomNav />
-                  <FloatingChatWindow />
-                  <NotificationAsker />
-                  <AgeGate />
+                  <SignedInShell />
                   <OfflineStatusToast />
                   <PwaCacheCleanup />
                 </NotificationCountersProvider>
