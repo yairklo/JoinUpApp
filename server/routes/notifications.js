@@ -12,8 +12,8 @@ const notificationService = new NotificationService(prisma);
 router.get('/', authenticateToken, async (req, res) => {
     try {
         const userId = req.user.id;
-        const limit = parseInt(req.query.limit) || 50;
-        const offset = parseInt(req.query.offset) || 0;
+        const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 100);
+        const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
 
         const [notifications, unreadCount] = await Promise.all([
             notificationService.getNotifications(userId, limit, offset),
@@ -99,7 +99,7 @@ router.delete('/device/:token', authenticateToken, async (req, res) => {
     try {
         const token = req.params.token;
         const isExpo = token.startsWith('ExponentPushToken') || token.startsWith('ExpoPushToken');
-        await notificationService.removeDevice(isExpo ? { expoPushToken: token } : { fcmToken: token });
+        await notificationService.removeDevice(req.user.id, isExpo ? { expoPushToken: token } : { fcmToken: token });
         res.json({ success: true });
     } catch (error) {
         console.error('[API] Failed to remove device:', error);

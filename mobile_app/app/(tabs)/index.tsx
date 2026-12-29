@@ -117,7 +117,7 @@ export default function HomeScreen() {
                 {t('home.tagline')}
               </Text>
             </View>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => router.push('/game/new')}
               className="bg-brand py-2.5 px-3 rounded-2xl flex-row items-center border border-brand-light/30 shadow-sm"
               activeOpacity={0.8}
@@ -141,7 +141,7 @@ export default function HomeScreen() {
           {sportsList.map((s) => {
             const isActive = selectedSport === s.id;
             return (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={s.id}
                 onPress={() => setSelectedSport(s.id)}
                 style={{ flexShrink: 0, flexGrow: 0, alignSelf: 'center' }}
@@ -183,7 +183,7 @@ export default function HomeScreen() {
             {cappedGames.map(renderGameItem)}
 
             {filteredGames.length > 3 && (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={() => router.push({ pathname: '/(tabs)/search', params: { date: selectedDate, hideMap: 'true', sport: selectedSport !== 'ALL' ? selectedSport : undefined } })}
                 className="mx-5 mb-4 p-4 rounded-2xl border border-brand-pale bg-brand-mist items-center"
               >
@@ -202,7 +202,7 @@ export default function HomeScreen() {
             <Text className="text-gray-500 dark:text-cyber-muted text-center mt-2 leading-5">
               {t("home.noGamesDesc")}
             </Text>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => setSelectedDate(today)}
               className="mt-6 bg-brand-mist px-6 py-3 rounded-2xl"
             >

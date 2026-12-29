@@ -546,7 +546,7 @@ export default function SeriesSettingsEditor({ canManage, ...hookProps }: Series
                             onClick={() => setDeleteDialogOpen(true)}
                             fullWidth
                         >
-                            מחק קבוצה ומשחקים עתידיים
+                            מחיקת קבוצה ומשחקים עתידיים
                         </Button>
                     </Box>
 

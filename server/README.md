@@ -183,10 +183,8 @@ All endpoints return consistent error responses:
 
 ## Data Files
 
-The server stores data in JSON files in the `data/` directory:
-- `users.json` - User data
-- `fields.json` - Field data
-- `games.json` - Game data
+All data lives in PostgreSQL. `data/fields.json` is only a small read-only sample that the field
+routes fall back to when the database is unreachable in local development.
 
 ## Friends System
 

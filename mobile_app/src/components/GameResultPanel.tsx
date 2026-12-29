@@ -410,7 +410,7 @@ export default function GameResultPanel({
                                     );
                                 })}
                                 {g.rows.length > COLLAPSE_AT && !expanded ? (
-                                    <TouchableOpacity
+                                    <TouchableOpacity accessibilityRole="button"
                                         onPress={() => setShowAllGroup((p) => ({ ...p, [g.key]: true }))}
                                         className="min-h-[44px] justify-center"
                                     >

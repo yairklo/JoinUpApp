@@ -224,7 +224,7 @@ export default function SearchScreen() {
     };
 
     const renderGameItem = useCallback(({ item }: { item: Game }) => (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
             className="flex-row bg-white dark:bg-cyber-card p-4 mb-3 rounded-2xl mx-4 shadow-sm"
             onPress={() => router.push(`/game/${item.id}`)}
         >
@@ -358,7 +358,7 @@ export default function SearchScreen() {
                     className="-mx-4 flex-row"
                     contentContainerStyle={{ paddingHorizontal: 16 }}
                 >
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                         onPress={() => setNetworkGames(!networkGames)}
                         className={`mr-2 px-4 py-2 rounded-full border ${networkGames ? 'bg-brand border-brand' : 'bg-white dark:bg-cyber-card border-gray-300 dark:border-cyber-border'}`}
                     >
@@ -370,7 +370,7 @@ export default function SearchScreen() {
                         </View>
                     </TouchableOpacity>
 
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                         onPress={() => {
                             if (selectedDate) {
                                 setSelectedDate(null);
@@ -388,7 +388,7 @@ export default function SearchScreen() {
 
                     {/* City filter only makes sense in list view -- the map is already viewport-scoped */}
                     {!isMapView && (
-                        <TouchableOpacity
+                        <TouchableOpacity accessibilityRole="button"
                             onPress={() => setCityModalVisible(true)}
                             className={`mr-2 px-4 py-2 rounded-full border ${selectedCity ? 'bg-brand border-brand' : 'bg-white dark:bg-cyber-card border-gray-300 dark:border-cyber-border'}`}
                         >
@@ -522,7 +522,7 @@ export default function SearchScreen() {
                                     </TouchableOpacity>
                                 </View>
                                 {(selectedFieldGames?.[0]?.field?.id || selectedFieldGames?.[0]?.fieldId) && (
-                                    <TouchableOpacity
+                                    <TouchableOpacity accessibilityRole="button"
                                         className="flex-row items-center justify-center bg-brand-mist dark:bg-brand-ink border border-brand-pale py-2.5 rounded-xl mb-4"
                                         onPress={() => {
                                             const fid = selectedFieldGames?.[0]?.field?.id || selectedFieldGames?.[0]?.fieldId;
@@ -539,7 +539,7 @@ export default function SearchScreen() {
                                     data={selectedFieldGames}
                                     keyExtractor={(game) => game.id}
                                     renderItem={({ item: game }) => (
-                                        <TouchableOpacity 
+                                        <TouchableOpacity accessibilityRole="button" 
                                             className="bg-gray-50 dark:bg-cyber-bg p-4 rounded-2xl mb-3 border border-gray-100 dark:border-cyber-border flex-row justify-between items-center"
                                             onPress={() => {
                                                 setSelectedFieldGames(null);
@@ -597,7 +597,7 @@ export default function SearchScreen() {
                     <View className="bg-white dark:bg-cyber-card rounded-t-3xl p-6 h-[50%]" style={{ paddingBottom: insets.bottom + 24 }}>
                         <View className="flex-row justify-between items-center mb-4">
                             <Text className="text-xl font-bold text-gray-900 dark:text-cyber-text">{t('search.selectCity')}</Text>
-                            <TouchableOpacity onPress={() => setCityModalVisible(false)}>
+                            <TouchableOpacity accessibilityRole="button" onPress={() => setCityModalVisible(false)}>
                                 <Text className="text-brand dark:text-brand-light font-bold">{t('search.close')}</Text>
                             </TouchableOpacity>
                         </View>
@@ -605,7 +605,7 @@ export default function SearchScreen() {
                             data={[t("search.allCities"), ...cities]}
                             keyExtractor={(item) => item}
                             renderItem={({ item }) => (
-                                <TouchableOpacity
+                                <TouchableOpacity accessibilityRole="button"
                                     className="py-4 border-b border-gray-100 dark:border-cyber-border"
                                     onPress={() => {
                                         setSelectedCity(item === t("search.allCities") ? null : item);

@@ -229,7 +229,7 @@ export default function GameResultEditor(props: GameResultEditorProps) {
   const teamSection = (
     <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.5 }}>
       {([0, 1] as const).map((i) => (
-        <Box key={i} sx={{ bgcolor: "action.hover", borderRadius: 4, p: 1.5 }}>
+        <Box key={i} sx={{ bgcolor: "action.hover", borderRadius: 2.5, p: 1.5 }}>
           {sideHeader(i)}
           <Box mt={1}>
             <Stepper

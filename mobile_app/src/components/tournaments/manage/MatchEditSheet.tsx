@@ -159,7 +159,7 @@ export default function MatchEditSheet({ open, match, stages, teams, knownCourts
     return (
         <Modal visible={open} transparent animationType="slide" onRequestClose={() => !busy && onClose()} statusBarTranslucent>
             <View className="flex-1 justify-end bg-black/40">
-                <Pressable className="flex-1" onPress={() => !busy && onClose()} accessibilityLabel={t('common.close') as string} />
+                <Pressable accessibilityRole="button" className="flex-1" onPress={() => !busy && onClose()} accessibilityLabel={t('common.close') as string} />
                 <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
                     <View testID="match-edit-sheet" className="bg-gray-50 dark:bg-cyber-bg rounded-t-3xl" style={{ maxHeight: '90%', paddingBottom: insets.bottom }}>
                         <View className="items-center pt-2">

@@ -124,7 +124,7 @@ export default function GamesDateNav({
         </Tabs>
 
         <Box px={1} sx={{ borderInlineStart: "1px solid", borderColor: "divider", marginInlineStart: 1, position: "relative" }}>
-          <Tooltip title="בחר תאריך">
+          <Tooltip title="בחירת תאריך">
             <IconButton
                 size="small"
                 onClick={() => dateInputRef.current?.showPicker?.() || dateInputRef.current?.focus()}
@@ -140,6 +140,7 @@ export default function GamesDateNav({
           <input
             ref={dateInputRef}
             type="date"
+            aria-label="בחירת תאריך"
             style={{ position: "absolute", opacity: 0, width: 1, height: 1, overflow: "hidden", top: 0, left: 0 }}
             min={todayStr}
             value={selectedDate}

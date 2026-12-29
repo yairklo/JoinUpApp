@@ -57,7 +57,7 @@ export default function NotificationMutesList({ mutes, busyKey, onUnmute }: Prop
                             </Stack>
                         </Stack>
                         <Button size="small" onClick={() => onUnmute(m)} disabled={busyKey === key}>
-                            בטל השתקה
+                            ביטול השתקה
                         </Button>
                     </Stack>
                 );

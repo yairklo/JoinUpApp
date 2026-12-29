@@ -84,7 +84,7 @@ export default function UserProfileScreen() {
             t('profile.blockConfirmBody', 'לא תראו יותר הודעות ותגובות מהמשתמש הזה, והוא לא יוכל לשלוח לכם הודעות או בקשות חברות. אפשר לבטל את החסימה בכל עת.'),
             [
                 { text: t('common.cancel', 'ביטול'), style: 'cancel' },
-                { text: t('profile.block', 'חסום משתמש'), style: 'destructive', onPress: doToggle },
+                { text: t('profile.block', 'חסימת משתמש'), style: 'destructive', onPress: doToggle },
             ]
         );
     };
@@ -226,7 +226,7 @@ export default function UserProfileScreen() {
         return (
             <SafeAreaView className="flex-1 bg-gray-50 dark:bg-cyber-bg items-center justify-center">
                 <Text className="text-gray-500 dark:text-cyber-muted">{t('profile.userNotFound', 'User not found.')}</Text>
-                <TouchableOpacity onPress={() => router.back()} className="mt-4 p-2 bg-gray-200 dark:bg-cyber-border rounded-lg">
+                <TouchableOpacity accessibilityRole="button" onPress={() => router.back()} className="mt-4 p-2 bg-gray-200 dark:bg-cyber-border rounded-lg">
                     <Text className="text-gray-900 dark:text-cyber-text">{t('common.back', 'חזרה')}</Text>
                 </TouchableOpacity>
             </SafeAreaView>
@@ -275,7 +275,7 @@ export default function UserProfileScreen() {
                 <View className="items-center mb-8">
                     <View className="flex-row flex-wrap justify-center gap-3 mb-4">
                         {relationship === 'friends' && (
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 onPress={handleRemoveFriend}
                                 disabled={actionLoading}
                                 className="bg-red-50 dark:bg-red-950 px-6 py-3 rounded-xl border border-red-200 dark:border-red-900 flex-row items-center"
@@ -291,7 +291,7 @@ export default function UserProfileScreen() {
 
                         {/* canAddFriend is false for an adult viewing a friends-only minor, and true for a minor viewing another minor. */}
                         {relationship === 'none' && profile.canAddFriend !== false && (
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 onPress={handleAddFriend}
                                 disabled={actionLoading}
                                 className="bg-brand px-6 py-3 rounded-xl flex-row items-center"
@@ -312,7 +312,7 @@ export default function UserProfileScreen() {
                         )}
 
                         {relationship === 'pending_incoming' && (
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 onPress={handleAcceptRequest}
                                 disabled={actionLoading}
                                 className="bg-green-600 px-6 py-3 rounded-xl flex-row items-center"
@@ -323,7 +323,7 @@ export default function UserProfileScreen() {
                         )}
 
                         {relationship !== 'self' && !isBlocked && profile.canMessage !== false && (
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 onPress={async () => {
                                     try {
                                         setActionLoading(true);
@@ -354,10 +354,10 @@ export default function UserProfileScreen() {
                         )}
                     </View>
                     {relationship !== 'self' && (
-                        <TouchableOpacity onPress={handleToggleBlock} disabled={actionLoading} className="flex-row items-center py-2">
+                        <TouchableOpacity accessibilityRole="button" onPress={handleToggleBlock} disabled={actionLoading} className="flex-row items-center py-2">
                             <FontAwesome name="ban" size={14} color={isBlocked ? '#6b7280' : '#ef4444'} style={{ marginRight: 6 }} />
                             <Text className={isBlocked ? 'text-gray-600 dark:text-cyber-muted font-semibold' : 'text-red-500 font-semibold'}>
-                                {isBlocked ? t('profile.unblock', 'בטל חסימה') : t('profile.block', 'חסום משתמש')}
+                                {isBlocked ? t('profile.unblock', 'בטל חסימה') : t('profile.block', 'חסימת משתמש')}
                             </Text>
                         </TouchableOpacity>
                     )}
@@ -414,7 +414,7 @@ export default function UserProfileScreen() {
                         <Text className="font-bold text-gray-900 dark:text-cyber-text text-lg mb-3">{t('profile.groups', 'קבוצות')}</Text>
                         <View className="flex-row flex-wrap gap-2">
                             {profile.groups.map((g) => (
-                                <TouchableOpacity
+                                <TouchableOpacity accessibilityRole="button"
                                     key={g.id}
                                     onPress={() => router.push(`/series/${g.id}`)}
                                     className="bg-brand-mist dark:bg-brand-ink border border-brand-pale rounded-full px-3 py-1.5"
@@ -435,7 +435,7 @@ export default function UserProfileScreen() {
                         ) : (
                             <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled>
                                 {profile.friends.map((f) => (
-                                    <TouchableOpacity
+                                    <TouchableOpacity accessibilityRole="button"
                                         key={f.id}
                                         onPress={() => router.push(`/user/${f.id}`)}
                                         className="items-center mr-4"
@@ -482,7 +482,7 @@ export default function UserProfileScreen() {
                                 const emoji = m.sport ? SPORT_EMOJI[m.sport] || '🏅' : '🏅';
                                 const meta = [`${emoji} ${sportLabel}`, m.date, m.time].filter(Boolean).join(' · ');
                                 return (
-                                    <TouchableOpacity
+                                    <TouchableOpacity accessibilityRole="button"
                                         key={m.id}
                                         onPress={() => router.push(`/game/${m.id}`)}
                                         className="flex-row items-center py-3 border-b border-gray-50 dark:border-cyber-border"
@@ -499,7 +499,7 @@ export default function UserProfileScreen() {
                         )}
 
                         {hasMore && (
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 onPress={handleLoadMore}
                                 disabled={loadingMore}
                                 className="mt-4 py-3 rounded-xl border border-brand-pale bg-brand-mist dark:bg-brand-ink items-center flex-row justify-center"

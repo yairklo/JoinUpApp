@@ -100,7 +100,7 @@ export default function GlobalSearchOmnibar() {
                                 <View>
                                     <SectionHeader label={t('omnibar.people')} />
                                     {results.users.map((u) => (
-                                        <TouchableOpacity
+                                        <TouchableOpacity accessibilityRole="button"
                                             key={u.id}
                                             onPress={() => go(`/user/${u.id}`)}
                                             className="flex-row items-center px-4 py-3 border-b border-gray-50 dark:border-gray-800"
@@ -130,7 +130,7 @@ export default function GlobalSearchOmnibar() {
                                 <View>
                                     <SectionHeader label={t('omnibar.fields')} />
                                     {results.fields.map((f) => (
-                                        <TouchableOpacity
+                                        <TouchableOpacity accessibilityRole="button"
                                             key={f.id}
                                             onPress={() => go(`/field/${f.id}`)}
                                             className="px-4 py-3 border-b border-gray-50 dark:border-gray-800"
@@ -155,7 +155,7 @@ export default function GlobalSearchOmnibar() {
                                         const title = g.title || sportLabel || t('search.game', 'משחק');
                                         const meta = [sportLabel, g.field?.city, g.time].filter(Boolean).join(' · ');
                                         return (
-                                            <TouchableOpacity
+                                            <TouchableOpacity accessibilityRole="button"
                                                 key={g.id}
                                                 onPress={() => go(`/game/${g.id}`)}
                                                 className="flex-row items-center px-4 py-3 border-b border-gray-50 dark:border-gray-800"

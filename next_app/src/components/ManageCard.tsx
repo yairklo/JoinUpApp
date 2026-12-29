@@ -47,7 +47,7 @@ export default function ManageCard({ item }: { item: ManageItem }) {
       sx={(t) => ({
         width: "100%",
         p: 2,
-        borderRadius: 4,
+        borderRadius: 2.5,
         border: "1px solid",
         borderColor: "divider",
         bgcolor: "background.paper",

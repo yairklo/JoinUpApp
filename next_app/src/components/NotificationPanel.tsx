@@ -115,7 +115,7 @@ export default function NotificationPanel() {
             });
         } catch (error) {
             console.error('[NOTIFICATIONS] Failed to turn off category:', error);
-            setToast({ text: 'הפעולה נכשלה. נסה שוב.' });
+            setToast({ text: 'הפעולה נכשלה. נסו שוב.' });
         }
     };
 
@@ -134,7 +134,7 @@ export default function NotificationPanel() {
             });
         } catch (error) {
             console.error('[NOTIFICATIONS] Failed to mute:', error);
-            setToast({ text: 'ההשתקה נכשלה. נסה שוב.' });
+            setToast({ text: 'ההשתקה נכשלה. נסו שוב.' });
         }
     };
 
@@ -213,7 +213,7 @@ export default function NotificationPanel() {
                     <Stack direction="row" alignItems="center" spacing={0.5}>
                         {unreadCount > 0 && (
                             <Button size="small" onClick={markAllAsRead}>
-                                סמן הכל כנקרא
+                                סימון הכל כנקרא
                             </Button>
                         )}
                         <IconButton
@@ -321,7 +321,7 @@ export default function NotificationPanel() {
                                                             size="small"
                                                             onClick={(e) => handleDirectMessage(e, notif.data!.userId)}
                                                         >
-                                                            שלח הודעה
+                                                            שליחת הודעה
                                                         </Button>
                                                     </Box>
                                                 )}

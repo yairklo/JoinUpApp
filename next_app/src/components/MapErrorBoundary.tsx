@@ -55,7 +55,7 @@ export default class MapErrorBoundary extends React.Component<Props, State> {
             onClick={() => this.setState({ error: null })}
             sx={{ mt: 1 }}
           >
-            נסה שוב את המפה
+            נסו שוב את המפה
           </Button>
         </Box>
       );

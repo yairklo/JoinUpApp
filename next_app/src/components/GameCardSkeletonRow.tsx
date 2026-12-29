@@ -12,7 +12,7 @@ export default function GameCardSkeletonRow({ count = 3 }: { count?: number }) {
             minWidth: { xs: 252, sm: 300 },
             maxWidth: { xs: 268, sm: 320 },
             flexShrink: 0,
-            borderRadius: { xs: 4, sm: 5 },
+            borderRadius: 2.5,
             overflow: "hidden",
             border: "1px solid",
             borderColor: "rgba(148,163,184,0.16)",

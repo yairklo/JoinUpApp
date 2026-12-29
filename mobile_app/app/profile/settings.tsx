@@ -118,7 +118,7 @@ export default function PrivacySettingsScreen() {
                                 {optionsFor(f.key).map((opt, idx) => {
                                     const active = values[f.key] === opt.value;
                                     return (
-                                        <TouchableOpacity
+                                        <TouchableOpacity accessibilityRole="button"
                                             key={opt.value}
                                             onPress={() => setValues((prev) => ({ ...prev, [f.key]: opt.value }))}
                                             className={`flex-row items-center justify-between px-4 py-3 ${idx > 0 ? 'border-t border-gray-50 dark:border-cyber-border' : ''}`}
@@ -153,7 +153,7 @@ export default function PrivacySettingsScreen() {
                         />
                     </View>
 
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                         onPress={handleSave}
                         disabled={saving}
                         className="bg-brand rounded-2xl py-4 items-center mt-2"
@@ -165,7 +165,7 @@ export default function PrivacySettingsScreen() {
                         )}
                     </TouchableOpacity>
 
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                         onPress={() => router.push('/settings/feedback' as any)}
                         className="bg-white dark:bg-cyber-card rounded-2xl border border-gray-100 dark:border-cyber-border px-4 py-3 flex-row items-center justify-between mt-6"
                     >

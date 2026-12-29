@@ -30,7 +30,7 @@ export default function AdminHubScreen() {
 
             <View className="p-4" style={{ gap: 12 }}>
                 {items.map((item) => (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                         key={item.href}
                         onPress={() => router.push(item.href)}
                         className="flex-row items-center bg-gray-50 border border-gray-200 rounded-xl p-4"

@@ -50,7 +50,7 @@ export default function ManagePage() {
           description="צרו משחק או קבוצה והם יופיעו כאן."
           actions={
             <Button component={Link} href="/games/new" variant="contained">
-              צור משחק
+              יצירת משחק
             </Button>
           }
         />

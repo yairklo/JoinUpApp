@@ -87,10 +87,10 @@ export default function AddFriendButton({ receiverId, initialSent = false }: Add
           variant="contained"
           color={error ? "error" : "primary"}
           startIcon={loading ? <CircularProgress size={16} color="inherit" /> : <PersonAddIcon />}
-          aria-label={loading ? "שולח..." : "הוסף חבר"}
+          aria-label={loading ? "שולח..." : "הוספה לחברים"}
           data-testid="add-friend"
         >
-          {loading ? "שולח..." : "הוסף חבר"}
+          {loading ? "שולח..." : "הוספה לחברים"}
         </Button>
       </Tooltip>
     </>

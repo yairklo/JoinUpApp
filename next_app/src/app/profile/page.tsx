@@ -389,7 +389,7 @@ export default function ProfilePage() {
       setSaveSuccess(true);
     } catch (e) {
       // Keep `editing` true and the unsaved form data intact so the user doesn't lose their edits.
-      setSaveError(e instanceof Error && e.message !== "Save failed" ? e.message : "השמירה נכשלה, נסה שוב");
+      setSaveError(e instanceof Error && e.message !== "Save failed" ? e.message : "השמירה נכשלה, נסו שוב");
     } finally {
       setSaving(false);
     }
@@ -401,7 +401,7 @@ export default function ProfilePage() {
       if (!token) return;
       const res = await fetch(`${API_BASE}/api/users/requests/${reqId}/accept`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
       if (!res.ok) {
-        setSaveError("אישור הבקשה נכשל, נסה שוב");
+        setSaveError("אישור הבקשה נכשל, נסו שוב");
         return;
       }
       if (userId) {
@@ -414,7 +414,7 @@ export default function ProfilePage() {
         if (inc.ok) setIncoming(await inc.json());
       }
     } catch {
-      setSaveError("אישור הבקשה נכשל, נסה שוב");
+      setSaveError("אישור הבקשה נכשל, נסו שוב");
     }
   }
 
@@ -493,7 +493,7 @@ export default function ProfilePage() {
           </Typography>
           <SignInButton mode="modal">
             <Button variant="contained" size="large" sx={{ bgcolor: "#10b981", color: "#022c22", "&:hover": { bgcolor: "#34d399" } }}>
-              התחבר כדי להמשיך
+              התחברות
             </Button>
           </SignInButton>
         </Box>
@@ -557,7 +557,7 @@ export default function ProfilePage() {
                           onClick={() => setEditing(true)}
                           sx={{ minHeight: 40, px: 2 }}
                         >
-                          ערוך פרופיל
+                          עריכת פרופיל
                         </Button>
                         <IconButton
                           aria-label="הגדרות פרטיות"
@@ -979,7 +979,7 @@ export default function ProfilePage() {
                   <CardContent sx={{ position: 'relative', p: { xs: 2.25, sm: 2.5 } }}>
                     <Typography variant="h6" component="h2" fontWeight={800} mb={1.5} sx={{ letterSpacing: "-0.02em" }}>חיפוש שחקנים</Typography>
                     <TextField
-                      placeholder="חפש שחקנים לפי שם או אימייל..."
+                      placeholder="חיפוש שחקנים לפי שם..."
                       size="small"
                       fullWidth
                       value={searchQuery}
@@ -1077,7 +1077,7 @@ export default function ProfilePage() {
                             </ListItemAvatar>
                             <ListItemText primary={<Typography variant="body2" fontWeight={600}>{r.requester.name}</Typography>} />
                             <Box>
-                              <IconButton size="small" color="success" aria-label={`אשר בקשת חברות מ${r.requester.name || "המשתמש"}`} onClick={() => acceptRequest(r.id)}><CheckCircleIcon /></IconButton>
+                              <IconButton size="small" color="success" aria-label={`אישור בקשת חברות מ${r.requester.name || "המשתמש"}`} onClick={() => acceptRequest(r.id)}><CheckCircleIcon /></IconButton>
                               <IconButton size="small" color="error" aria-label={`דחה בקשת חברות מ${r.requester.name || "המשתמש"}`} onClick={() => declineRequest(r.id)}><CancelOutlinedIcon /></IconButton>
                             </Box>
                           </ListItem>

@@ -201,7 +201,7 @@ export default function FieldEditorForm({ field }: FieldEditorFormProps) {
                         ]).map((opt) => {
                             const selected = form.type === opt.value;
                             return (
-                                <TouchableOpacity
+                                <TouchableOpacity accessibilityRole="button"
                                     key={opt.value}
                                     onPress={() => setForm((f) => ({ ...f, type: opt.value }))}
                                     className={`px-4 py-2 rounded-xl border ${selected ? 'bg-brand border-brand' : 'bg-gray-50 border-gray-200'}`}
@@ -223,7 +223,7 @@ export default function FieldEditorForm({ field }: FieldEditorFormProps) {
                         {SPORT_KEYS.map((sport) => {
                             const selected = form.supportedSports.includes(sport);
                             return (
-                                <TouchableOpacity
+                                <TouchableOpacity accessibilityRole="button"
                                     key={sport}
                                     onPress={() => toggleSport(sport)}
                                     className={`px-3 py-1.5 rounded-full border ${selected ? 'bg-brand-pale border-brand-light' : 'bg-white border-gray-200'}`}
@@ -240,7 +240,7 @@ export default function FieldEditorForm({ field }: FieldEditorFormProps) {
                 <LabeledInput label="טלפון" value={form.phone} onChangeText={(v) => setForm({ ...form, phone: v })} keyboardType="phone-pad" />
                 <LabeledInput label="אימייל" value={form.email} onChangeText={(v) => setForm({ ...form, email: v })} keyboardType="email-address" />
 
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                     onPress={handleSave}
                     disabled={saving}
                     className={`py-3 rounded-xl items-center mb-4 ${saving ? 'bg-brand-soft' : 'bg-brand'}`}

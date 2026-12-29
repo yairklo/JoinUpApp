@@ -183,10 +183,10 @@ export default function FieldCommentsSection({ fieldId }: { fieldId: string }) {
                             maxLength={1000}
                             style={{ flex: 1, borderWidth: 1, borderRadius: 8, padding: 8 }}
                         />
-                        <TouchableOpacity onPress={() => saveEdit(comment)} disabled={isBusy || !editText.trim()}>
+                        <TouchableOpacity accessibilityRole="button" onPress={() => saveEdit(comment)} disabled={isBusy || !editText.trim()}>
                             <Text className="text-brand dark:text-brand-light font-bold">{t('field.save')}</Text>
                         </TouchableOpacity>
-                        <TouchableOpacity onPress={() => setEditingId(null)} disabled={isBusy}>
+                        <TouchableOpacity accessibilityRole="button" onPress={() => setEditingId(null)} disabled={isBusy}>
                             <Text className="text-gray-500 dark:text-cyber-muted">{t('field.cancel')}</Text>
                         </TouchableOpacity>
                     </View>
@@ -197,31 +197,31 @@ export default function FieldCommentsSection({ fieldId }: { fieldId: string }) {
                 )}
 
                 <View className="flex-row items-center mt-1" style={{ gap: 10 }}>
-                    <TouchableOpacity className="flex-row items-center" onPress={() => react(comment, 'LIKE')} disabled={isBusy} style={{ gap: 4 }}>
+                    <TouchableOpacity accessibilityRole="button" className="flex-row items-center" onPress={() => react(comment, 'LIKE')} disabled={isBusy} style={{ gap: 4 }}>
                         <FontAwesome name={comment.viewerReaction === 'LIKE' ? 'thumbs-up' : 'thumbs-o-up'} size={14} color={comment.viewerReaction === 'LIKE' ? '#059669' : '#6b7280'} />
                         {comment.likeCount > 0 && <Text className="text-gray-500 dark:text-cyber-muted text-xs">{comment.likeCount}</Text>}
                     </TouchableOpacity>
-                    <TouchableOpacity className="flex-row items-center" onPress={() => react(comment, 'DISLIKE')} disabled={isBusy} style={{ gap: 4 }}>
+                    <TouchableOpacity accessibilityRole="button" className="flex-row items-center" onPress={() => react(comment, 'DISLIKE')} disabled={isBusy} style={{ gap: 4 }}>
                         <FontAwesome name={comment.viewerReaction === 'DISLIKE' ? 'thumbs-down' : 'thumbs-o-down'} size={14} color={comment.viewerReaction === 'DISLIKE' ? '#dc2626' : '#6b7280'} />
                         {comment.dislikeCount > 0 && <Text className="text-gray-500 dark:text-cyber-muted text-xs">{comment.dislikeCount}</Text>}
                     </TouchableOpacity>
                     {!isReply && (
-                        <TouchableOpacity onPress={() => { setReplyingTo(comment.id); setReplyText(''); }}>
+                        <TouchableOpacity accessibilityRole="button" onPress={() => { setReplyingTo(comment.id); setReplyText(''); }}>
                             <Text className="text-brand dark:text-brand-light text-xs font-bold">{t('field.reply')}</Text>
                         </TouchableOpacity>
                     )}
                     {isOwn && !isEditing && (
-                        <TouchableOpacity onPress={() => { setEditingId(comment.id); setEditText(comment.text); }}>
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.editComment', 'עריכת התגובה')} onPress={() => { setEditingId(comment.id); setEditText(comment.text); }}>
                             <FontAwesome name="pencil" size={13} color="#6b7280" />
                         </TouchableOpacity>
                     )}
                     {canModify && (
-                        <TouchableOpacity onPress={() => remove(comment.id)} disabled={isBusy}>
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.deleteComment', 'מחיקת התגובה')} onPress={() => remove(comment.id)} disabled={isBusy}>
                             <FontAwesome name="trash-o" size={14} color="#dc2626" />
                         </TouchableOpacity>
                     )}
                     {!isOwn && userId && (
-                        <TouchableOpacity onPress={() => promptFlag(comment.id)}>
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.reportComment', 'דיווח על התגובה')} onPress={() => promptFlag(comment.id)}>
                             <FontAwesome name="flag-o" size={13} color="#6b7280" />
                         </TouchableOpacity>
                     )}
@@ -237,10 +237,10 @@ export default function FieldCommentsSection({ fieldId }: { fieldId: string }) {
                             maxLength={1000}
                             style={{ flex: 1, borderWidth: 1, borderRadius: 8, padding: 8 }}
                         />
-                        <TouchableOpacity onPress={() => submitReply(comment.id)} disabled={busyId === comment.id || !replyText.trim()}>
+                        <TouchableOpacity accessibilityRole="button" onPress={() => submitReply(comment.id)} disabled={busyId === comment.id || !replyText.trim()}>
                             <Text className="text-brand dark:text-brand-light font-bold">{t('field.send')}</Text>
                         </TouchableOpacity>
-                        <TouchableOpacity onPress={() => setReplyingTo(null)}>
+                        <TouchableOpacity accessibilityRole="button" onPress={() => setReplyingTo(null)}>
                             <Text className="text-gray-500 dark:text-cyber-muted">{t('field.cancel')}</Text>
                         </TouchableOpacity>
                     </View>
@@ -269,7 +269,7 @@ export default function FieldCommentsSection({ fieldId }: { fieldId: string }) {
                         maxLength={1000}
                         style={{ flex: 1, borderWidth: 1, borderRadius: 8, padding: 10 }}
                     />
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                         onPress={submit}
                         disabled={submitting || !text.trim()}
                         className={`px-4 py-2.5 rounded-lg ${submitting || !text.trim() ? 'bg-gray-300 dark:bg-cyber-border' : 'bg-brand'}`}

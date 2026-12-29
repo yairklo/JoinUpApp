@@ -23,7 +23,7 @@ function StarRow({
             {[1, 2, 3, 4, 5].map((star) => {
                 const filled = value != null && star <= value;
                 return (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                         key={star}
                         onPress={() => !disabled && value == null && onRate(star)}
                         disabled={disabled || value != null}

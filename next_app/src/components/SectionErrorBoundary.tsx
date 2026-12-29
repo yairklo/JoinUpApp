@@ -52,7 +52,7 @@ export default class SectionErrorBoundary extends React.Component<Props, State> 
             שאר העמוד ממשיך לעבוד. אפשר לנסות שוב או לרענן.
           </Typography>
           <Button size="small" variant="outlined" onClick={() => this.setState({ error: null })}>
-            נסה שוב
+            נסו שוב
           </Button>
         </Box>
       );

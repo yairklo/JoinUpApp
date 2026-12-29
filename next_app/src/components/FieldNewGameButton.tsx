@@ -25,7 +25,7 @@ export default function FieldNewGameButton({ fieldId, fieldName }: { fieldId: st
         onClick={() => setOpen(true)}
         sx={{ fontWeight: 700, py: 1.25 }}
       >
-        צור משחק חדש במגרש הזה
+        משחק חדש במגרש הזה
       </Button>
 
       <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="sm" dir="rtl">

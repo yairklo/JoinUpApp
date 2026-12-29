@@ -91,7 +91,7 @@ export default function DeleteSeriesModal({ visible, seriesId, seriesName, onClo
 
                     <ScrollView>
                         {options.map((o) => (
-                            <TouchableOpacity key={o.value} onPress={() => setStrategy(o.value)} className="flex-row items-start py-2">
+                            <TouchableOpacity accessibilityRole="button" key={o.value} onPress={() => setStrategy(o.value)} className="flex-row items-start py-2">
                                 <View className={`w-5 h-5 rounded-full border-2 items-center justify-center mr-3 mt-0.5 ${strategy === o.value ? 'border-red-600' : 'border-gray-300 dark:border-cyber-border'}`}>
                                     {strategy === o.value && <View className="w-2.5 h-2.5 rounded-full bg-red-600" />}
                                 </View>
@@ -106,7 +106,7 @@ export default function DeleteSeriesModal({ visible, seriesId, seriesName, onClo
                             <View className="mt-2 border border-gray-200 dark:border-cyber-border rounded-xl overflow-hidden">
                                 <View className="flex-row justify-between items-center bg-gray-50 dark:bg-cyber-bg px-3 py-2">
                                     <Text className="text-xs font-bold text-gray-600 dark:text-cyber-muted">{t('series.upcomingGames', 'משחקים עתידיים')}</Text>
-                                    <TouchableOpacity onPress={() => setSelected(selected.length === games.length ? [] : games.map((g) => g.id))}>
+                                    <TouchableOpacity accessibilityRole="button" onPress={() => setSelected(selected.length === games.length ? [] : games.map((g) => g.id))}>
                                         <Text className="text-brand dark:text-brand-light text-xs font-bold">
                                             {selected.length === games.length ? t('series.clearSelection', 'נקה בחירה') : t('series.selectAll', 'בחר הכל')}
                                         </Text>
@@ -118,7 +118,7 @@ export default function DeleteSeriesModal({ visible, seriesId, seriesName, onClo
                                     <Text className="text-gray-400 dark:text-cyber-muted text-xs p-3">{t('series.noGames', 'אין משחקים קרובים מתוכננים.')}</Text>
                                 ) : (
                                     games.map((g) => (
-                                        <TouchableOpacity key={g.id} onPress={() => toggle(g.id)} className="flex-row items-center px-3 py-2 border-t border-gray-100 dark:border-cyber-border">
+                                        <TouchableOpacity accessibilityRole="button" key={g.id} onPress={() => toggle(g.id)} className="flex-row items-center px-3 py-2 border-t border-gray-100 dark:border-cyber-border">
                                             <FontAwesome name={selected.includes(g.id) ? 'check-square' : 'square-o'} size={18} color={selected.includes(g.id) ? '#dc2626' : '#9ca3af'} />
                                             <Text className="ml-3 text-gray-700 dark:text-cyber-text text-sm">
                                                 {new Date(g.date).toLocaleString(dateLocale, { timeZone: 'Asia/Jerusalem', dateStyle: 'medium', timeStyle: 'short' })}
@@ -133,10 +133,10 @@ export default function DeleteSeriesModal({ visible, seriesId, seriesName, onClo
                     {!!error && <Text className="text-red-600 dark:text-red-400 text-sm mt-3">{error}</Text>}
 
                     <View className="flex-row gap-3 mt-4">
-                        <TouchableOpacity onPress={onClose} disabled={busy} className="flex-1 p-3 rounded-xl items-center bg-gray-100 dark:bg-cyber-border">
+                        <TouchableOpacity accessibilityRole="button" onPress={onClose} disabled={busy} className="flex-1 p-3 rounded-xl items-center bg-gray-100 dark:bg-cyber-border">
                             <Text className="font-bold text-gray-700 dark:text-cyber-text">{t('common.cancel', 'ביטול')}</Text>
                         </TouchableOpacity>
-                        <TouchableOpacity
+                        <TouchableOpacity accessibilityRole="button"
                             onPress={confirm}
                             disabled={confirmDisabled}
                             className={`flex-1 p-3 rounded-xl items-center ${confirmDisabled ? 'bg-red-300' : 'bg-red-600'}`}

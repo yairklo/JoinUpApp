@@ -562,11 +562,13 @@ model ChatParticipant {
   userId     String
   chatId     String
   joinedAt   DateTime  @default(now())
+  /// createdAt of the newest message this user has seen. Null = nothing read since joinedAt.
   lastReadAt DateTime?
   chat       ChatRoom  @relation(fields: [chatId], references: [id], onDelete: Cascade)
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, chatId])
+  @@index([chatId])
 }
 
 model Message {
@@ -616,6 +618,7 @@ model Reaction {
   message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
 
   @@unique([userId, messageId, emoji])
+  @@index([messageId])
 }
 
 model FavoriteField {
@@ -651,6 +654,7 @@ model FriendRequest {
   requester   User                @relation("Sent", fields: [requesterId], references: [id])
 
   @@unique([requesterId, receiverId])
+  @@index([receiverId, status])
 }
 
 model Sport {
@@ -804,6 +808,7 @@ model SeriesParticipant {
   user      User           @relation(fields: [userId], references: [id])
 
   @@unique([seriesId, userId])
+  @@index([userId])
 }
 
 /// A non-friend's pending (or declined) request to join a friends-only group. Kept apart from

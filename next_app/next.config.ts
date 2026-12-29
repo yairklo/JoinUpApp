@@ -105,6 +105,8 @@ const nextConfig: NextConfig = {
     // Baseline security headers on every route. The CSP is Report-Only for now (see src/lib/csp.ts):
     // violations are reported to Sentry without blocking, until the allowlist is confirmed.
     const securityHeaders = [
+      // Enforced: only directives that cannot depend on which third parties a page loads.
+      { key: "Content-Security-Policy", value: "base-uri 'self'; object-src 'none'; frame-ancestors 'none'" },
       { key: "Content-Security-Policy-Report-Only", value: buildCsp() },
       { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
       { key: "X-Content-Type-Options", value: "nosniff" },

@@ -231,7 +231,7 @@ export default function SeriesSectionClient({ sportFilter = "ALL" }: { sportFilt
                     onClose={() => setError(null)}
                     action={
                         <Button color="inherit" size="small" onClick={() => { setError(null); refetch(); }}>
-                            נסה שוב
+                            נסו שוב
                         </Button>
                     }
                 >

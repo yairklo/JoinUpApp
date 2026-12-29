@@ -378,7 +378,7 @@ export default function ScoreEntryView(p: ScoreEntryViewProps) {
                             sx={(theme) => ({
                                 mb: 2,
                                 p: { xs: 1.75, sm: 2 },
-                                borderRadius: 4,
+                                borderRadius: 2.5,
                                 border: 1,
                                 borderColor: "divider",
                                 background:

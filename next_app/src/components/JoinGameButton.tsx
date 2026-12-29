@@ -156,7 +156,7 @@ export default function JoinGameButton({
       <SignedOut>
         <SignInButton mode="modal">
           <Button variant="contained" color="primary" size="small" startIcon={<LoginIcon />} data-testid="join-sign-in">
-            התחבר כדי להצטרף
+            התחברות והצטרפות
           </Button>
         </SignInButton>
       </SignedOut>
@@ -210,7 +210,7 @@ export default function JoinGameButton({
               color="error"
               size="small"
             >
-              {poolCopy?.cancelLabel || "בטל הרשמה כמחליף"}
+              {poolCopy?.cancelLabel || "ביטול הרשמה כמחליף"}
             </Button>
           </Box>
           )
@@ -295,7 +295,7 @@ export default function JoinGameButton({
               },
             }}
           >
-            {loading ? "מצטרף..." : joinLabel || (joinPolicy === "REQUIRES_APPROVAL" ? "בקש להצטרף" : "הצטרף למשחק")}
+            {loading ? "מצטרף..." : joinLabel || (joinPolicy === "REQUIRES_APPROVAL" ? "בקשת הצטרפות" : "הצטרפות למשחק")}
           </Button>
         )}
 

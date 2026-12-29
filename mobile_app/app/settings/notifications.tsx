@@ -85,7 +85,7 @@ function Row({ icon, title, subtitle, right, onPress }: {
             {right}
         </View>
     );
-    return onPress ? <TouchableOpacity onPress={onPress}>{content}</TouchableOpacity> : content;
+    return onPress ? <TouchableOpacity accessibilityRole="button" onPress={onPress}>{content}</TouchableOpacity> : content;
 }
 
 function Stepper({ label, valueText, onMinus, onPlus, minusDisabled, plusDisabled }: {
@@ -260,7 +260,7 @@ export default function NotificationSettingsScreen() {
             <View className="flex-1 items-center justify-center bg-gray-50 dark:bg-cyber-bg p-6">
                 <Stack.Screen options={{ title: t('notificationSettings.title'), headerShown: true }} />
                 <Text className="text-gray-700 dark:text-cyber-text mb-4 text-center">{t('notificationSettings.loadFailed')}</Text>
-                <TouchableOpacity onPress={load} className="bg-brand px-5 py-2.5 rounded-lg">
+                <TouchableOpacity accessibilityRole="button" onPress={load} className="bg-brand px-5 py-2.5 rounded-lg">
                     <Text className="text-white font-bold">{t('notificationSettings.retry')}</Text>
                 </TouchableOpacity>
             </View>
@@ -320,7 +320,7 @@ export default function NotificationSettingsScreen() {
                                 title={t('notificationSettings.snooze')}
                                 subtitle={snoozedUntil ? t('notificationSettings.snoozedUntil', { time: timeOf(snoozedUntil) }) : t('notificationSettings.snoozeSubtitle')}
                                 right={busy ? <ActivityIndicator /> : (
-                                    <TouchableOpacity onPress={snoozedUntil ? () => snooze(null) : openSnoozeMenu} className="px-3 py-1.5 rounded-lg bg-gray-100 dark:bg-cyber-border">
+                                    <TouchableOpacity accessibilityRole="button" onPress={snoozedUntil ? () => snooze(null) : openSnoozeMenu} className="px-3 py-1.5 rounded-lg bg-gray-100 dark:bg-cyber-border">
                                         <Text className="text-brand-dark dark:text-brand-light font-bold">
                                             {snoozedUntil ? t('notificationSettings.resume') : t('notificationSettings.snoozeAction')}
                                         </Text>
@@ -355,7 +355,7 @@ export default function NotificationSettingsScreen() {
                                             {t(`notificationSettings.categories.${cat.key}.subtitle`)}
                                         </Text>
                                         {cat.key === 'cityGames' && (
-                                            <TouchableOpacity onPress={() => setCityOpen(o => !o)} className="mt-1">
+                                            <TouchableOpacity accessibilityRole="button" onPress={() => setCityOpen(o => !o)} className="mt-1">
                                                 <Text className="text-brand-dark dark:text-brand-light text-sm font-bold">
                                                     {cityOpen ? t('notificationSettings.closeFilters') : t('notificationSettings.openFilters')}
                                                 </Text>
@@ -447,7 +447,7 @@ export default function NotificationSettingsScreen() {
                                             {[null, ...SPORTS].map(sport => {
                                                 const selected = sport === null ? settings.cityGamesSports.length === 0 : settings.cityGamesSports.includes(sport);
                                                 return (
-                                                    <TouchableOpacity
+                                                    <TouchableOpacity accessibilityRole="button"
                                                         key={sport ?? 'all'}
                                                         onPress={() => (sport === null ? apply({ cityGamesSports: [] }) : toggleSport(sport))}
                                                         className={`px-3 py-1.5 rounded-full mr-2 mb-2 border ${selected ? 'bg-brand-pale dark:bg-brand-ink border-brand' : 'bg-white dark:bg-cyber-card border-gray-200 dark:border-cyber-border'}`}
@@ -464,7 +464,7 @@ export default function NotificationSettingsScreen() {
                                         <Text className="text-xs text-gray-500 dark:text-cyber-muted mb-2">{t('notificationSettings.citiesHint')}</Text>
                                         <View className="flex-row flex-wrap mb-2">
                                             {settings.cityGamesCities.map(city => (
-                                                <TouchableOpacity
+                                                <TouchableOpacity accessibilityRole="button"
                                                     key={city}
                                                     onPress={() => apply({ cityGamesCities: settings.cityGamesCities.filter(c => c !== city) })}
                                                     className="px-3 py-1.5 rounded-full mr-2 mb-2 bg-brand-pale dark:bg-brand-ink border border-brand flex-row items-center"
@@ -485,7 +485,7 @@ export default function NotificationSettingsScreen() {
                                                     returnKeyType="done"
                                                     className="flex-1 bg-white dark:bg-cyber-card border border-gray-200 dark:border-cyber-border rounded-lg px-3 py-2 text-gray-800 dark:text-cyber-text"
                                                 />
-                                                <TouchableOpacity onPress={addCity} className="ml-2 px-3 py-2 rounded-lg bg-brand">
+                                                <TouchableOpacity accessibilityRole="button" onPress={addCity} className="ml-2 px-3 py-2 rounded-lg bg-brand">
                                                     <Text className="text-white font-bold">{t('notificationSettings.add')}</Text>
                                                 </TouchableOpacity>
                                             </View>
@@ -520,7 +520,7 @@ export default function NotificationSettingsScreen() {
                     {settings.quietHoursEnabled && (
                         <View className="px-4 pb-4 flex-row">
                             {(['quietHoursStart', 'quietHoursEnd'] as const).map(key => (
-                                <TouchableOpacity key={key} onPress={() => setPicker(key)} className="flex-1 mr-2 p-3 rounded-lg bg-gray-50 dark:bg-cyber-bg border border-gray-200 dark:border-cyber-border">
+                                <TouchableOpacity accessibilityRole="button" key={key} onPress={() => setPicker(key)} className="flex-1 mr-2 p-3 rounded-lg bg-gray-50 dark:bg-cyber-bg border border-gray-200 dark:border-cyber-border">
                                     <Text className="text-xs text-gray-500 dark:text-cyber-muted">{t(`notificationSettings.${key === 'quietHoursStart' ? 'from' : 'to'}`)}</Text>
                                     <Text className="text-lg font-bold text-gray-800 dark:text-cyber-text">{minutesToHHMM(settings[key])}</Text>
                                 </TouchableOpacity>
@@ -541,7 +541,7 @@ export default function NotificationSettingsScreen() {
                         />
                     )}
                     {picker && Platform.OS === 'ios' && (
-                        <TouchableOpacity onPress={() => setPicker(null)} className="mx-4 mb-4 p-2 rounded-lg bg-brand items-center">
+                        <TouchableOpacity accessibilityRole="button" onPress={() => setPicker(null)} className="mx-4 mb-4 p-2 rounded-lg bg-brand items-center">
                             <Text className="text-white font-bold">{t('notificationSettings.done')}</Text>
                         </TouchableOpacity>
                     )}
@@ -571,7 +571,7 @@ export default function NotificationSettingsScreen() {
                                     </Text>
                                 </View>
                             </View>
-                            <TouchableOpacity onPress={() => unmute(m)} disabled={busy}>
+                            <TouchableOpacity accessibilityRole="button" onPress={() => unmute(m)} disabled={busy}>
                                 <Text className="text-brand-dark dark:text-brand-light font-bold">{t('notificationSettings.unmute')}</Text>
                             </TouchableOpacity>
                         </View>

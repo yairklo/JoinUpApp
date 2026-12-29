@@ -1,8 +1,9 @@
 "use client";
 
-import React, { createContext, useContext, useState, ReactNode, useEffect, useCallback, useMemo } from "react";
+import React, { createContext, useContext, useState, ReactNode, useEffect, useCallback, useMemo, useRef } from "react";
 import { useUser } from "@clerk/nextjs";
 import { ChatMessage } from "@/components/types";
+import { useSocket } from "@/context/SocketContext";
 import { useAuthTokenRef } from "@/hooks/useAuthTokenRef";
 import { publicDisplayName } from "@/utils/publicName";
 
@@ -53,6 +54,26 @@ export interface ChatPreview {
     otherUserId?: string;
 }
 
+/** Messages per history request; a full page means there may be older ones. */
+export const HISTORY_PAGE_SIZE = 200;
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapHistory(rows: any[], chatId: string): ChatMessage[] {
+    return rows.map((m) => ({
+        id: m.id ?? Date.parse(m.ts),
+        text: m.text,
+        senderId: m.userId || "",
+        ts: m.ts,
+        roomId: chatId,
+        userId: m.userId,
+        replyTo: m.replyTo,
+        reactions: m.reactions,
+        status: m.status || "sent",
+        isEdited: m.isEdited,
+        isDeleted: m.isDeleted
+    }));
+}
+
 interface ChatContextProps {
     activeChatId: string | null;
     isWidgetOpen: boolean;
@@ -70,6 +91,8 @@ interface ChatContextProps {
     goBackToList: () => void;
     loadChats: () => Promise<void>;
     loadMessages: (chatId: string) => Promise<ChatMessage[]>;
+    /** The page of messages right before `beforeId`, oldest first. Rejects on failure. */
+    loadOlderMessages: (chatId: string, beforeId: string) => Promise<ChatMessage[]>;
     updateChatList: (newMessage: any) => void;
     markChatAsRead: (chatId: string) => void;
 }
@@ -92,6 +115,8 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     const [loadingChats, setLoadingChats] = useState(false);
     const [totalUnread, setTotalUnread] = useState(0);
     const [messagesCache, setMessagesCache] = useState<Record<string, ChatMessage[]>>({});
+
+    const { socket } = useSocket();
 
     const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3005";
 
@@ -188,26 +213,14 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
 
         try {
             const token = await getTokenRef.current();
-            const res = await fetch(`${API_BASE}/api/messages?roomId=${encodeURIComponent(chatId)}&limit=200`, {
+            const res = await fetch(`${API_BASE}/api/messages?roomId=${encodeURIComponent(chatId)}&limit=${HISTORY_PAGE_SIZE}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
 
             if (!res.ok) throw new Error("Failed to fetch messages");
 
             const arr = await res.json();
-            const mapped: ChatMessage[] = arr.map((m: any) => ({
-                id: m.id ?? Date.parse(m.ts),
-                text: m.text,
-                senderId: m.userId || "",
-                ts: m.ts,
-                roomId: chatId,
-                userId: m.userId,
-                replyTo: m.replyTo,
-                reactions: m.reactions,
-                status: m.status || "sent",
-                isEdited: m.isEdited,
-                isDeleted: m.isDeleted
-            }));
+            const mapped = mapHistory(arr, chatId);
 
             // Update Cache
             setMessagesCache(prev => ({ ...prev, [chatId]: mapped }));
@@ -218,8 +231,48 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
         }
     }, [messagesCache, getTokenRef, API_BASE]);
 
+    // Older page, not cached: the cache holds only the newest page that every open starts from.
+    const loadOlderMessages = useCallback(async (chatId: string, beforeId: string): Promise<ChatMessage[]> => {
+        const token = await getTokenRef.current();
+        const params = new URLSearchParams({ roomId: chatId, limit: String(HISTORY_PAGE_SIZE), before: beforeId });
+        const res = await fetch(`${API_BASE}/api/messages?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error("Failed to fetch older messages");
+        return mapHistory(await res.json(), chatId);
+    }, [getTokenRef, API_BASE]);
+
+    // Edits and deletes also apply to cached rooms. The cache is never refetched, so without this a
+    // chat reopened in the same session showed the text from before the edit or delete.
+    useEffect(() => {
+        if (!socket) return;
+        const patch = (payload: { id: string | number; roomId?: string }, change: Partial<ChatMessage>) => {
+            const chatId = payload.roomId;
+            if (!chatId) return;
+            setMessagesCache((prev) => prev[chatId]
+                ? { ...prev, [chatId]: prev[chatId].map((m) => (String(m.id) === String(payload.id) ? { ...m, ...change } : m)) }
+                : prev);
+        };
+        const onUpdated = (p: { id: string; roomId?: string; text: string }) => patch(p, { text: p.text, isEdited: true });
+        const onDeleted = (p: { id: string; roomId?: string }) => patch(p, { isDeleted: true, text: "[Content Removed]", status: "rejected" });
+        socket.on("messageUpdated", onUpdated);
+        socket.on("messageDeleted", onDeleted);
+        return () => {
+            socket.off("messageUpdated", onUpdated);
+            socket.off("messageDeleted", onDeleted);
+        };
+    }, [socket]);
+
     // 3. Socket Update Handler (CRITICAL FIX: Updates Cache too)
+    // Several ChatList instances can be mounted at once (navbar, chats page, floating widget) and
+    // each forwards the same socket event, so count every message once.
+    const seenMessageIdsRef = useRef<Set<string>>(new Set());
     const updateChatList = useCallback((newMessage: any) => {
+        if (newMessage.id !== undefined && newMessage.id !== null) {
+            const seen = seenMessageIdsRef.current;
+            const key = String(newMessage.id);
+            if (seen.has(key)) return;
+            seen.add(key);
+            if (seen.size > 500) seen.delete(seen.values().next().value as string);
+        }
         // A. Update the Chat List (Preview & Order)
         setChats(prevChats => {
             const chatIndex = prevChats.findIndex(c => c.id === newMessage.chatId || c.id === newMessage.roomId);
@@ -375,6 +428,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
                 goBackToList,
                 loadChats,
                 loadMessages,
+                loadOlderMessages,
                 updateChatList,
                 markChatAsRead
             }}

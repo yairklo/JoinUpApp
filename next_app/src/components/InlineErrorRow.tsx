@@ -45,7 +45,7 @@ export default function InlineErrorRow({
         startIcon={<RefreshIcon fontSize="small" />}
         onClick={onRetry}
       >
-        נסה שוב
+        נסו שוב
       </Button>
     </Box>
   );

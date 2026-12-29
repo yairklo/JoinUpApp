@@ -39,7 +39,7 @@ export default function DurationPickerModal({ visible, valueHours, onSelect, onC
     return (
         <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
             <View className="flex-1 justify-end bg-black/50">
-                <Pressable className="flex-1" onPress={onClose} accessibilityLabel={t('common.close', 'סגור')} />
+                <Pressable accessibilityRole="button" className="flex-1" onPress={onClose} accessibilityLabel={t('common.close', 'סגור')} />
                 <View
                     className="bg-white dark:bg-cyber-card rounded-t-3xl p-6 h-[55%]"
                     style={{ paddingBottom: insets.bottom + 24 }}

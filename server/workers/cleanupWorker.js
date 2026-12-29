@@ -18,6 +18,15 @@ async function cleanupOldNotifications() {
     }
 }
 
+// Idempotency receipts only matter while a client may still retry the same request.
+const RECEIPT_RETENTION_DAYS = 7;
+
+async function cleanupOldReceipts() {
+    const cutoff = new Date(Date.now() - RECEIPT_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+    const { count } = await prisma.rosterReceipt.deleteMany({ where: { createdAt: { lt: cutoff } } });
+    console.log(`[CLEANUP_WORKER] Deleted ${count} old idempotency receipts`);
+}
+
 /**
  * Start the Cron job
  * Runs daily at 3:00 AM
@@ -30,6 +39,9 @@ function startCleanupWorker() {
     cleanupTask = cron.schedule('0 3 * * *', () => {
         cleanupOldNotifications().catch(err => {
             console.error('[CLEANUP_WORKER] Cron execution failed:', err);
+        });
+        cleanupOldReceipts().catch(err => {
+            console.error('[CLEANUP_WORKER] Receipt cleanup failed:', err);
         });
     }, { timezone: 'Asia/Jerusalem' }); // 03:00 Israel time, not the host's (UTC) clock
 
@@ -46,4 +58,4 @@ function stopCleanupWorker() {
     cleanupTask = null;
 }
 
-module.exports = { startCleanupWorker, stopCleanupWorker, cleanupOldNotifications };
+module.exports = { startCleanupWorker, stopCleanupWorker, cleanupOldNotifications, cleanupOldReceipts };

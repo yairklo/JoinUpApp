@@ -138,7 +138,7 @@ export default function UserProfileActions({
                             onClick={acceptRequest}
                             disabled={loading}
                         >
-                            אשר בקשת חברות
+                            אישור בקשת חברות
                         </Button>
                         <Button variant="outlined" color="error" onClick={declineRequest} disabled={loading}>
                             דחה
@@ -152,7 +152,7 @@ export default function UserProfileActions({
                         onClick={() => { setClearedByBlock(false); addFriend(); }}
                         disabled={loading}
                     >
-                        הוסף חבר
+                        הוספה לחברים
                     </Button>
                 ) : null}
 
@@ -189,7 +189,7 @@ export default function UserProfileActions({
                 onClick={() => { setBlockError(null); if (isBlocked) toggleBlock(); else setConfirmOpen(true); }}
                 disabled={blockBusy}
             >
-                {isBlocked ? "בטל חסימה" : "חסום משתמש"}
+                {isBlocked ? "ביטול חסימה" : "חסימת משתמש"}
             </Button>
             </Box>
             <ReportUserDialog open={reportOpen} onClose={() => setReportOpen(false)} targetId={targetUserId} targetName={targetUserName} />

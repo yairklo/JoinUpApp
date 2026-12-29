@@ -133,7 +133,7 @@ export default async function SeriesPage(props: { params: Promise<{ id: string }
             <Container sx={{ py: 4 }}>
                 <Alert severity="info" data-testid="series-friends-only">
                     הקבוצה הזו פתוחה לחברים של המארגן בלבד.
-                    {!userId && " אם אתה חבר של המארגן, התחבר כדי לראות אותה."}
+                    {!userId && " לחברים של המארגן: התחברו כדי לראות אותה."}
                 </Alert>
             </Container>
         );

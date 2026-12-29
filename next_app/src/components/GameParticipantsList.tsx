@@ -411,7 +411,7 @@ export default function GameParticipantsList({
   const hasTeams = teams.length > 0;
 
   return (
-    <Card elevation={0} sx={{ borderRadius: 5, border: "1px solid", borderColor: "divider" }}>
+    <Card elevation={0} sx={{ borderRadius: 2.5, border: "1px solid", borderColor: "divider" }}>
       <CardContent sx={{ p: { xs: 2, sm: 2.5 }, "&:last-child": { pb: { xs: 2, sm: 2.5 } } }}>
         {/* Header Summary */}
         <Box display="flex" justifyContent="space-between" alignItems="center" mb={2} gap={1}>
@@ -466,7 +466,7 @@ export default function GameParticipantsList({
                     {...params}
                     variant="outlined"
                     size="small"
-                    placeholder="חפש חברים..."
+                    placeholder="חיפוש חברים..."
                     sx={{ "& .MuiOutlinedInput-root": { bgcolor: "background.paper", borderRadius: 2 } }}
                   />
                 )}

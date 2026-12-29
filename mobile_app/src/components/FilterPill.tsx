@@ -18,7 +18,7 @@ export default function FilterPill({
     const padding = size === 'sm' ? 'px-4 py-1.5' : 'px-5 py-2.5';
     const margin = size === 'sm' ? 'mr-2' : 'mr-3';
     return (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
             testID={testID}
             onPress={onPress}
             className={`${margin} ${padding} rounded-full border ${selected ? 'bg-brand border-brand' : 'bg-white border-gray-100'}`}

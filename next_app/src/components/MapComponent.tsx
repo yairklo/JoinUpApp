@@ -233,7 +233,7 @@ function ClusteredFieldMarkers({
             }}
             onClick={() => onSelect?.({ id: selected.id, name: selected.name, location: selected.location })}
           >
-            בחר מגרש זה
+            בחירת המגרש הזה
           </button>
         </div>
       </div>

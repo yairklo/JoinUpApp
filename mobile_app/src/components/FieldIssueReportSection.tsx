@@ -241,10 +241,10 @@ export default function FieldIssueReportSection({ fieldId }: { fieldId: string }
                             maxLength={1000}
                             style={{ flex: 1, borderWidth: 1, borderRadius: 8, padding: 8 }}
                         />
-                        <TouchableOpacity onPress={() => saveEdit(issue)} disabled={isBusy || !editText.trim()}>
+                        <TouchableOpacity accessibilityRole="button" onPress={() => saveEdit(issue)} disabled={isBusy || !editText.trim()}>
                             <Text className="text-brand dark:text-brand-light font-bold">{t('field.save')}</Text>
                         </TouchableOpacity>
-                        <TouchableOpacity onPress={() => setEditingId(null)} disabled={isBusy}>
+                        <TouchableOpacity accessibilityRole="button" onPress={() => setEditingId(null)} disabled={isBusy}>
                             <Text className="text-gray-500 dark:text-cyber-muted">{t('field.cancel')}</Text>
                         </TouchableOpacity>
                     </View>
@@ -256,7 +256,7 @@ export default function FieldIssueReportSection({ fieldId }: { fieldId: string }
                     <View className="mt-2" style={{ width: 140, position: 'relative' }}>
                         <SafeImage source={{ uri: issue.photoUrl }} style={{ width: 140, height: 100, borderRadius: 8 }} />
                         {isOwn && (
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.removePhoto', 'הסרת התמונה')}
                                 onPress={() => removePhoto(issue)}
                                 disabled={isBusy}
                                 style={{ position: 'absolute', top: 4, left: 4, backgroundColor: 'rgba(255,255,255,0.85)', borderRadius: 999, padding: 2 }}
@@ -268,31 +268,31 @@ export default function FieldIssueReportSection({ fieldId }: { fieldId: string }
                 )}
 
                 <View className="flex-row items-center mt-1 flex-wrap" style={{ gap: 10 }}>
-                    <TouchableOpacity className="flex-row items-center" onPress={() => react(issue, 'LIKE')} disabled={isBusy} style={{ gap: 4 }}>
+                    <TouchableOpacity accessibilityRole="button" className="flex-row items-center" onPress={() => react(issue, 'LIKE')} disabled={isBusy} style={{ gap: 4 }}>
                         <FontAwesome name={issue.viewerReaction === 'LIKE' ? 'thumbs-up' : 'thumbs-o-up'} size={14} color={issue.viewerReaction === 'LIKE' ? '#059669' : '#6b7280'} />
                         {issue.likeCount > 0 && <Text className="text-gray-500 dark:text-cyber-muted text-xs">{issue.likeCount}</Text>}
                     </TouchableOpacity>
-                    <TouchableOpacity className="flex-row items-center" onPress={() => react(issue, 'DISLIKE')} disabled={isBusy} style={{ gap: 4 }}>
+                    <TouchableOpacity accessibilityRole="button" className="flex-row items-center" onPress={() => react(issue, 'DISLIKE')} disabled={isBusy} style={{ gap: 4 }}>
                         <FontAwesome name={issue.viewerReaction === 'DISLIKE' ? 'thumbs-down' : 'thumbs-o-down'} size={14} color={issue.viewerReaction === 'DISLIKE' ? '#dc2626' : '#6b7280'} />
                         {issue.dislikeCount > 0 && <Text className="text-gray-500 dark:text-cyber-muted text-xs">{issue.dislikeCount}</Text>}
                     </TouchableOpacity>
                     {!isReply && (
-                        <TouchableOpacity onPress={() => { setReplyingTo(issue.id); setReplyText(''); }}>
+                        <TouchableOpacity accessibilityRole="button" onPress={() => { setReplyingTo(issue.id); setReplyText(''); }}>
                             <Text className="text-brand dark:text-brand-light text-xs font-bold">{t('field.reply')}</Text>
                         </TouchableOpacity>
                     )}
                     {isOwn && !isEditing && (
-                        <TouchableOpacity onPress={() => { setEditingId(issue.id); setEditText(issue.description || ''); }}>
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.editReport', 'עריכת הדיווח')} onPress={() => { setEditingId(issue.id); setEditText(issue.description || ''); }}>
                             <FontAwesome name="pencil" size={13} color="#6b7280" />
                         </TouchableOpacity>
                     )}
                     {!isOwn && userId && (
-                        <TouchableOpacity onPress={() => promptFlag(issue.id)}>
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.flagReport', 'סימון הדיווח כלא ראוי')} onPress={() => promptFlag(issue.id)}>
                             <FontAwesome name="flag-o" size={13} color="#6b7280" />
                         </TouchableOpacity>
                     )}
                     {canModify && (
-                        <TouchableOpacity onPress={() => remove(issue.id)} disabled={isBusy}>
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.deleteReport', 'מחיקת הדיווח')} onPress={() => remove(issue.id)} disabled={isBusy}>
                             <FontAwesome name="trash-o" size={14} color="#dc2626" />
                         </TouchableOpacity>
                     )}
@@ -308,10 +308,10 @@ export default function FieldIssueReportSection({ fieldId }: { fieldId: string }
                             maxLength={1000}
                             style={{ flex: 1, borderWidth: 1, borderRadius: 8, padding: 8 }}
                         />
-                        <TouchableOpacity onPress={() => submitReply(issue.id)} disabled={busyId === issue.id || !replyText.trim()}>
+                        <TouchableOpacity accessibilityRole="button" onPress={() => submitReply(issue.id)} disabled={busyId === issue.id || !replyText.trim()}>
                             <Text className="text-brand dark:text-brand-light font-bold">{t('field.send')}</Text>
                         </TouchableOpacity>
-                        <TouchableOpacity onPress={() => setReplyingTo(null)}>
+                        <TouchableOpacity accessibilityRole="button" onPress={() => setReplyingTo(null)}>
                             <Text className="text-gray-500 dark:text-cyber-muted">{t('field.cancel')}</Text>
                         </TouchableOpacity>
                     </View>
@@ -335,7 +335,7 @@ export default function FieldIssueReportSection({ fieldId }: { fieldId: string }
                 <>
                     <View className="flex-row flex-wrap mb-2" style={{ gap: 6 }}>
                         {CATEGORIES.map((c) => (
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 key={c}
                                 onPress={() => setCategory(c)}
                                 className={`px-3 py-1.5 rounded-full border ${category === c ? 'bg-brand border-brand' : 'bg-white dark:bg-cyber-card border-gray-300 dark:border-cyber-border'}`}
@@ -355,7 +355,7 @@ export default function FieldIssueReportSection({ fieldId }: { fieldId: string }
                             maxLength={1000}
                             style={{ flex: 1, borderWidth: 1, borderRadius: 8, padding: 10 }}
                         />
-                        <TouchableOpacity
+                        <TouchableOpacity accessibilityRole="button"
                             onPress={submit}
                             disabled={submitting}
                             className={`px-4 py-2.5 rounded-lg ${submitting ? 'bg-gray-300 dark:bg-cyber-border' : 'bg-orange-500'}`}
@@ -365,7 +365,7 @@ export default function FieldIssueReportSection({ fieldId }: { fieldId: string }
                             )}
                         </TouchableOpacity>
                     </View>
-                    <TouchableOpacity onPress={pickPhoto} className="flex-row items-center self-start" disabled={submitting}>
+                    <TouchableOpacity accessibilityRole="button" onPress={pickPhoto} className="flex-row items-center self-start" disabled={submitting}>
                         <FontAwesome name="camera" size={14} color="#6b7280" />
                         <Text className="text-gray-600 dark:text-cyber-muted text-xs font-bold ml-2">
                             {photo ? photo.name : t('field.attachPhoto')}
@@ -374,7 +374,7 @@ export default function FieldIssueReportSection({ fieldId }: { fieldId: string }
                     {photo && (
                         <View className="flex-row items-center mt-2" style={{ gap: 8 }}>
                             <SafeImage source={{ uri: photo.uri }} style={{ width: 60, height: 60, borderRadius: 8 }} />
-                            <TouchableOpacity onPress={() => setPhoto(null)}>
+                            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.removePhoto', 'הסרת התמונה')} onPress={() => setPhoto(null)}>
                                 <FontAwesome name="times-circle" size={18} color="#9ca3af" />
                             </TouchableOpacity>
                         </View>

@@ -59,7 +59,7 @@ export default function SeriesImageUpload({ seriesId, image, onChange }: SeriesI
                 {image ? (
                     <>
                         <SafeImage source={{ uri: image }} className="w-full h-40" resizeMode="cover" />
-                        <TouchableOpacity
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.removePhoto', 'הסרת התמונה')}
                             onPress={handleRemove}
                             disabled={busy}
                             className="absolute top-2 left-2 w-8 h-8 rounded-full bg-black/55 items-center justify-center"
@@ -67,13 +67,13 @@ export default function SeriesImageUpload({ seriesId, image, onChange }: SeriesI
                             {busy ? <ActivityIndicator size="small" color="#fff" /> : <FontAwesome name="trash" size={14} color="#fff" />}
                         </TouchableOpacity>
                         {!busy && (
-                            <TouchableOpacity onPress={handlePick} className="absolute bottom-2 left-2 bg-white/90 px-3 py-1.5 rounded-lg">
+                            <TouchableOpacity accessibilityRole="button" onPress={handlePick} className="absolute bottom-2 left-2 bg-white/90 px-3 py-1.5 rounded-lg">
                                 <Text className="text-brand text-xs font-bold">{t('series.replaceImage', 'החלף תמונה')}</Text>
                             </TouchableOpacity>
                         )}
                     </>
                 ) : (
-                    <TouchableOpacity onPress={handlePick} disabled={busy} className="items-center">
+                    <TouchableOpacity accessibilityRole="button" onPress={handlePick} disabled={busy} className="items-center">
                         {busy ? (
                             <ActivityIndicator size="small" color="#059669" />
                         ) : (

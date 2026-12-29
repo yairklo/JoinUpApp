@@ -60,7 +60,7 @@ export default function GamesByCitySection({ sportFilter }: { sportFilter?: stri
                                             />
                                         )}
                                     </View>
-                                    <TouchableOpacity
+                                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.gameDetails', 'פרטי המשחק')}
                                         onPress={() => router.push(`/game/${game.id}` as any)}
                                         className="bg-brand-mist py-2 px-3 rounded-xl items-center flex-row justify-center border border-brand-pale"
                                     >

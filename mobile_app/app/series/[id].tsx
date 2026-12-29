@@ -547,7 +547,7 @@ export default function SeriesScreen() {
                     {series.title || series.fieldName}
                 </Text>
                 {canManage && (
-                    <TouchableOpacity onPress={toggleSettings} className="p-2 ml-2" accessibilityLabel={t('series.manageSettings', 'Manage Group Settings')}>
+                    <TouchableOpacity accessibilityRole="button" onPress={toggleSettings} className="p-2 ml-2" accessibilityLabel={t('series.manageSettings', 'Manage Group Settings')}>
                         <FontAwesome name="cog" size={20} color="#4b5563" />
                     </TouchableOpacity>
                 )}
@@ -581,7 +581,7 @@ export default function SeriesScreen() {
 
                     {/* Info rows */}
                     {series.fieldId ? (
-                        <TouchableOpacity
+                        <TouchableOpacity accessibilityRole="button"
                             onPress={() => router.push(`/field/${series.fieldId}`)}
                             className="flex-row items-center mb-2"
                         >
@@ -654,12 +654,12 @@ export default function SeriesScreen() {
                                 <FontAwesome name="hourglass-half" size={16} color="#6b7280" style={{ marginRight: 8 }} />
                                 <Text className="font-bold text-base text-gray-600 dark:text-cyber-muted">{t('series.requestSent')}</Text>
                             </View>
-                            <TouchableOpacity onPress={toggleSubscribe} className="py-4 px-4 rounded-xl items-center justify-center border border-gray-200 dark:border-cyber-border">
+                            <TouchableOpacity accessibilityRole="button" onPress={toggleSubscribe} className="py-4 px-4 rounded-xl items-center justify-center border border-gray-200 dark:border-cyber-border">
                                 <Text className="font-bold text-gray-700 dark:text-cyber-text">{t('series.cancelRequest')}</Text>
                             </TouchableOpacity>
                         </View>
                     ) : (
-                        <TouchableOpacity
+                        <TouchableOpacity accessibilityRole="button"
                             onPress={toggleSubscribe}
                             className={`py-4 rounded-xl items-center flex-row justify-center ${isSubscribed ? 'bg-brand-mist dark:bg-brand-ink border border-brand-pale' : 'bg-brand'}`}
                         >
@@ -743,7 +743,7 @@ export default function SeriesScreen() {
                                         <Text className="text-[10px] text-brand dark:text-brand-light font-bold">{t('series.manager', 'Manager')}</Text>
                                     )}
                                     {isOrganizer && sub.userId !== series.organizer?.id && (
-                                        <TouchableOpacity onPress={() => toggleManager(sub.userId, sub.role !== 'MANAGER')} className="mt-1">
+                                        <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: sub.role === 'MANAGER' }} hitSlop={12} accessibilityLabel={t('a11y.toggleManager', 'הרשאת ניהול: {{name}}', { name: sub.user?.name || t('game.user', 'משתמש') })} onPress={() => toggleManager(sub.userId, sub.role !== 'MANAGER')} className="mt-1">
                                             <FontAwesome name={sub.role === 'MANAGER' ? 'star' : 'star-o'} size={14} color="#059669" />
                                         </TouchableOpacity>
                                     )}
@@ -765,7 +765,7 @@ export default function SeriesScreen() {
                 {canManage && (
                     <View className="bg-white dark:bg-cyber-card p-6 mb-4 shadow-sm">
                         <Text className="text-lg font-bold text-gray-800 dark:text-cyber-text mb-3">{t('series.inviteMembers', 'Invite & add members')}</Text>
-                        <TouchableOpacity onPress={shareInvite} className="py-3 rounded-xl items-center bg-brand mb-3">
+                        <TouchableOpacity accessibilityRole="button" onPress={shareInvite} className="py-3 rounded-xl items-center bg-brand mb-3">
                             <Text className="text-white font-bold">{t('series.shareInvite', 'Share invite link')}</Text>
                         </TouchableOpacity>
                         <TextInput
@@ -856,7 +856,7 @@ export default function SeriesScreen() {
                             {series.upcomingGames.map((game: any, index: number) => {
                                 const gDate = new Date(game.date);
                                 return (
-                                    <TouchableOpacity
+                                    <TouchableOpacity accessibilityRole="button"
                                         key={game.id}
                                         onPress={() => router.push(`/game/${game.id}`)}
                                         className={`flex-row items-center p-4 bg-white dark:bg-cyber-card ${index !== series.upcomingGames.length - 1 ? 'border-b border-gray-100 dark:border-cyber-border' : ''}`}
@@ -887,7 +887,7 @@ export default function SeriesScreen() {
                 {/* Organizer / manager Settings */}
                 {canManage && (
                     <View className="p-6 mb-6" onLayout={(e) => { settingsSectionY.current = e.nativeEvent.layout.y; }}>
-                        <TouchableOpacity
+                        <TouchableOpacity accessibilityRole="button"
                             onPress={toggleSettings}
                             className="flex-row items-center justify-between bg-gray-100 dark:bg-cyber-border p-4 rounded-xl mb-2"
                         >
@@ -973,7 +973,7 @@ export default function SeriesScreen() {
                                     {Object.keys(SPORT_MAPPING).map(s => {
                                         const isSelected = sport === s;
                                         return (
-                                            <TouchableOpacity
+                                            <TouchableOpacity accessibilityRole="button"
                                                 key={s}
                                                 onPress={() => setSport(s)}
                                                 className={`px-4 py-2 rounded-full mr-2 border ${isSelected ? 'bg-brand border-brand' : 'bg-white dark:bg-cyber-card border-gray-300 dark:border-cyber-border'}`}
@@ -1125,7 +1125,7 @@ export default function SeriesScreen() {
                                     />
                                 </View>
 
-                                <TouchableOpacity
+                                <TouchableOpacity accessibilityRole="button"
                                     onPress={handleUpdate}
                                     disabled={updating}
                                     className={`p-4 rounded-xl items-center mb-3 ${updating ? 'bg-gray-400' : 'bg-brand'}`}
@@ -1136,7 +1136,7 @@ export default function SeriesScreen() {
                                 </TouchableOpacity>
 
                                 {isOrganizer && (
-                                <TouchableOpacity
+                                <TouchableOpacity accessibilityRole="button"
                                     onPress={() => setDeleteModalOpen(true)}
                                     className="bg-red-50 dark:bg-red-950 p-4 rounded-xl items-center border border-red-100 dark:border-red-900"
                                 >
@@ -1150,7 +1150,7 @@ export default function SeriesScreen() {
 
                 {isSubscribed && !isOrganizer && (
                     <View className="px-6 mb-6">
-                        <TouchableOpacity
+                        <TouchableOpacity accessibilityRole="button"
                             onPress={handleLeaveGroup}
                             className="bg-red-50 dark:bg-red-950 p-4 rounded-xl items-center border border-red-100 dark:border-red-900"
                         >
@@ -1193,7 +1193,7 @@ export default function SeriesScreen() {
                                 </TouchableOpacity>
                             ))}
                         </ScrollView>
-                        <TouchableOpacity onPress={() => setAppointOpen(false)} className="pt-3 items-center">
+                        <TouchableOpacity accessibilityRole="button" onPress={() => setAppointOpen(false)} className="pt-3 items-center">
                             <Text className="text-gray-600 font-bold">{t('common.cancel', 'ביטול')}</Text>
                         </TouchableOpacity>
                     </View>

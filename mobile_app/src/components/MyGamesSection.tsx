@@ -117,7 +117,7 @@ export default function MyGamesSection() {
                                         setGames((prev) => prev.filter((g) => g.id !== game.id));
                                     }}
                                 />
-                                <TouchableOpacity
+                                <TouchableOpacity accessibilityRole="button"
                                     onPress={() => router.push(`/game/${game.id}`)}
                                     className="bg-brand-mist py-2 px-3 rounded-xl items-center flex-row justify-center border border-brand-pale"
                                 >

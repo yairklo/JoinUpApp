@@ -71,7 +71,7 @@ export default function ReportUserDialog({ open, mode, target, state, errorKind,
     return (
         <Modal visible={open} transparent animationType="slide" onRequestClose={() => !submitting && onClose()}>
             <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 justify-end">
-                <Pressable
+                <Pressable accessibilityRole="button"
                     className="absolute inset-0 bg-black/40"
                     onPress={() => !submitting && onClose()}
                     accessibilityLabel={t('userReport.cancel')}

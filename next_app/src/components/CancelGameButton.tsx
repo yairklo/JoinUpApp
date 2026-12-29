@@ -49,7 +49,7 @@ export default function CancelGameButton({ gameId, isSeriesGame }: { gameId: str
         startIcon={<EventBusyOutlinedIcon fontSize="small" />}
         onClick={() => setOpen(true)}
       >
-        בטל משחק
+        ביטול משחק
       </Button>
       <Dialog open={open} onClose={() => !loading && setOpen(false)} fullWidth maxWidth="xs" dir="rtl">
         <DialogTitle>לבטל את המשחק?</DialogTitle>
@@ -69,7 +69,7 @@ export default function CancelGameButton({ gameId, isSeriesGame }: { gameId: str
             חזרה
           </Button>
           <Button onClick={confirmCancel} color="error" variant="contained" disabled={loading}>
-            {loading ? "מבטל..." : "כן, בטל משחק"}
+            {loading ? "מבטל..." : "כן, לבטל את המשחק"}
           </Button>
         </DialogActions>
       </Dialog>

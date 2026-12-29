@@ -37,14 +37,4 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 ## Local dev backend (optional)
 
-If you don't have the API server running on http://localhost:3005, you can run a minimal local dev backend that provides `/api/fields` and other stubbed endpoints used by the frontend:
-
-```bash
-# install dependencies (if not already done)
-npm install
-
-# start the dev API server
-npm run dev:backend
-```
-
-The backend runs at http://localhost:3005 and serves the `src/data/fields.json` values under `/api/fields`.
+The web app needs the API. Run it from `server/` (`npm run dev`, port 3005) or point `NEXT_PUBLIC_API_URL` at a running one.

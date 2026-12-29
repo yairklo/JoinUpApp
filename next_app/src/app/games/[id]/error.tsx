@@ -30,12 +30,12 @@ export default function GameRouteError({
         נסו שוב, או חזרו לחיפוש משחקים.
       </Typography>
       <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", justifyContent: "center" }}>
-        <Button variant="contained" onClick={() => reset()}>נסה שוב</Button>
+        <Button variant="contained" onClick={() => reset()}>נסו שוב</Button>
         <Button component={Link} href="/search" variant="outlined">חזרה לחיפוש</Button>
       </Box>
       <SignedOut>
         <SignInButton mode="modal">
-          <Button variant="text">התחבר כדי להצטרף</Button>
+          <Button variant="text">התחברות והצטרפות</Button>
         </SignInButton>
       </SignedOut>
     </Box>

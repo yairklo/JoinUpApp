@@ -90,6 +90,37 @@ describe('NotificationService preference gate', () => {
   });
 });
 
+describe('batched push', () => {
+  test('sendPushOnlyToMany: one preferences query, one device query, opted-out users skipped', async () => {
+    const prisma = makePrisma({ settings: [{ userId: 'u2', messagesEnabled: false }] });
+    prisma.userDevice.findMany.mockImplementation(async ({ where }) => where.userId.in.map((userId) => ({ userId, fcmToken: `tok_${userId}` })));
+    const svc = new NotificationService(prisma);
+    const fcm = jest.spyOn(svc, 'sendFirebasePush').mockResolvedValue();
+    await svc.sendPushOnlyToMany(['u1', 'u2', 'u3', 'u1'], 'NEW_MESSAGE', 't', 'b', { chatId: 'c1' });
+    expect(prisma.userNotificationSettings.findMany).toHaveBeenCalledTimes(1);
+    expect(prisma.userDevice.findMany).toHaveBeenCalledTimes(1);
+    expect(fcm.mock.calls[0][0].map((d) => d.userId)).toEqual(['u1', 'u3']);
+  });
+
+  test('a fan-out gives each device its own notificationId', async () => {
+    const prisma = makePrisma();
+    prisma.userDevice.findMany.mockImplementation(async ({ where }) => where.userId.in.map((userId) => ({ userId, fcmToken: `tok_${userId}` })));
+    prisma.notification.create.mockImplementation(async ({ data }) => ({ id: `n_${data.userId}`, createdAt: new Date() }));
+    const svc = new NotificationService(prisma);
+    const fcm = jest.spyOn(svc, 'sendFirebasePush').mockResolvedValue();
+    await svc.sendNotificationToMany(['u1', 'u2'], 'GAME_CANCELLED', 't', 'b', { gameId: 'g1' });
+    const [devices, , , , dataFor] = fcm.mock.calls[0];
+    expect(devices.map((d) => dataFor(d).notificationId)).toEqual(['n_u1', 'n_u2']);
+  });
+
+  test('removeDevice only deletes the caller\'s own row', async () => {
+    const prisma = makePrisma();
+    prisma.userDevice.deleteMany = jest.fn(async () => ({ count: 0 }));
+    await new NotificationService(prisma).removeDevice('u1', { fcmToken: 'tok' });
+    expect(prisma.userDevice.deleteMany).toHaveBeenCalledWith({ where: { fcmToken: 'tok', userId: 'u1' } });
+  });
+});
+
 describe('NotificationService identity redaction', () => {
   test('in-app row, socket payload, and push use the display name instead of an email', async () => {
     const prisma = makePrisma({ userName: 'נועה' });

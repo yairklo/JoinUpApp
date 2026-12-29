@@ -149,7 +149,7 @@ export default function NewGameInline({ fieldId, onCreated }: { fieldId?: string
                             </li>
                           );
                         }}
-                        renderInput={(params) => <TextField {...params} label="חפש מגרש" placeholder="הקלד שם מגרש לחיפוש..." size="small" />}
+                        renderInput={(params) => <TextField {...params} label="חיפוש מגרש" placeholder="הקלידו שם מגרש..." size="small" />}
                       />
                     )}
                     {fieldSearchHasNoMatch && !state.newFieldMode ? (
@@ -158,7 +158,7 @@ export default function NewGameInline({ fieldId, onCreated }: { fieldId?: string
                       <Typography variant="caption" color="text.secondary" display="block" mt={0.75}>
                         לא מצאת את המגרש שלך?{" "}
                         <Link component="button" type="button" variant="caption" onClick={() => openSuggestField(fieldSearchInput.trim())}>
-                          הוסף אותו ונאשר בהקדם
+                          הוסיפו אותו ונאשר בהקדם
                         </Link>
                       </Typography>
                     )}
@@ -425,7 +425,7 @@ export default function NewGameInline({ fieldId, onCreated }: { fieldId?: string
                   disabled={!state.canSubmit || state.submitting}
                   startIcon={state.submitting ? null : <AddIcon />}
                 >
-                  {state.submitting ? "יוצר..." : "צור משחק"}
+                  {state.submitting ? "יוצר..." : "יצירת משחק"}
                 </Button>
               </Box>
 

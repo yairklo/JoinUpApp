@@ -141,7 +141,7 @@ export default function FieldProfileScreen() {
         const slotsLeft = Math.max(0, item.maxPlayers - item.confirmedCount);
         const isFull = slotsLeft === 0;
         return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
                 onPress={() => router.push(`/game/${item.id}`)}
                 className="bg-white dark:bg-cyber-card border border-gray-200 dark:border-cyber-border rounded-xl p-3 mr-3 w-44"
             >
@@ -219,7 +219,7 @@ export default function FieldProfileScreen() {
                         </Text>
 
                         {userId && (
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 onPress={() => router.push(`/game/new?fieldId=${fieldId}`)}
                                 className="bg-brand rounded-xl py-3 mt-3 items-center"
                             >
@@ -320,7 +320,7 @@ export default function FieldProfileScreen() {
 
                             <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-4" nestedScrollEnabled>
                                 {[0, 1, 2, 3, 4, 5, 6].map(d => (
-                                    <TouchableOpacity
+                                    <TouchableOpacity accessibilityRole="button"
                                         key={d}
                                         onPress={() => setSelectedDay(d)}
                                         className={`mr-2 px-3 py-1.5 rounded-full border ${selectedDay === d ? 'bg-brand border-brand' : 'bg-white dark:bg-cyber-card border-gray-300 dark:border-cyber-border'}`}
@@ -411,7 +411,7 @@ export default function FieldProfileScreen() {
                                     { label: t('field.moderate'), level: 3, bg: 'bg-orange-100 border-orange-300 dark:bg-orange-950 dark:border-orange-800', text: 'text-orange-700 dark:text-orange-300' },
                                     { label: t('field.crowded'), level: 5, bg: 'bg-red-100 border-red-300 dark:bg-red-950 dark:border-red-900', text: 'text-red-700 dark:text-red-300' }
                                 ].map(opt => (
-                                    <TouchableOpacity
+                                    <TouchableOpacity accessibilityRole="button"
                                         key={opt.level}
                                         disabled={reportState === 'submitting'}
                                         onPress={() => submitReport(opt.level)}

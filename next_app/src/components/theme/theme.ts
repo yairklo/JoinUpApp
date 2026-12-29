@@ -144,7 +144,9 @@ const componentOverrides: ThemeOptions["components"] = {
 // --- LIGHT THEME ---
 const lightTheme = createTheme({
   direction: "rtl",
-  shape: { borderRadius: 14 },
+  // sx `borderRadius: n` is n times this. With 14, cards at 4-5 got 56-70px corners that cut into
+  // their own content.
+  shape: { borderRadius: 8 },
   shadows: softShadows as never,
   palette: {
     mode: "light",
@@ -198,7 +200,9 @@ const lightTheme = createTheme({
 // --- DARK THEME ---
 const darkTheme = createTheme({
   direction: "rtl",
-  shape: { borderRadius: 14 },
+  // sx `borderRadius: n` is n times this. With 14, cards at 4-5 got 56-70px corners that cut into
+  // their own content.
+  shape: { borderRadius: 8 },
   shadows: softShadows as never,
   palette: {
     mode: "dark",

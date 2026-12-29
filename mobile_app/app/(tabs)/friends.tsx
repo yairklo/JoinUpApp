@@ -129,7 +129,7 @@ export default function FriendsScreen() {
                         </Text>
                         {incomingRequests.map(req => (
                             <View key={req.id} className="flex-row items-center justify-between py-2 border-b border-gray-50 dark:border-cyber-border last:border-b-0">
-                                <TouchableOpacity onPress={() => router.push(`/user/${req.requester.id}`)} className="flex-row items-center flex-1">
+                                <TouchableOpacity accessibilityRole="button" onPress={() => router.push(`/user/${req.requester.id}`)} className="flex-row items-center flex-1">
                                     <SafeImage
                                         source={{ uri: req.requester.imageUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(req.requester.name)}` }}
                                         className="w-10 h-10 rounded-full bg-gray-200 dark:bg-cyber-border mr-3"
@@ -175,14 +175,14 @@ export default function FriendsScreen() {
                     ) : (
                         friends.map(friend => (
                             <View key={friend.id} className="flex-row items-center justify-between py-2 border-b border-gray-50 dark:border-cyber-border last:border-b-0">
-                                <TouchableOpacity onPress={() => router.push(`/user/${friend.id}`)} className="flex-row items-center flex-1">
+                                <TouchableOpacity accessibilityRole="button" onPress={() => router.push(`/user/${friend.id}`)} className="flex-row items-center flex-1">
                                     <SafeImage
                                         source={{ uri: friend.imageUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(friend.name)}` }}
                                         className="w-10 h-10 rounded-full bg-gray-200 dark:bg-cyber-border mr-3"
                                     />
                                     <Text className="text-sm font-bold text-gray-800 dark:text-cyber-text" numberOfLines={1}>{friend.name}</Text>
                                 </TouchableOpacity>
-                                <TouchableOpacity
+                                <TouchableOpacity accessibilityRole="button"
                                     onPress={() => handleRemoveFriend(friend.id)}
                                     className="bg-red-50 dark:bg-red-950 px-3 py-1.5 rounded-lg border border-red-100 dark:border-red-900"
                                 >

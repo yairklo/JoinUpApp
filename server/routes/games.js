@@ -44,6 +44,14 @@ const router = express.Router();
 
 const resultDisputeLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 10, prefix: 'result-dispute' });
 
+// Every public game is announced to its city, so creation gets its own ceiling.
+const createGameLimiter = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  max: 30,
+  prefix: 'game-create',
+  resolveUserId: async (req) => req.user?.id || null,
+});
+
 function handleRouteError(res, error, fallbackMessage) {
   console.error(fallbackMessage, error);
   const status = error.status || 500;
@@ -199,7 +207,7 @@ router.get('/today-city', attachOptionalUser, async (req, res) => {
   }
 });
 
-router.post('/', authenticateToken, async (req, res) => {
+router.post('/', authenticateToken, createGameLimiter, async (req, res) => {
   try {
     const game = await createGame(req.body, req.user, req.io);
     return res.status(201).json(mapGameForClient(game, req.user.id));

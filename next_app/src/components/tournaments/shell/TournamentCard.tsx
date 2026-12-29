@@ -116,9 +116,9 @@ export default function TournamentCard({ t }: { t: Tournament }) {
                         aria-valuemin={0}
                         aria-valuemax={t.maxTeams}
                         aria-valuenow={approved}
-                        sx={{ flex: 1, height: 7, borderRadius: 4, bgcolor: "action.hover", overflow: "hidden" }}
+                        sx={{ flex: 1, height: 7, borderRadius: 2.5, bgcolor: "action.hover", overflow: "hidden" }}
                     >
-                        <Box sx={{ width: `${pct}%`, height: "100%", borderRadius: 4, bgcolor: full ? "text.disabled" : c.base }} />
+                        <Box sx={{ width: `${pct}%`, height: "100%", borderRadius: 2.5, bgcolor: full ? "text.disabled" : c.base }} />
                     </Box>
                     <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums", fontWeight: 700 }}>
                         {full ? "מלא · רשימת המתנה" : `${approved}/${t.maxTeams} קבוצות`}

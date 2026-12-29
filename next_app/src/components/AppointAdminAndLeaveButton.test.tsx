@@ -68,7 +68,7 @@ describe("AppointAdminAndLeaveButton", () => {
     });
 
     it("shows the server error and keeps the dialog open", async () => {
-        const onLeave = jest.fn().mockRejectedValue(Object.assign(new Error("מצב המשחק השתנה, נסה שוב"), { code: "LEAVE_CONFLICT" }));
+        const onLeave = jest.fn().mockRejectedValue(Object.assign(new Error("מצב המשחק השתנה, נסו שוב"), { code: "LEAVE_CONFLICT" }));
         mount({ onLeave });
         click(document.querySelector("[data-testid=open]"));
         click(document.querySelector("[data-testid=successor-u1]"));

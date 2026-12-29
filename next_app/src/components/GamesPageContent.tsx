@@ -21,9 +21,12 @@ import { SportFilter } from "@/utils/sports";
 import { GameUpdateProvider } from "@/context/GameUpdateContext";
 
 export default function GamesPageContent({
+    signedIn,
     initialDate,
     fieldId,
 }: {
+    /** Guests get real games first; what is personal to an account moves to the end. */
+    signedIn: boolean;
     initialDate: string;
     fieldId?: string;
 }) {
@@ -63,17 +66,27 @@ export default function GamesPageContent({
 
                     <MySeriesRail />
 
-                    <Box>
-                        <MyJoinedGames sportFilter={sportFilter} />
-                    </Box>
+                    {signedIn && (
+                        <Box>
+                            <MyJoinedGames sportFilter={sportFilter} />
+                        </Box>
+                    )}
+
+                    {!signedIn && (
+                        <Box>
+                            <GamesByCityClient sportFilter={sportFilter} />
+                        </Box>
+                    )}
 
                     <Box>
                         <SeriesSectionClient sportFilter={sportFilter} />
                     </Box>
 
-                    <Box>
-                        <GamesByCityClient sportFilter={sportFilter} />
-                    </Box>
+                    {signedIn && (
+                        <Box>
+                            <GamesByCityClient sportFilter={sportFilter} />
+                        </Box>
+                    )}
 
                     <Box>
                         <GamesByFriendsClient sportFilter={sportFilter} />
@@ -86,6 +99,12 @@ export default function GamesPageContent({
                             sportFilter={sportFilter}
                         />
                     </Box>
+
+                    {!signedIn && (
+                        <Box>
+                            <MyJoinedGames sportFilter={sportFilter} />
+                        </Box>
+                    )}
 
                 </Stack>
             </Container>

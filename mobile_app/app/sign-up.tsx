@@ -111,7 +111,7 @@ export default function SignUpScreen() {
                                     />
                                 </View>
 
-                                <TouchableOpacity
+                                <TouchableOpacity accessibilityRole="button"
                                     testID="sign-up-terms-checkbox"
                                     onPress={() => setAgreedToTerms((v) => !v)}
                                     className="flex-row items-center mt-2"
@@ -128,7 +128,7 @@ export default function SignUpScreen() {
                                     </Text>
                                 </TouchableOpacity>
 
-                                <TouchableOpacity
+                                <TouchableOpacity accessibilityRole="button"
                                     testID="sign-up-submit"
                                     onPress={onSignUpPress}
                                     disabled={loading || !agreedToTerms}
@@ -176,7 +176,7 @@ export default function SignUpScreen() {
                                     maxLength={6}
                                 />
 
-                                <TouchableOpacity
+                                <TouchableOpacity accessibilityRole="button"
                                     testID="sign-up-verify"
                                     onPress={onPressVerify}
                                     disabled={loading}
@@ -187,7 +187,7 @@ export default function SignUpScreen() {
                                     </Text>
                                 </TouchableOpacity>
 
-                                <TouchableOpacity
+                                <TouchableOpacity accessibilityRole="button"
                                     onPress={() => setPendingVerification(false)}
                                     className="items-center mt-4"
                                 >

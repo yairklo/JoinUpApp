@@ -419,3 +419,40 @@ test('Apps keep text and structured fallback lean and isolate widget-only claim 
     invoke.mockRestore();
   }
 });
+
+describe('tool input contract (kept across zod major versions)', () => {
+  const key = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+  const parse = (op, args) => actions.schema(op).safeParse({ gameId: 'g', ...args }).success;
+  test.each([
+    ['2026-01-01T10:00:00Z', true],
+    ['2026-01-01T10:00:00.123+02:00', true],
+    ['2026-01-01T10:00+02:00', true],
+    ['2026-01-01T10:00:00+0200', true],
+    ['2026-01-01T10:00:00', false],
+    ['2026-02-30T10:00:00Z', false],
+    ['2026-01-01T25:00:00Z', false],
+    ['tomorrow', false],
+  ])('start %s -> %s', (start, ok) => {
+    expect(parse('update_game', { start, idempotencyKey: key })).toBe(ok);
+    if (ok) expect(Number.isNaN(new Date(start).getTime())).toBe(false);
+  });
+  test('any UUID-shaped idempotency key is accepted, anything else is not', () => {
+    expect(parse('join_game', { idempotencyKey: '11111111-2222-3333-4444-555555555555' })).toBe(true);
+    expect(parse('join_game', { idempotencyKey: 'abc' })).toBe(false);
+    expect(parse('join_game', {})).toBe(false);
+  });
+  test('every tool publishes a closed object schema, and bad input is a readable tool error', async () => {
+    const { tools } = (await rpc('tools/list', {}).expect(200)).body.result;
+    expect(tools).toHaveLength(actions.operations().length);
+    for (const { inputSchema } of tools) expect(inputSchema).toMatchObject({ type: 'object', additionalProperties: false });
+    const update = tools.find((t) => t.name === 'update_game').inputSchema;
+    expect(update.required.sort()).toEqual(['gameId', 'idempotencyKey']);
+    expect(update.properties.start).toMatchObject({ type: 'string', format: 'date-time' });
+    const { result } = (await rpc('tools/call', { name: 'find_games', arguments: { limit: 99, bogus: 1 } }).expect(200)).body;
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toMatch(/Invalid arguments for tool find_games.*limit/s);
+    let thrown;
+    try { actions.schema('join_game').parse({}); } catch (e) { thrown = e; }
+    expect(actions.error(thrown)).toEqual({ code: 'INVALID_INPUT' });
+  });
+});

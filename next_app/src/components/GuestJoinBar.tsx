@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
@@ -15,6 +15,16 @@ import NextLink from "next/link";
  */
 export default function GuestJoinBar({ gameId }: { gameId: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  // The page has its own join button; showing both at once is the same action twice. Hidden (not
+  // unmounted) while that button is on screen, so the space reserved for the bar does not jump.
+  const [redundant, setRedundant] = useState(false);
+  useEffect(() => {
+    const cta = document.querySelector('[data-testid="guest-join-cta"]');
+    if (!cta || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) => setRedundant(entry.isIntersecting));
+    io.observe(cta);
+    return () => io.disconnect();
+  }, []);
 
   // Publish the bar's real height as --guest-bar-height so the Footer (the last thing on the
   // page) can reserve room for it; otherwise this fixed bar sits on top of the footer's last row.
@@ -36,6 +46,7 @@ export default function GuestJoinBar({ gameId }: { gameId: string }) {
     <Box
       ref={ref}
       sx={{
+        visibility: redundant ? "hidden" : "visible",
         position: "fixed",
         bottom: { xs: "calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px))", md: 0 },
         insetInline: 0,
@@ -51,7 +62,7 @@ export default function GuestJoinBar({ gameId }: { gameId: string }) {
         gap: 2,
       }}
     >
-      <Typography variant="body2" fontWeight={600}>התחבר כדי להצטרף למשחק</Typography>
+      <Typography variant="body2" fontWeight={600}>התחברו כדי להצטרף למשחק</Typography>
       <Button
         component={NextLink}
         href={`/sign-in?redirect_url=/games/${gameId}`}
@@ -59,7 +70,7 @@ export default function GuestJoinBar({ gameId }: { gameId: string }) {
         size="small"
         data-testid="guest-sign-in"
       >
-        התחבר
+        התחברות
       </Button>
     </Box>
   );

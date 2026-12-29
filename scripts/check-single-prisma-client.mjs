@@ -10,17 +10,9 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const serverRoot = path.join(repoRoot, 'server');
 
-// The canonical singleton itself, plus short-lived CLI/seed scripts that intentionally create
+// The canonical singleton itself. Short-lived CLI/seed scripts in the directories below create
 // their own client outside the request lifecycle (documented exception, see prisma-db.mdc).
-const ALLOWED_FILES = new Set(
-  [
-    'lib/prisma.js',
-    'check.js',
-    'check_notification_settings.js',
-    'cleanup.js',
-    'script.js',
-  ].map((p) => path.join(serverRoot, p))
-);
+const ALLOWED_FILES = new Set([path.join(serverRoot, 'lib/prisma.js')]);
 const ALLOWED_DIRS = [path.join(serverRoot, 'scripts'), path.join(serverRoot, 'prisma')];
 
 function isAllowed(filePath) {

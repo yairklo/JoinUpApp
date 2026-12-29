@@ -78,14 +78,14 @@ export default function MySeriesRail() {
                 <Box
                     component={Link}
                     href="/games/new?mode=group"
-                    aria-label="צור קבוצה"
+                    aria-label="יצירת קבוצה"
                     sx={{ display: "flex", flexDirection: "column", alignItems: "center", width: SIZE + 16, flexShrink: 0, textDecoration: "none", color: "primary.main" }}
                 >
                     <MuiAvatar sx={{ width: SIZE, height: SIZE, bgcolor: "transparent", color: "primary.main", border: "2px dashed", borderColor: "primary.main" }}>
                         <AddIcon />
                     </MuiAvatar>
                     <Typography variant="caption" noWrap sx={{ mt: 0.5 }}>
-                        צור קבוצה
+                        יצירת קבוצה
                     </Typography>
                 </Box>
             </Box>
