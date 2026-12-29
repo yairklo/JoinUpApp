@@ -3,6 +3,7 @@ const { stripHiddenPhotoUrlsFromEmbeddedFields } = require('../utils/fieldPhotos
 const { prisma } = require('../lib/prisma');
 const { authenticateToken, attachOptionalUser, invalidateAccountState } = require('../utils/auth');
 const { NotificationService } = require('../services/notificationService');
+const { suggestPeople } = require('../services/peopleSuggestions');
 const { getCounters, broadcastCounters, getUnreadByRoom } = require('../services/counterService');
 const {
   VALID_LEVELS,
@@ -274,23 +275,17 @@ router.put('/profile/settings', authenticateToken, async (req, res) => {
   }
 });
 
-// List users (basic listing) — feeds the profile page's "people you may know" widget.
-// Signed-in only and always bounded, so the whole users table can't be scraped anonymously.
+// "People you may know" for the profile page: people the viewer is connected to through friends or
+// games, never a listing of the users table (see services/peopleSuggestions.js).
 router.get('/', authenticateToken, async (req, res) => {
   try {
     const take = Math.min(Math.max(parseInt(req.query.take, 10) || 20, 1), 100);
-    const users = await prisma.user.findMany({
-      where: { deletedAt: null },
-      orderBy: { name: 'asc' },
-      take,
-      select: { id: true, name: true, imageUrl: true, city: true, birthDate: true },
-    });
-    const friendIds = new Set(await getFriendIds(req.user.id));
+    const users = await suggestPeople(req.user.id, take);
     res.json(users.map(u => ({
       id: u.id,
       name: publicDisplayName(u.name, 'משתמש'),
       imageUrl: u.imageUrl,
-      city: directoryCity(u, u.id === req.user.id || friendIds.has(u.id)),
+      city: directoryCity(u, false),
       canAddFriend: true,
     })));
   } catch (error) {
@@ -955,6 +950,13 @@ router.put('/:id', authenticateToken, async (req, res) => {
       }
     }
 
+    // Free-form columns are unbounded in the database, and profiles are sent to other users.
+    for (const [field, value, max] of [['phone', phone, 32], ['city', city, 80], ['imageUrl', imageUrl, 2048]]) {
+      if (value !== undefined && value !== null && (typeof value !== 'string' || value.length > max)) {
+        return res.status(400).json({ error: `Invalid ${field}` });
+      }
+    }
+
     let cleanName;
     if (typeof name !== 'undefined') {
       cleanName = typeof name === 'string' ? sanitizeFreeText(name, DISPLAY_NAME_MAX_LENGTH).trim() : '';
@@ -974,29 +976,33 @@ router.put('/:id', authenticateToken, async (req, res) => {
 
     const updated = await prisma.user.update({ where: { id: req.user.id }, data });
 
-    // Update sports with positions
+    // Replace sports with positions. Delete + insert run together, so a bad id cannot wipe the list.
     if (Array.isArray(sportsData)) {
       await ensureSportsSeeded();
-      await prisma.userSport.deleteMany({ where: { userId: req.user.id } });
-      if (sportsData.length > 0) {
-        await prisma.userSport.createMany({
+      await prisma.$transaction([
+        prisma.userSport.deleteMany({ where: { userId: req.user.id } }),
+        prisma.userSport.createMany({
           data: sportsData.map((s) => ({
             userId: req.user.id,
             sportId: String(s.sportId),
             positionDescription: s.position || null
           }))
-        });
-      }
+        }),
+      ]);
     } else if (Array.isArray(sportIds)) {
       // Legacy support or simple list
-      await prisma.userSport.deleteMany({ where: { userId: req.user.id } });
-      await prisma.userSport.createMany({ data: sportIds.map((sid) => ({ userId: req.user.id, sportId: String(sid) })) });
+      await prisma.$transaction([
+        prisma.userSport.deleteMany({ where: { userId: req.user.id } }),
+        prisma.userSport.createMany({ data: sportIds.map((sid) => ({ userId: req.user.id, sportId: String(sid) })) }),
+      ]);
     }
 
     // Optional: replace positions
     if (Array.isArray(positionIds)) {
-      await prisma.userPosition.deleteMany({ where: { userId: req.user.id } });
-      await prisma.userPosition.createMany({ data: positionIds.map((pid) => ({ userId: req.user.id, positionId: String(pid) })) });
+      await prisma.$transaction([
+        prisma.userPosition.deleteMany({ where: { userId: req.user.id } }),
+        prisma.userPosition.createMany({ data: positionIds.map((pid) => ({ userId: req.user.id, positionId: String(pid) })) }),
+      ]);
     }
 
     const full = await prisma.user.findUnique({

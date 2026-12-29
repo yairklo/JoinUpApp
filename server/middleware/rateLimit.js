@@ -81,8 +81,8 @@ function resolveStore({ windowMs }) {
  * Fixed-window counter per IP. Pass `resolveUserId` (the read limiter uses
  * `verifiedUserId`) to give a verified Clerk subject its own bucket at `max`;
  * a null id, including a bearer token that does not verify, stays on the IP
- * bucket at `anonymousMax` (default `max`). The default resolver is IP-only,
- * so write and abuse limiters are not split per account.
+ * bucket at `anonymousMax` (default `max`). The default resolver is IP-only; a per-user
+ * limiter that guards writes should be paired with a wider IP-only one (see index.js).
  * Disabled in Jest unless forceEnable is set. Socket.IO polling and /api/health
  * are never counted. `store` and `resolveUserId` may be injected (tests).
  */

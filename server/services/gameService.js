@@ -414,16 +414,19 @@ function mapGameForSearchClient(game, viewerId) {
   };
 }
 
+// Ceiling for one list response. Lists are ordered by start, so what is cut off is the far future.
+const MAX_LIST_GAMES = 500;
+
 /**
  * List/feed queries: Game + Field + Participation only (no nested User).
  * Prisma still issues ~3 SQL statements; that is the minimum without raw SQL.
  */
-async function fetchMappedListGames(where, viewerId, { orderBy = { start: 'asc' }, take, dedupe = true } = {}) {
+async function fetchMappedListGames(where, viewerId, { orderBy = { start: 'asc' }, take = MAX_LIST_GAMES, dedupe = true } = {}) {
   const games = await prisma.game.findMany({
     where: { AND: [where, { status: { not: 'CANCELLED' } }] },
     select: SEARCH_GAME_SELECT,
     orderBy,
-    ...(take ? { take } : {}),
+    take,
   });
   const list = dedupe ? deduplicateSeriesGames(games) : games;
   return mapListForViewer(list, viewerId);
@@ -677,6 +680,8 @@ async function findCityGameRecipients(game, excludeIds) {
   return users.map(u => u.id);
 }
 
+const MAX_CITY_ANNOUNCEMENTS_PER_DAY = 10;
+
 /**
  * Fire-and-forget fan-out after a game is created: friends of the creator get FRIEND_NEW_GAME;
  * if the game is public, everyone else in the city (per their filters) gets NEW_GAME_IN_CITY.
@@ -706,6 +711,11 @@ async function notifyNetworkOfNewGame(game, creatorUser, io, { excludeIds = [], 
   // Friends-only games are never announced to the city (privacy). A game whose friends-only
   // window is still open isn't re-announced when it expires — out of scope for now.
   if (!includeCity || !game.field?.city || !isPubliclyVisible(game)) return;
+  // One account must not be able to flood a city, through any entry point (REST or MCP).
+  const recentGames = await prisma.game.count({
+    where: { organizerId: creatorUser.id, createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
+  });
+  if (recentGames > MAX_CITY_ANNOUNCEMENTS_PER_DAY) return;
   const cityRecipients = await findCityGameRecipients(game, [...exclude, ...friendIds]);
   if (cityRecipients.length) {
     const c = notifCopy.newGameInCity({ name: resolvedName, game });
@@ -1530,7 +1540,8 @@ async function searchGames(queryParams, viewerId, { dedupe = true, ranked = fals
       lotteryEnabled: true,
       lotteryExecutedAt: true,
     } : SEARCH_GAME_SELECT,
-    orderBy: { start: 'asc' }
+    orderBy: { start: 'asc' },
+    take: MAX_LIST_GAMES,
   });
 
   if (ranked) {
@@ -2354,7 +2365,8 @@ async function getGamesByDate(date, viewerId) {
 }
 
 async function getTodayCityGames(city, viewerId) {
-  const todayStr = new Date().toISOString().slice(0, 10);
+  // Israel's date: the UTC one is still yesterday between midnight and 02:00/03:00.
+  const todayStr = formatJerusalemDate(new Date());
   const where = {
     start: buildActiveGameStartFilter(todayStr),
     ...(city && String(city).trim() ? { field: prismaFieldCityFilter(city) } : {}),

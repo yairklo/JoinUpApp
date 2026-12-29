@@ -1,0 +1,143 @@
+/** Real Postgres: people suggestions, message paging, API headers and Israel-date lists. */
+jest.setTimeout(30000);
+jest.mock('../utils/auth', () => {
+  const user = (req) => ({ id: req.headers['x-user'], name: 'x' });
+  return {
+    authenticateToken: (req, _res, next) => { req.user = user(req); next(); },
+    attachOptionalUser: (req, _res, next) => { if (req.headers['x-user']) req.user = user(req); next(); },
+    invalidateClerkUser: jest.fn(),
+    invalidateAccountState: jest.fn(),
+    clerkClient: {},
+    getClerkUserCached: jest.fn(async () => ({})),
+    isAccountDeleted: jest.fn(async () => false),
+  };
+});
+
+const request = require('supertest');
+const { prisma } = require('../lib/prisma');
+const { app } = require('../index');
+const { cleanupOldReceipts } = require('../workers/cleanupWorker');
+
+const tag = `ah_${Date.now()}`;
+const id = (x) => `${tag}_${x}`;
+const born = (years) => new Date(Date.now() - (years * 365.25 + 30) * 86400000);
+const people = { me: 30, friend: 30, fof: 30, fofMinor: 15, teammate: 30, stranger: 30, blocked: 30, asked: 30, minorMe: 15 };
+const befriend = (a, b) => {
+  const [userAId, userBId] = [id(a), id(b)].sort();
+  return prisma.friendship.create({ data: { userAId, userBId } });
+};
+const suggested = async (viewer) => {
+  const res = await request(app).get('/api/users?take=50').set('x-user', id(viewer));
+  expect(res.status).toBe(200);
+  return res.body.map((u) => u.id.replace(`${tag}_`, ''));
+};
+
+beforeAll(async () => {
+  await prisma.user.createMany({
+    data: Object.entries(people).map(([k, age]) => ({ id: id(k), name: k, city: 'חיפה', birthDate: born(age) })),
+  });
+  await befriend('me', 'friend');
+  for (const other of ['fof', 'fofMinor', 'blocked', 'asked', 'minorMe']) await befriend('friend', other);
+  await prisma.userBlock.create({ data: { blockerId: id('blocked'), blockedId: id('me') } });
+  await prisma.friendRequest.create({ data: { requesterId: id('me'), receiverId: id('asked') } });
+  await prisma.field.create({ data: { id: id('field'), name: 'מגרש', location: 'x', type: 'OPEN', city: 'חיפה' } });
+  await prisma.game.create({ data: {
+    id: id('game'), fieldId: id('field'), start: new Date(Date.now() - 86400000), maxPlayers: 10, organizerId: id('me'),
+    participants: { create: [{ userId: id('me') }, { userId: id('teammate') }, { userId: id('stranger'), status: 'PENDING' }] },
+  } });
+  await prisma.chatRoom.create({ data: { id: id('room'), type: 'GROUP', participants: { create: [{ userId: id('me') }] } } });
+  const same = new Date();
+  await prisma.message.createMany({
+    data: Array.from({ length: 7 }, (_, i) => ({
+      id: id(`m${i}`), chatRoomId: id('room'), userId: id('friend'), text: String(i),
+      // m2..m4 share a timestamp: paging must not skip or repeat them.
+      createdAt: new Date(same.getTime() + (i >= 2 && i <= 4 ? 2 : i) * 1000),
+    })),
+  });
+});
+
+afterAll(async () => {
+  const like = { startsWith: tag };
+  await prisma.chatRoom.deleteMany({ where: { id: like } });
+  await prisma.participation.deleteMany({ where: { gameId: like } });
+  await prisma.game.deleteMany({ where: { id: like } });
+  await prisma.field.deleteMany({ where: { id: like } });
+  await prisma.friendship.deleteMany({ where: { userAId: like } });
+  await prisma.friendRequest.deleteMany({ where: { requesterId: like } });
+  await prisma.userBlock.deleteMany({ where: { blockerId: like } });
+  await prisma.userSport.deleteMany({ where: { userId: like } });
+  await prisma.user.deleteMany({ where: { id: like } });
+  await prisma.$disconnect();
+});
+
+test('suggestions are connections only: no strangers, minors, friends, blocked or pending people', async () => {
+  expect((await suggested('me')).sort()).toEqual(['fof', 'teammate']);
+});
+
+test('a minor is only shown other minors, and nobody unconnected is shown anyone', async () => {
+  expect(await suggested('minorMe')).toEqual(['fofMinor']);
+  expect(await suggested('stranger')).toEqual([]);
+});
+
+test('suggestions carry no city or birth date', async () => {
+  const res = await request(app).get('/api/users').set('x-user', id('minorMe'));
+  expect(res.body[0].city).toBeNull();
+  expect(res.body[0]).not.toHaveProperty('birthDate');
+});
+
+test('`before` pages back through the whole room without gaps or repeats', async () => {
+  const seen = [];
+  let before;
+  for (let i = 0; i < 10; i++) {
+    const res = await request(app).get('/api/messages').query({ roomId: id('room'), limit: 2, ...(before ? { before } : {}) }).set('x-user', id('me'));
+    expect(res.status).toBe(200);
+    if (!res.body.length) break;
+    seen.unshift(...res.body.map((m) => m.text));
+    before = res.body[0].id;
+  }
+  expect(seen).toEqual(['0', '1', '2', '3', '4', '5', '6']);
+  const foreign = await request(app).get('/api/messages').query({ roomId: id('room'), before: 'nope' }).set('x-user', id('me'));
+  expect(foreign.status).toBe(400);
+});
+
+test('API responses carry the baseline security headers', async () => {
+  const res = await request(app).get('/api/health');
+  expect(res.headers['x-content-type-options']).toBe('nosniff');
+  expect(res.headers['x-powered-by']).toBeUndefined();
+});
+
+test('"today" is the date in Israel, not in UTC', async () => {
+  const { getTodayCityGames } = require('../services/gameService');
+  const spy = jest.spyOn(prisma.game, 'findMany').mockResolvedValue([]);
+  jest.useFakeTimers({ now: new Date('2026-07-10T22:30:00Z'), doNotFake: ['nextTick', 'setImmediate', 'setTimeout'] }); // 01:30 on the 11th
+  try {
+    await getTodayCityGames('', null);
+    const where = JSON.stringify(spy.mock.calls[0][0].where);
+    expect(where).toContain('2026-07-11T20:59:59');
+  } finally {
+    jest.useRealTimers();
+    spy.mockRestore();
+  }
+});
+
+test('idempotency receipts are dropped after the retention window', async () => {
+  jest.spyOn(console, 'log').mockImplementation(() => {});
+  await prisma.rosterReceipt.createMany({ data: [
+    { key: id('old'), digest: 'd', createdAt: new Date(Date.now() - 8 * 86400000) },
+    { key: id('new'), digest: 'd' },
+  ] });
+  await cleanupOldReceipts();
+  expect((await prisma.rosterReceipt.findMany({ where: { key: { startsWith: tag } } })).map((r) => r.key)).toEqual([id('new')]);
+  await prisma.rosterReceipt.deleteMany({ where: { key: { startsWith: tag } } });
+});
+
+test('a profile update with an unknown sport keeps the current sports; oversized text is refused', async () => {
+  await request(app).get('/api/users/sports');
+  const sport = await prisma.sport.findFirst();
+  const put = (body) => request(app).put(`/api/users/${id('me')}`).set('x-user', id('me')).send(body);
+  expect((await put({ sportsData: [{ sportId: sport.id }] })).status).toBe(200);
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  expect((await put({ sportsData: [{ sportId: 'missing' }] })).status).toBe(500);
+  expect(await prisma.userSport.count({ where: { userId: id('me') } })).toBe(1);
+  expect((await put({ city: 'x'.repeat(500) })).status).toBe(400);
+});

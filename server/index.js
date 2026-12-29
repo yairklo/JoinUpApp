@@ -92,6 +92,8 @@ if (wantsLeaderLock && !useLeaderLock && !process.env.JEST_WORKER_ID) {
 }
 
 const app = express();
+app.disable('x-powered-by');
+app.use(require('./middleware/securityHeaders').securityHeaders);
 const server = http.createServer(app);
 const PORT = process.env.PORT || 3005;
 const notificationService = new NotificationService(prisma);
@@ -150,9 +152,16 @@ app.use(readMethodLimiter(createRateLimiter({
   prefix: 'read',
   resolveUserId: verifiedUserId,
 })));
-// Mutations stay one bucket per IP. Do not pass resolveUserId here: a per-user
-// write bucket would multiply the 60/minute cap by the number of accounts.
-app.use(writeMethodLimiter(createRateLimiter({ windowMs: 60 * 1000, max: 60, prefix: 'write' })));
+// Mutations: 60/minute per signed-in user, or per IP for guests. A whole team registering from one
+// Wi-Fi or behind one mobile-carrier NAT shares an IP, so an IP-only bucket locked them out together.
+// The second, wider bucket still bounds what one address can do by switching accounts.
+app.use(writeMethodLimiter(createRateLimiter({ windowMs: 60 * 1000, max: 300, prefix: 'write-ip' })));
+app.use(writeMethodLimiter(createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 60,
+  prefix: 'write',
+  resolveUserId: verifiedUserId,
+})));
 
 require('./middleware/uploadsStatic').mountUploads(app, path.join(__dirname, 'uploads'));
 

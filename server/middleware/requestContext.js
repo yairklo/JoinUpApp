@@ -23,7 +23,8 @@ function requestContext(req, res, next) {
       console.log(JSON.stringify({
         requestId: id,
         method: req.method,
-        path: req.originalUrl,
+        // Query strings carry search terms (names, emails); keep them out of the logs.
+        path: String(req.originalUrl || '').split('?')[0],
         status: res.statusCode,
         ms: Date.now() - start,
         userId: req.user?.id || undefined,

@@ -109,21 +109,6 @@ describe('GET /users/search', () => {
   });
 });
 
-describe('GET /users', () => {
-  test('same city rule, scrubbed names, no email field', async () => {
-    mockPrisma.user.findMany.mockResolvedValue([
-      { id: 'minor1', name: 'Kid', imageUrl: null, city: 'Haifa', birthDate: yearsAgo(15) },
-      { id: 'adult1', name: 'a@b.com', imageUrl: null, city: 'Tel Aviv', birthDate: null },
-    ]);
-    const res = await request(app).get('/api/users');
-    expect(res.status).toBe(200);
-    expect(res.body.find((u) => u.id === 'minor1').city).toBeNull();
-    expect(res.body.find((u) => u.id === 'adult1').city).toBe('Tel Aviv');
-    expect(JSON.stringify(res.body)).not.toMatch(EMAIL_RE);
-    expect(res.body.map((u) => u.canAddFriend)).toEqual([true, true]);
-  });
-});
-
 describe('POST /users/requests: blocked and unblocked senders are indistinguishable', () => {
   const post = () => request(app).post('/api/users/requests').send({ receiverId: 'target' });
   const setup = ({ blocked, target, viewerBirth = yearsAgo(30), existing = null }) => {
