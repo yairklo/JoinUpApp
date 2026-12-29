@@ -16,7 +16,6 @@ const express = require('express');
 const cors = require('cors');
 const { createCorsOriginCallback } = require('./utils/corsOrigin');
 const path = require('path');
-const fs = require('fs').promises;
 const http = require('http');
 const { Server } = require('socket.io');
 const { prisma } = require('./lib/prisma');
@@ -27,6 +26,7 @@ const { createTempIdDedupe } = require('./utils/tempIdDedupe');
 const { setChatView, canSocketMarkRead } = require('./utils/chatViewState');
 const { isSocketAccountClosed } = require('./utils/socketAccountGate');
 const { disconnectUserSockets } = require('./utils/socketChatRooms');
+const { createSocketEventLimiter } = require('./utils/socketEventLimiter');
 
 // Import routes
 const fieldsRoutes = require('./routes/fields');
@@ -46,7 +46,7 @@ const { checkChatPermission, checkChatPermissionsBatch } = require('./utils/chat
 const { canSubscribePresence } = require('./utils/presenceAuth');
 const { mapUserToSender } = require('./utils/chatMappers');
 const { NotificationService } = require('./services/notificationService');
-const { broadcastCounters } = require('./services/counterService');
+const { broadcastCounters, broadcastCountersToMany, markRoomRead } = require('./services/counterService');
 
 // Moderation
 const { moderator } = require('./moderationInstance');
@@ -155,28 +155,6 @@ app.use(readMethodLimiter(createRateLimiter({
 app.use(writeMethodLimiter(createRateLimiter({ windowMs: 60 * 1000, max: 60, prefix: 'write' })));
 
 require('./middleware/uploadsStatic').mountUploads(app, path.join(__dirname, 'uploads'));
-
-// Create data directory if it doesn't exist
-const dataDir = path.join(__dirname, 'data');
-fs.mkdir(dataDir, { recursive: true }).catch(console.error);
-
-// Initialize data files if they don't exist
-async function initializeDataFiles() {
-  const files = [
-    { name: 'users.json', default: [] },
-    { name: 'fields.json', default: [] },
-    { name: 'games.json', default: [] }
-  ];
-
-  for (const file of files) {
-    const filePath = path.join(dataDir, file.name);
-    try {
-      await fs.access(filePath);
-    } catch {
-      await fs.writeFile(filePath, JSON.stringify(file.default, null, 2));
-    }
-  }
-}
 
 // Render's load balancer needs an HTTP polling handshake (sticky session cookie) before
 // WebSocket upgrade works for React Native clients. Web-only clients can connect via WS
@@ -418,6 +396,8 @@ const tempIdDedupe = createTempIdDedupe({
 });
 const SEND_PROCESS_TIMEOUT_MS = 20000;
 
+const MAX_REACTION_LENGTH = 32;
+
 function aggregateReactions(rows) {
   const reactions = {};
   for (const r of rows) {
@@ -447,32 +427,37 @@ async function readPrivateChatBlock(userId, roomId) {
   }
 }
 
-io.on('connection', async (socket) => {
-  // 1. Auto-join User & City User Rooms & Presence
-  if (socket.userId) {
-    // Always join the personal notification room from the Clerk ID — do not gate this on a DB
-    // lookup. Organizers often connect their socket before their first upsert, and notifications
-    // are addressed to user_${clerkId} regardless of whether a User row exists yet.
-    socket.join(`user_${socket.userId}`);
-    console.log(`User ${socket.userId} joined room: user_${socket.userId}`);
+// Personal room synchronously, then the DB-backed city room and the presence broadcast.
+async function joinIdentityRooms(socket) {
+  if (!socket.userId) return;
+  // Always join the personal notification room from the Clerk ID — do not gate this on a DB
+  // lookup. Organizers often connect their socket before their first upsert, and notifications
+  // are addressed to user_${clerkId} regardless of whether a User row exists yet.
+  socket.join(`user_${socket.userId}`);
 
-    try {
-      const user = await prisma.user.findUnique({ where: { id: socket.userId } });
-      if (user) {
-        // Join city room for local game updates
-        if (user.city) {
-          const cityRoom = `city_${user.city}`;
-          socket.join(cityRoom);
-          console.log(`User ${user.id} joined room: ${cityRoom}`);
-        }
-
-        // Presence: online once the socket is in user_${id}
-        io.to(`presence_listener_${user.id}`).emit('presence:update', { userId: user.id, isOnline: true });
-      }
-    } catch (e) {
-      console.error("Socket auto-join error:", e);
-    }
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: socket.userId },
+      select: { id: true, name: true, city: true },
+    });
+    if (!user) return;
+    socket.profileName = publicDisplayName(user.name, null);
+    // City room for local game updates
+    if (user.city) socket.join(`city_${user.city}`);
+    // Presence: online once the socket is in user_${id}
+    io.to(`presence_listener_${user.id}`).emit('presence:update', { userId: user.id, isOnline: true });
+  } catch (e) {
+    console.error("Socket auto-join error:", e);
   }
+}
+
+io.on('connection', async (socket) => {
+  // Every handler below must be registered before the first await. Clients emit joinRoom /
+  // markAsRead as soon as they connect, and socket.io drops events that have no listener yet, so
+  // awaiting the DB here lost them (worst while Neon wakes up). Awaited at the end instead.
+  const identityReady = joinIdentityRooms(socket);
+  const allowTyping = createSocketEventLimiter({ max: 40, windowMs: 10_000 });
+  const allowReaction = createSocketEventLimiter({ max: 30, windowMs: 10_000 });
 
   socket.on('disconnect', async () => {
     // The socket has already left its rooms. If `user_<id>` is now empty on EVERY instance
@@ -858,13 +843,11 @@ io.on('connection', async (socket) => {
         const pushTitle = senderLabel || 'הודעה חדשה';
         const pushTitleEn = senderLabel || 'New message';
 
+        // Navbar/Tab unread badge for every recipient, whatever screen they are on.
+        broadcastCountersToMany(io, prisma, recipientIds).catch(() => {});
+
+        // Data Sync Event (Decoupled from Notifications) - only meaningful to connected clients
         recipientIds.forEach(recipientId => {
-
-          // Refresh the recipient's Navbar/Tab unread-messages badge regardless of
-          // online status (they may be connected but viewing a different screen).
-          broadcastCounters(io, prisma, recipientId).catch(() => {});
-
-          // Data Sync Event (Decoupled from Notifications) - only meaningful to connected clients
           io.to(`user_${recipientId}`).emit('chat:sync', {
             chatId: roomId,
             lastMessage: {
@@ -875,16 +858,16 @@ io.on('connection', async (socket) => {
             },
             unreadCountIncrement: 1
           });
-
-          // Always send push to device — client will suppress it if in foreground
-          notificationService.sendPushOnly(
-            recipientId,
-            'NEW_MESSAGE',
-            pushTitle,
-            messagePreview,
-            { chatId: roomId, senderId: finalUserId, actorId: finalUserId, link: `/chat/${roomId}`, titleEn: pushTitleEn, bodyEn: messagePreview }
-          ).catch(err => console.error('[NOTIFICATIONS] Failed to send offline message push:', err));
         });
+
+        // Always push to devices — the client suppresses it while in the foreground.
+        notificationService.sendPushOnlyToMany(
+          recipientIds,
+          'NEW_MESSAGE',
+          pushTitle,
+          messagePreview,
+          { chatId: roomId, senderId: finalUserId, actorId: finalUserId, link: `/chat/${roomId}`, titleEn: pushTitleEn, bodyEn: messagePreview }
+        ).catch(err => console.error('[NOTIFICATIONS] Failed to send offline message push:', err));
       } catch (err) {
         console.error("[NOTIFICATIONS] Notification error:", err);
       }
@@ -926,7 +909,10 @@ io.on('connection', async (socket) => {
   });
 
   socket.on('addReaction', async ({ messageId, emoji }) => {
-    if (!messageId || !emoji || !socket.userId) return;
+    if (!messageId || !socket.userId) return;
+    // Stored and re-broadcast as is, so bound it: a joined emoji sequence fits well within this.
+    if (typeof emoji !== 'string' || !emoji.trim() || emoji.length > MAX_REACTION_LENGTH) return;
+    if (!allowReaction()) return;
     const userId = String(socket.userId);
     try {
       // Membership is the message's chat. A client-supplied room id is not an authorization
@@ -1028,8 +1014,11 @@ io.on('connection', async (socket) => {
     if (!socket.userId) return;
     const isTyping = typeof data === 'object' ? !!data.isTyping : !!data;
     const rid = typeof data === 'object' ? data.roomId : undefined;
-    const name = typeof data === 'object' ? data.userName : undefined;
+    // The stored name wins: a client-supplied one could impersonate another member.
+    const name = socket.profileName || (typeof data === 'object' ? data.userName : undefined);
     if (!rid) return;
+    // "stopped typing" is never dropped, or the indicator would stick on the other side.
+    if (isTyping && !allowTyping()) return;
     if (!(await checkChatPermission(socket.userId, String(rid)))) return;
     // Either direction, and a failed lookup: the other side hears nothing.
     const typingGate = await readPrivateChatBlock(socket.userId, String(rid));
@@ -1072,14 +1061,18 @@ io.on('connection', async (socket) => {
       // A failed lookup fails closed the same way.
       const readGate = await readPrivateChatBlock(userId, String(roomId));
       if (readGate.error) return;
+
+      // The reader's own position: drives only their unread badges, so it also moves across a block.
+      await markRoomRead(prisma, userId, String(roomId));
+
       if (readGate.blocked) {
-        // Receipts stay untouched, but the reader's own badge must still refresh: unread
-        // counts ignore people they blocked, so opening the chat clears the old badge.
+        // Receipts stay untouched, but the reader's own badge must still refresh.
         broadcastCounters(io, prisma, userId).catch(() => {});
         return;
       }
 
-      // 1. Update in DB: Mark all messages in this room NOT sent by me as 'read'
+      // 1. Receipts: mark all messages in this room NOT sent by me as 'read' (seen by someone).
+      // Unread counts do not use this column; see markRoomRead.
       const marked = await prisma.message.updateMany({
         where: {
           chatRoomId: String(roomId),
@@ -1111,7 +1104,7 @@ io.on('connection', async (socket) => {
     }
   });
 
-  socket.on('editMessage', async ({ messageId, text, roomId }) => {
+  socket.on('editMessage', async ({ messageId, text }) => {
     if (!messageId || !text || !socket.userId) return;
     try {
       const exists = await prisma.message.findUnique({ where: { id: String(messageId) } });
@@ -1202,18 +1195,15 @@ io.on('connection', async (socket) => {
       }
       if (editResult === 'unchanged') return;
 
-      const payload = { id: messageId, text, isEdited: true, roomId: roomId ? String(roomId) : undefined };
-      if (roomId) {
-        io.to(String(roomId)).emit('messageUpdated', payload);
-      } else {
-        io.emit('messageUpdated', payload);
-      }
+      // Only the message's own room: a client-supplied room (or none) used to leak the text elsewhere.
+      const chatId = String(exists.chatRoomId);
+      io.to(chatId).emit('messageUpdated', { id: messageId, text: String(text), isEdited: true, roomId: chatId });
     } catch (e) {
       console.error('editMessage error:', e);
     }
   });
 
-  socket.on('deleteMessage', async ({ messageId, roomId }) => {
+  socket.on('deleteMessage', async ({ messageId }) => {
     if (!messageId || !socket.userId) return;
     try {
       const exists = await prisma.message.findUnique({ where: { id: String(messageId) } });
@@ -1232,16 +1222,14 @@ io.on('connection', async (socket) => {
         return;
       }
 
-      const payload = { id: messageId, roomId: roomId ? String(roomId) : undefined };
-      if (roomId) {
-        io.to(String(roomId)).emit('messageDeleted', payload);
-      } else {
-        io.emit('messageDeleted', payload);
-      }
+      const chatId = String(exists.chatRoomId);
+      io.to(chatId).emit('messageDeleted', { id: messageId, roomId: chatId });
     } catch (e) {
       console.error('deleteMessage error:', e);
     }
   });
+
+  await identityReady;
 });
 
 // Lottery execution, pick-session draw/open, and game auto-completion are event-driven via
@@ -1505,8 +1493,6 @@ const jobsRuntime = createJobsRuntime({
 const startJobs = (jobIo) => jobsRuntime.start(jobIo);
 
 async function startServer() {
-  await initializeDataFiles();
-
   if (!enableHttpServer) {
     const jobIo = makeBridgeIo();
     await startJobs(jobIo);

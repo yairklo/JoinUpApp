@@ -3,7 +3,7 @@ const { stripHiddenPhotoUrlsFromEmbeddedFields } = require('../utils/fieldPhotos
 const { prisma } = require('../lib/prisma');
 const { authenticateToken, attachOptionalUser, invalidateAccountState } = require('../utils/auth');
 const { NotificationService } = require('../services/notificationService');
-const { getCounters, broadcastCounters } = require('../services/counterService');
+const { getCounters, broadcastCounters, getUnreadByRoom } = require('../services/counterService');
 const {
   VALID_LEVELS,
   resolvePrivacyLevel,
@@ -58,7 +58,7 @@ const notificationService = new NotificationService(prisma);
 // Shared constants
 const { SPORT_KEYS } = require('../utils/sports');
 const { sanitizeFreeText } = require('../utils/sanitize');
-const { isBlockedEitherWay, getBlockedEitherWayIds, getBlockedByMe } = require('../utils/blocks');
+const { isBlockedEitherWay, getBlockedEitherWayIds } = require('../utils/blocks');
 const { revokePresenceSubscriptions } = require('../utils/presenceAuth');
 const { disconnectUserSockets } = require('../utils/socketChatRooms');
 const crypto = require('crypto');
@@ -1402,34 +1402,48 @@ router.delete('/:id/friends/:friendId', authenticateToken, async (req, res) => {
 });
 
 // List all chats for a user (Groups + Private, Relational)
+/** Newest message of each room that `userId` may see. One index probe per room. */
+function getLastMessages(chatIds, userId) {
+  if (!chatIds.length) return [];
+  return prisma.$queryRaw`
+    SELECT m.*
+    FROM unnest(${chatIds}::text[]) AS c(id)
+    CROSS JOIN LATERAL (
+      SELECT "chatRoomId", text, "createdAt", "userId", status::text AS status
+      FROM "Message"
+      WHERE "chatRoomId" = c.id AND (status <> 'blocked' OR "userId" = ${userId})
+      ORDER BY "createdAt" DESC
+      LIMIT 1
+    ) m
+  `;
+}
+
 router.get('/:id/chats', authenticateToken, async (req, res) => {
   try {
     const userId = req.params.id;
     if (userId !== req.user.id) return res.status(403).json({ error: 'Access denied' });
 
-    // Fetch all chat participations for the user
+    // Only the other side of a private chat is shown, so rosters of group chats are not loaded.
     const participations = await prisma.chatParticipant.findMany({
       where: { userId },
-      include: {
-        chat: {
-          include: {
-            participants: {
-              include: { user: true }
-            },
-            messages: {
-              take: 1,
-              orderBy: { createdAt: 'desc' },
-              where: {
-                OR: [
-                  { status: { not: 'blocked' } },
-                  { userId }
-                ]
-              }
-            }
-          }
-        }
-      }
+      select: { chatId: true, chat: { select: { id: true, type: true } } },
     });
+    const chatIds = participations.map((p) => p.chatId);
+    const privateChatIds = participations.filter((p) => p.chat.type === 'PRIVATE').map((p) => p.chatId);
+
+    const [lastMessages, unreadRows, otherParticipants] = await Promise.all([
+      getLastMessages(chatIds, userId),
+      getUnreadByRoom(prisma, [userId]),
+      privateChatIds.length
+        ? prisma.chatParticipant.findMany({
+            where: { chatId: { in: privateChatIds }, userId: { not: userId } },
+            select: { chatId: true, user: { select: { id: true, name: true, imageUrl: true } } },
+          })
+        : [],
+    ]);
+    const lastMessageByChat = new Map(lastMessages.map((m) => [m.chatRoomId, m]));
+    const unreadMap = Object.fromEntries(unreadRows.map((r) => [r.chatId, r.count]));
+    const otherByChat = new Map(otherParticipants.map((p) => [p.chatId, p.user]));
 
     // Pre-fetch Games for Group Chats
     const groupChatIds = participations
@@ -1450,35 +1464,12 @@ router.get('/:id/chats', authenticateToken, async (req, res) => {
       games.forEach(g => { gameMap[g.id] = { ...g, fieldName: g.field?.name }; });
     }
 
-    // Pre-fetch Unread Message Counts (Bulk query avoiding N+1)
-    const chatIds = participations.map(p => p.chatId);
-    
-    let unreadMap = {};
-    // Same rule as the total badge (counterService): people I blocked never count as unread.
-    const blockedByMeIds = chatIds.length > 0 ? await getBlockedByMe(userId) : [];
-    if (chatIds.length > 0) {
-      const unreadCounts = await prisma.message.groupBy({
-        by: ['chatRoomId'],
-        where: {
-          chatRoomId: { in: chatIds },
-          userId: { notIn: [userId, ...blockedByMeIds] },
-          status: { notIn: ['read', 'blocked'] }
-        },
-        _count: { id: true }
-      });
-      
-      unreadMap = unreadCounts.reduce((acc, curr) => {
-        acc[curr.chatRoomId] = curr._count.id;
-        return acc;
-      }, {});
-    }
-
     const results = participations.map((p) => {
       const chat = p.chat;
       // For private chats, the "other" user is the name/image
-      const otherParticipant = chat.participants.find(part => part.userId !== userId)?.user;
+      const otherParticipant = otherByChat.get(chat.id);
 
-      const lastMsg = chat.messages[0];
+      const lastMsg = lastMessageByChat.get(chat.id);
 
       // Determine Chat Name
       let chatName = 'Group Chat';

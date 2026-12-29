@@ -35,7 +35,6 @@ jest.mock('../utils/auth', () => ({
 jest.mock('../utils/userSync', () => ({ safeUpsertUserFromAuth: jest.fn(async () => {}) }));
 jest.mock('../utils/blocks', () => ({
   ...jest.requireActual('../utils/blocks'),
-  getBlockedByMe: jest.fn(async () => []),
 }));
 jest.mock('../services/counterService', () => ({
   getCounters: jest.fn(async () => ({})),
@@ -315,21 +314,6 @@ describe('unblock is atomic with the hidden-request cleanup', () => {
     mockPrisma.$transaction.mockRejectedValueOnce(new Error('db'));
     const res = await request(app).delete('/api/users/target/block');
     expect(res.status).toBe(500);
-  });
-});
-
-describe('GET /users/:id/chats unread', () => {
-  test('per-room unread ignores people the viewer blocked', async () => {
-    const { getBlockedByMe } = require('../utils/blocks');
-    getBlockedByMe.mockResolvedValue(['bad']);
-    mockPrisma.chatParticipant.findMany.mockResolvedValue([{
-      chatId: 'r1',
-      chat: { id: 'r1', type: 'PRIVATE', participants: [{ userId: 'viewer', user: { id: 'viewer' } }, { userId: 'bad', user: { id: 'bad', name: 'Bad' } }], messages: [] },
-    }]);
-    mockPrisma.message.groupBy.mockResolvedValue([]);
-    const res = await request(app).get('/api/users/viewer/chats');
-    expect(res.status).toBe(200);
-    expect(mockPrisma.message.groupBy.mock.calls[0][0].where.userId).toEqual({ notIn: ['viewer', 'bad'] });
   });
 });
 

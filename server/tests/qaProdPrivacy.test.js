@@ -30,7 +30,7 @@ jest.mock('../workers/cleanupWorker', () => ({ startCleanupWorker: jest.fn(), ru
 
 const { prisma } = require('../services/gameService');
 const { app } = require('../index');
-const { getUnreadMessageCount } = require('../services/counterService');
+const { getCounters } = require('../services/counterService');
 const { scrub } = require('../middleware/scrubEmailNames');
 
 const auth = (tok) => ({ Authorization: `Bearer ${tok}` });
@@ -134,7 +134,7 @@ describe('Q-01: blocked private messages never reach a minor', () => {
   test('blocked messages are not counted as unread and not shown as the last message', async () => {
     await prisma.message.updateMany({ where: { chatRoomId: roomId, status: 'read' }, data: { status: 'sent' } });
     await prisma.message.deleteMany({ where: { chatRoomId: roomId, status: { not: 'blocked' } } });
-    expect(await getUnreadMessageCount(prisma, 'qp_minor')).toBe(0);
+    expect((await getCounters(prisma, 'qp_minor')).unreadMessages).toBe(0);
 
     const chats = await request(app).get('/api/users/qp_minor/chats').set(auth('qp_minor'));
     const chat = chats.body.find((c) => c.id === roomId);
