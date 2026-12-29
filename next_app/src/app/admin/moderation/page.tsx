@@ -409,7 +409,7 @@ export default function AdminModerationPage() {
                       disabled={actingId === flag.comment.user.id}
                       onClick={() => handleToggleFieldBlock(flag.comment.user.id, flag.comment.user.blockedFromFieldSocial)}
                     >
-                      {flag.comment.user.blockedFromFieldSocial ? "ביטול חסימה" : "חסום משתמש"}
+                      {flag.comment.user.blockedFromFieldSocial ? "ביטול חסימה" : "חסימת משתמש"}
                     </Button>
                   </Stack>
                 </CardContent>
@@ -449,7 +449,7 @@ export default function AdminModerationPage() {
                       disabled={actingId === flag.issue.user.id}
                       onClick={() => handleToggleFieldBlock(flag.issue.user.id, flag.issue.user.blockedFromFieldSocial)}
                     >
-                      {flag.issue.user.blockedFromFieldSocial ? "ביטול חסימה" : "חסום משתמש"}
+                      {flag.issue.user.blockedFromFieldSocial ? "ביטול חסימה" : "חסימת משתמש"}
                     </Button>
                   </Stack>
                 </CardContent>
@@ -490,7 +490,7 @@ export default function AdminModerationPage() {
                       disabled={actingId === row.user.id}
                       onClick={() => handleToggleFieldBlock(row.user.id, row.user.blockedFromFieldSocial)}
                     >
-                      {row.user.blockedFromFieldSocial ? "ביטול חסימה" : "חסום משתמש"}
+                      {row.user.blockedFromFieldSocial ? "ביטול חסימה" : "חסימת משתמש"}
                     </Button>
                   </Stack>
                 </CardContent>
@@ -524,7 +524,7 @@ export default function AdminModerationPage() {
                       disabled={actingId === row.user.id}
                       onClick={() => handleToggleFieldBlock(row.user.id, row.user.blockedFromFieldSocial)}
                     >
-                      {row.user.blockedFromFieldSocial ? "ביטול חסימה" : "חסום משתמש"}
+                      {row.user.blockedFromFieldSocial ? "ביטול חסימה" : "חסימת משתמש"}
                     </Button>
                   </Stack>
                 </CardContent>

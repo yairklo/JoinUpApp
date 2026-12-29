@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import {
     Box,
     Paper,
@@ -103,11 +104,10 @@ export default function MessageBubble({
         onBlock?.(message);
     };
 
+    const [confirmDelete, setConfirmDelete] = useState(false);
     const handleDelete = () => {
-        if (confirm("Are you sure you want to delete this message?")) {
-            onDelete(message.id);
-        }
         handleMenuClose();
+        setConfirmDelete(true);
     };
 
     const quoteBorderSide = isRTL ? "borderRight" : "borderLeft";
@@ -318,6 +318,17 @@ export default function MessageBubble({
                 </Box>
             </Menu>
 
+            <ConfirmDialog
+                open={confirmDelete}
+                title="למחוק את ההודעה?"
+                message="ההודעה תימחק לכל המשתתפים בצ'אט."
+                confirmLabel="מחיקה"
+                destructive
+                zIndex={2102}
+                onConfirm={() => { setConfirmDelete(false); onDelete(message.id); }}
+                onClose={() => setConfirmDelete(false)}
+            />
+
             <Menu
                 anchorEl={menuAnchorEl}
                 open={Boolean(menuAnchorEl)}
@@ -341,7 +352,7 @@ export default function MessageBubble({
                     ...(onBlock ? [
                         <MenuItem key="block" onClick={handleBlock}>
                             <ListItemIcon><BlockIcon fontSize="small" color="error" /></ListItemIcon>
-                            <ListItemText sx={{ color: "error.main" }}>{isRTL ? "חסום משתמש" : "Block user"}</ListItemText>
+                            <ListItemText sx={{ color: "error.main" }}>{isRTL ? "חסימת משתמש" : "Block user"}</ListItemText>
                         </MenuItem>,
                     ] : []),
                 ]}

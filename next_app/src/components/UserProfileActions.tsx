@@ -189,7 +189,7 @@ export default function UserProfileActions({
                 onClick={() => { setBlockError(null); if (isBlocked) toggleBlock(); else setConfirmOpen(true); }}
                 disabled={blockBusy}
             >
-                {isBlocked ? "ביטול חסימה" : "חסום משתמש"}
+                {isBlocked ? "ביטול חסימה" : "חסימת משתמש"}
             </Button>
             </Box>
             <ReportUserDialog open={reportOpen} onClose={() => setReportOpen(false)} targetId={targetUserId} targetName={targetUserName} />

@@ -204,7 +204,7 @@ export default function AdminModerationScreen() {
                                     </TouchableOpacity>
                                     <TouchableOpacity accessibilityRole="button" onPress={() => toggleBlock(flag.comment.user.id, flag.comment.user.blockedFromFieldSocial)} disabled={busyId === flag.comment.user.id}>
                                         <Text className={`text-xs font-bold ${flag.comment.user.blockedFromFieldSocial ? 'text-green-700' : 'text-red-700'}`}>
-                                            {flag.comment.user.blockedFromFieldSocial ? 'בטל חסימה' : 'חסום משתמש'}
+                                            {flag.comment.user.blockedFromFieldSocial ? 'בטל חסימה' : 'חסימת משתמש'}
                                         </Text>
                                     </TouchableOpacity>
                                 </View>
@@ -241,7 +241,7 @@ export default function AdminModerationScreen() {
                                     </TouchableOpacity>
                                     <TouchableOpacity accessibilityRole="button" onPress={() => toggleBlock(flag.issue.user.id, flag.issue.user.blockedFromFieldSocial)} disabled={busyId === flag.issue.user.id}>
                                         <Text className={`text-xs font-bold ${flag.issue.user.blockedFromFieldSocial ? 'text-green-700' : 'text-red-700'}`}>
-                                            {flag.issue.user.blockedFromFieldSocial ? 'בטל חסימה' : 'חסום משתמש'}
+                                            {flag.issue.user.blockedFromFieldSocial ? 'בטל חסימה' : 'חסימת משתמש'}
                                         </Text>
                                     </TouchableOpacity>
                                 </View>

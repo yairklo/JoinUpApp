@@ -21,7 +21,7 @@ const { cleanupOldReceipts } = require('../workers/cleanupWorker');
 const tag = `ah_${Date.now()}`;
 const id = (x) => `${tag}_${x}`;
 const born = (years) => new Date(Date.now() - (years * 365.25 + 30) * 86400000);
-const people = { me: 30, friend: 30, fof: 30, fofMinor: 15, teammate: 30, stranger: 30, blocked: 30, asked: 30, minorMe: 15 };
+const people = { unknownAge: null, me: 30, friend: 30, fof: 30, fofMinor: 15, teammate: 30, stranger: 30, blocked: 30, asked: 30, minorMe: 15 };
 const befriend = (a, b) => {
   const [userAId, userBId] = [id(a), id(b)].sort();
   return prisma.friendship.create({ data: { userAId, userBId } });
@@ -34,10 +34,10 @@ const suggested = async (viewer) => {
 
 beforeAll(async () => {
   await prisma.user.createMany({
-    data: Object.entries(people).map(([k, age]) => ({ id: id(k), name: k, city: 'חיפה', birthDate: born(age) })),
+    data: Object.entries(people).map(([k, age]) => ({ id: id(k), name: k, city: 'חיפה', birthDate: age === null ? null : born(age) })),
   });
   await befriend('me', 'friend');
-  for (const other of ['fof', 'fofMinor', 'blocked', 'asked', 'minorMe']) await befriend('friend', other);
+  for (const other of ['unknownAge', 'fof', 'fofMinor', 'blocked', 'asked', 'minorMe']) await befriend('friend', other);
   await prisma.userBlock.create({ data: { blockerId: id('blocked'), blockedId: id('me') } });
   await prisma.friendRequest.create({ data: { requesterId: id('me'), receiverId: id('asked') } });
   await prisma.field.create({ data: { id: id('field'), name: 'מגרש', location: 'x', type: 'OPEN', city: 'חיפה' } });
@@ -173,4 +173,51 @@ test('the nearest game wins although more than 500 games start before it', async
   ] });
   const [first] = await searchGames({ date: '2033-01-10', lat: 29.55, lng: 34.95, limit: 1 }, undefined, { ranked: true });
   expect(first.id).toBe(id('nearest'));
+});
+
+test('a minor still gets suggestions when many adults are connected more strongly', async () => {
+  const adults = Array.from({ length: 12 }, (_, i) => id(`crowd${i}`));
+  await prisma.user.createMany({ data: adults.map((userId) => ({ id: userId, name: userId, birthDate: born(40) })) });
+  await prisma.game.create({ data: {
+    id: id('crowdgame'), fieldId: id('field'), start: new Date(Date.now() - 86400000), maxPlayers: 20, organizerId: id('me'),
+    participants: { create: [id('minorMe'), ...adults].map((userId) => ({ userId })) },
+  } });
+  await prisma.friendship.createMany({ data: adults.map((a) => { const [userAId, userBId] = [a, id('friend')].sort(); return { userAId, userBId }; }) });
+  const res = await request(app).get('/api/users?take=1').set('x-user', id('minorMe'));
+  expect(res.body.map((u) => u.id)).toEqual([id('fofMinor')]);
+});
+
+describe('city announcement ceiling', () => {
+  const service = () => require('../services/gameService');
+  const CITY = `${tag}_city`;
+  const field = { name: 'f', city: CITY, location: 'x' };
+  const announce = async (organizerId, gameId) => {
+    const send = jest.spyOn(service().notificationService, 'sendNotificationToMany').mockResolvedValue({});
+    try {
+      await service().notifyNetworkOfNewGame({ id: gameId, sport: 'SOCCER', start: new Date(), isFriendsOnly: false, organizerId, field }, { id: organizerId, name: 'o' }, null);
+      return send.mock.calls.some(([, type]) => type === 'NEW_GAME_IN_CITY');
+    } finally { send.mockRestore(); }
+  };
+  const games = (organizerId, prefix, count, extra = {}) => prisma.game.createMany({ data: Array.from({ length: count }, (_, i) => ({
+    id: id(`${prefix}${i}`), fieldId: id('field'), organizerId, maxPlayers: 10, start: new Date(Date.now() + (i + 1) * 86400000), ...extra,
+  })) });
+  const organizer = async (k) => { await prisma.user.create({ data: { id: id(k), name: k } }); return id(k); };
+  beforeAll(() => prisma.user.create({ data: { id: id('listener'), name: 'l', city: CITY } }));
+  afterAll(() => prisma.gameSeries.deleteMany({ where: { id: { startsWith: tag } } }).catch(() => {}));
+
+  test('one group with many dates is one announcement', async () => {
+    const o = await organizer('groupOrg');
+    await prisma.gameSeries.create({ data: { id: id('series'), organizerId: o, type: 'CUSTOM', fieldName: 'f', fieldLocation: 'x', duration: 1, time: '20:00', maxPlayers: 10 } });
+    await games(o, 'sg', 15, { seriesId: id('series') });
+    await games(o, 'private', 15, { isFriendsOnly: true });
+    expect(await announce(o, id('sg0'))).toBe(true);
+  });
+
+  test('the eleventh separate public game in a day is not announced', async () => {
+    const o = await organizer('busyOrg');
+    await games(o, 'b', 10);
+    expect(await announce(o, id('b9'))).toBe(true);
+    await games(o, 'c', 1);
+    expect(await announce(o, id('c0'))).toBe(false);
+  });
 });

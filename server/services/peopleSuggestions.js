@@ -2,20 +2,31 @@ const { prisma } = require('../lib/prisma');
 const { getAgeInJerusalem, ADULT_AGE } = require('../shared/ageGate');
 
 const CO_PLAYED_DAYS = 180;
-// Extra candidates, because the age rule below runs after the query.
+// Extra candidates, because the exact age rule below runs after the query.
 const OVERFETCH = 4;
 
-const isMinor = (birthDate) => {
-  const age = getAgeInJerusalem(birthDate);
-  return age !== null && age < ADULT_AGE;
-};
+// The SQL only narrows candidates to roughly the right age group; getAgeInJerusalem decides.
+const AGE_SLACK_MS = 2 * 24 * 60 * 60 * 1000;
+
+function eighteenYearsAgo() {
+  const d = new Date();
+  d.setUTCFullYear(d.getUTCFullYear() - ADULT_AGE);
+  return d;
+}
 
 /**
  * "People you may know": friends of friends and people from the viewer's recent games, strongest
  * connection first. Strangers are never listed, so this cannot be used to browse the user table.
- * Adults are not shown minors, and minors are only shown other minors.
+ * Adults are not shown minors, minors are only shown other minors, and people whose age is unknown
+ * are not suggested to anyone.
  */
 async function suggestPeople(viewerId, take) {
+  const viewer = await prisma.user.findUnique({ where: { id: viewerId }, select: { birthDate: true } });
+  const viewerAge = getAgeInJerusalem(viewer?.birthDate);
+  const viewerIsMinor = viewerAge !== null && viewerAge < ADULT_AGE;
+  const cutoff = eighteenYearsAgo().getTime();
+  const bornFrom = viewerIsMinor ? new Date(cutoff - AGE_SLACK_MS) : new Date(0 - 200 * 365 * 86400000);
+  const bornTo = viewerIsMinor ? new Date() : new Date(cutoff + AGE_SLACK_MS);
   const since = new Date(Date.now() - CO_PLAYED_DAYS * 24 * 60 * 60 * 1000);
   const rows = await prisma.$queryRaw`
     WITH mine AS (
@@ -35,6 +46,7 @@ async function suggestPeople(viewerId, take) {
     )
     SELECT l.id, COUNT(DISTINCT l.via)::int AS strength
     FROM linked l
+    JOIN "User" u ON u.id = l.id AND u."deletedAt" IS NULL AND u."birthDate" BETWEEN ${bornFrom} AND ${bornTo}
     WHERE l.id <> ${viewerId}
       AND NOT EXISTS (SELECT 1 FROM mine WHERE mine.id = l.id)
       AND NOT EXISTS (
@@ -55,14 +67,16 @@ async function suggestPeople(viewerId, take) {
   if (!rows.length) return [];
 
   const users = await prisma.user.findMany({
-    where: { id: { in: [viewerId, ...rows.map((r) => r.id)] }, deletedAt: null },
+    where: { id: { in: rows.map((r) => r.id) } },
     select: { id: true, name: true, imageUrl: true, city: true, birthDate: true },
   });
   const byId = new Map(users.map((u) => [u.id, u]));
-  const viewerIsMinor = isMinor(byId.get(viewerId)?.birthDate);
   return rows
     .map((r) => byId.get(r.id))
-    .filter((u) => u && isMinor(u.birthDate) === viewerIsMinor)
+    .filter((u) => {
+      const age = u ? getAgeInJerusalem(u.birthDate) : null;
+      return age !== null && (age < ADULT_AGE) === viewerIsMinor;
+    })
     .slice(0, take);
 }
 

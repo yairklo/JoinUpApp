@@ -1,8 +1,9 @@
 "use client";
 
-import React, { createContext, useContext, useState, ReactNode, useEffect, useCallback, useMemo } from "react";
+import React, { createContext, useContext, useState, ReactNode, useEffect, useCallback, useMemo, useRef } from "react";
 import { useUser } from "@clerk/nextjs";
 import { ChatMessage } from "@/components/types";
+import { useSocket } from "@/context/SocketContext";
 import { useAuthTokenRef } from "@/hooks/useAuthTokenRef";
 import { publicDisplayName } from "@/utils/publicName";
 
@@ -114,6 +115,8 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     const [loadingChats, setLoadingChats] = useState(false);
     const [totalUnread, setTotalUnread] = useState(0);
     const [messagesCache, setMessagesCache] = useState<Record<string, ChatMessage[]>>({});
+
+    const { socket } = useSocket();
 
     const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3005";
 
@@ -237,8 +240,39 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
         return mapHistory(await res.json(), chatId);
     }, [getTokenRef, API_BASE]);
 
+    // Edits and deletes also apply to cached rooms. The cache is never refetched, so without this a
+    // chat reopened in the same session showed the text from before the edit or delete.
+    useEffect(() => {
+        if (!socket) return;
+        const patch = (payload: { id: string | number; roomId?: string }, change: Partial<ChatMessage>) => {
+            const chatId = payload.roomId;
+            if (!chatId) return;
+            setMessagesCache((prev) => prev[chatId]
+                ? { ...prev, [chatId]: prev[chatId].map((m) => (String(m.id) === String(payload.id) ? { ...m, ...change } : m)) }
+                : prev);
+        };
+        const onUpdated = (p: { id: string; roomId?: string; text: string }) => patch(p, { text: p.text, isEdited: true });
+        const onDeleted = (p: { id: string; roomId?: string }) => patch(p, { isDeleted: true, text: "[Content Removed]", status: "rejected" });
+        socket.on("messageUpdated", onUpdated);
+        socket.on("messageDeleted", onDeleted);
+        return () => {
+            socket.off("messageUpdated", onUpdated);
+            socket.off("messageDeleted", onDeleted);
+        };
+    }, [socket]);
+
     // 3. Socket Update Handler (CRITICAL FIX: Updates Cache too)
+    // Several ChatList instances can be mounted at once (navbar, chats page, floating widget) and
+    // each forwards the same socket event, so count every message once.
+    const seenMessageIdsRef = useRef<Set<string>>(new Set());
     const updateChatList = useCallback((newMessage: any) => {
+        if (newMessage.id !== undefined && newMessage.id !== null) {
+            const seen = seenMessageIdsRef.current;
+            const key = String(newMessage.id);
+            if (seen.has(key)) return;
+            seen.add(key);
+            if (seen.size > 500) seen.delete(seen.values().next().value as string);
+        }
         // A. Update the Chat List (Preview & Order)
         setChats(prevChats => {
             const chatIndex = prevChats.findIndex(c => c.id === newMessage.chatId || c.id === newMessage.roomId);

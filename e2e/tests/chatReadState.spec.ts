@@ -46,6 +46,7 @@ test("group chat: send, edit and delete reach the others live, and unread is per
     await bubble(sender, text).hover();
     await bubble(sender, text).getByTestId("message-actions").click();
     await sender.getByTestId(action).click();
+    if (action === "delete-message") await sender.getByRole("alertdialog").getByRole("button", { name: "מחיקה" }).click();
   };
 
   await compose("הודעה ראשונה לבדיקה");
@@ -68,6 +69,24 @@ test("group chat: send, edit and delete reach the others live, and unread is per
   await act("הודעה אחרי עריכה", "delete-message");
   await expect(bubble(reader, "הודעה אחרי עריכה")).toHaveCount(0);
   await expect(reader.getByText("הודעה זו נמחקה").first()).toBeVisible();
+
+  // Reopening the chat in the same session shows cached history: it must have the edit and delete too.
+  const openInWidget = async (page: Page) => {
+    await page.getByRole("button", { name: "צ'אטים" }).click();
+    await page.getByRole("tab", { name: "משחקים" }).click();
+    await page.getByTestId(`chat-row-${chatId}`).click();
+  };
+  await sender.goto("/games");
+  await openInWidget(sender);
+  await expect(sender.getByText("הודעה זו נמחקה").first()).toBeVisible();
+  await sender.getByTestId("chat-input").fill("הודעה מהחלון הצף");
+  await sender.getByTestId("chat-send").click();
+  await act("הודעה מהחלון הצף", "delete-message");
+  await expect(bubble(sender, "הודעה מהחלון הצף")).toHaveCount(0);
+  await sender.getByRole("button", { name: "צ'אטים" }).click();
+  await openInWidget(sender);
+  await expect(sender.getByTestId("chat-composer")).toBeVisible();
+  await expect(bubble(sender, "הודעה מהחלון הצף")).toHaveCount(0);
 
   // Once the third member opens the room, their own badge clears and stays cleared.
   await openRoom(away, room);

@@ -1,6 +1,7 @@
 import GuestRosterPanel from "@/components/GuestRosterPanel";
 import GameLiveSection from "@/components/GameLiveSection";
 import { auth } from "@clerk/nextjs/server";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import GameActions from "@/components/GameActions";
 import GuestJoinBar from "@/components/GuestJoinBar";
@@ -93,7 +94,7 @@ type Game = {
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3005";
 
-type FetchGameResult = { game: Game } | { friendsOnly: true } | { signInRequired: true } | null;
+type FetchGameResult = { game: Game } | { friendsOnly: true } | { signInRequired: true } | { unavailable: true } | null;
 
 async function fetchGame(id: string, token?: string | null): Promise<FetchGameResult> {
   try {
@@ -111,6 +112,8 @@ async function fetchGame(id: string, token?: string | null): Promise<FetchGameRe
       const body = await res.json().catch(() => ({}));
       return body?.code === "GAME_FRIENDS_ONLY" ? { friendsOnly: true } : null;
     }
+    // Rate limited or down is not "no such game": the error page offers a retry.
+    if (res.status === 429 || res.status >= 500) return { unavailable: true };
     if (!res.ok) return null;
     const game = await res.json();
     if (game && game.start) {
@@ -122,15 +125,23 @@ async function fetchGame(id: string, token?: string | null): Promise<FetchGameRe
     }
     return { game };
   } catch (e) {
-    return null;
+    return { unavailable: true };
   }
 }
 
-// Fetched without a token on purpose: link previews are public and cached. A friends-only or
-// missing game answers with an error here and keeps the site's generic title.
+// One API request per page view, shared by generateMetadata and the page itself.
+const loadGame = cache(async (id: string) => {
+  const { getToken, userId } = await auth();
+  // Public games are viewable signed-out (shared links); the API returns a sanitized guest view.
+  const token = userId ? await getToken().catch(() => null) : null;
+  return { userId: userId || "", result: await fetchGame(id, token) };
+});
+
+// Link-preview bots are signed out, so what they cache is the guest view. A friends-only, missing
+// or unavailable game keeps the site's generic title.
 export async function generateMetadata(props: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await props.params;
-  const result = await fetchGame(id);
+  const { result } = await loadGame(id).catch(() => ({ result: null }));
   return result && "game" in result ? gameShareMetadata(result.game) : {};
 }
 
@@ -138,11 +149,7 @@ export default async function GameDetails(props: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await props.params;
-  const { getToken, userId: authUserId } = await auth();
-  // Public games are viewable signed-out (shared links); the API returns a sanitized guest view.
-  const token = authUserId ? await getToken().catch(() => null) : null;
-  const result = await fetchGame(id, token);
-  const userId = authUserId || "";
+  const { userId, result } = await loadGame(id);
 
   if (result && "signInRequired" in result) {
     // redirect() throws, so it stays outside fetchGame's try/catch.
@@ -164,6 +171,8 @@ export default async function GameDetails(props: {
       </Container>
     );
   }
+
+  if (result && "unavailable" in result) throw new Error("Game API unavailable");
 
   const game = result?.game;
   if (!game) {

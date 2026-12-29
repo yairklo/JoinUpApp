@@ -31,8 +31,8 @@ function spotsText(game: ShareableGame): string | null {
 
 /**
  * Title, text and image for the preview card a shared game link gets in WhatsApp and the like.
- * `game` must come from an anonymous request: previews are cached and shown to anyone who has
- * the link, so nothing viewer-specific or friends-only may end up here.
+ * Previews are cached and shown to anyone who has the link. The bots that build them are signed out,
+ * so the API gives them the guest view; do not add viewer-specific fields here all the same.
  */
 export function gameShareMetadata(game: ShareableGame): Metadata {
   const sport = game.sport ? SPORT_MAPPING[game.sport] : undefined;

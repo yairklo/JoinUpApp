@@ -16,6 +16,8 @@ interface ConfirmDialogProps {
     cancelLabel?: string;
     /** Destructive actions are red, and the Cancel button (not the destructive one) has initial focus. */
     destructive?: boolean;
+    /** Above MUI's default, for a dialog opened from the floating chat window. */
+    zIndex?: number;
     onConfirm: () => void;
     onClose: () => void;
 }
@@ -32,6 +34,7 @@ export default function ConfirmDialog({
     confirmLabel,
     cancelLabel = "ביטול",
     destructive = false,
+    zIndex,
     onConfirm,
     onClose,
 }: ConfirmDialogProps) {
@@ -48,6 +51,7 @@ export default function ConfirmDialog({
             role="alertdialog"
             aria-labelledby={titleId}
             aria-describedby={descId}
+            sx={zIndex ? { zIndex } : undefined}
         >
             <DialogTitle id={titleId}>{title}</DialogTitle>
             <DialogContent>

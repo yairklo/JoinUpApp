@@ -449,7 +449,8 @@ async function joinIdentityRooms(socket) {
       where: { id: socket.userId },
       select: { id: true, name: true, city: true },
     });
-    if (!user) return;
+    // Gone while the query ran: announcing "online" now would never be taken back.
+    if (!user || socket.connected === false) return;
     socket.profileName = publicDisplayName(user.name, null);
     // City room for local game updates
     if (user.city) socket.join(`city_${user.city}`);
@@ -458,6 +459,25 @@ async function joinIdentityRooms(socket) {
   } catch (e) {
     console.error("Socket auto-join error:", e);
   }
+}
+
+const PROFILE_NAME_RETRY_MS = 30_000;
+
+/**
+ * Stored display name for this connection. Missing when the socket connected before the user's row
+ * existed or that read failed, so it is looked up again, at most once per PROFILE_NAME_RETRY_MS.
+ */
+async function storedDisplayName(socket) {
+  if (!socket.profileName && !(socket.profileNameRetryAt > Date.now())) {
+    socket.profileNameRetryAt = Date.now() + PROFILE_NAME_RETRY_MS;
+    try {
+      const user = await prisma.user.findUnique({ where: { id: String(socket.userId) }, select: { name: true } });
+      socket.profileName = publicDisplayName(user?.name, null);
+    } catch (e) {
+      console.error('[typing] display name lookup failed:', e.message);
+    }
+  }
+  return socket.profileName || 'משתמש';
 }
 
 io.on('connection', async (socket) => {
@@ -1026,10 +1046,10 @@ io.on('connection', async (socket) => {
     if (!rid) return;
     // "stopped typing" is never dropped, or the indicator would stick on the other side.
     if (isTyping && !allowTyping()) return;
-    // Only the stored name, loaded once per connection. The client's `userName` is ignored: it could
-    // impersonate another member, also in the moment before the profile has been read.
+    // Only the stored name. The client's `userName` is ignored: it could impersonate another
+    // member, also in the moment before the profile has been read.
     await identityReady;
-    const name = socket.profileName || 'משתמש';
+    const name = await storedDisplayName(socket);
     if (!(await checkChatPermission(socket.userId, String(rid)))) return;
     // Either direction, and a failed lookup: the other side hears nothing.
     const typingGate = await readPrivateChatBlock(socket.userId, String(rid));

@@ -684,6 +684,21 @@ async function findCityGameRecipients(game, excludeIds) {
 const MAX_CITY_ANNOUNCEMENTS_PER_DAY = 10;
 
 /**
+ * City announcements an organizer has caused in the last 24h, this one included. A new group is one
+ * announcement however many dates it has. Friends-only games and the weekly job's extra dates for
+ * an existing group are never announced, so they do not count.
+ */
+async function countRecentAnnouncements(organizerId) {
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const base = { organizerId, createdAt: { gte: since }, OR: [{ isFriendsOnly: false }, { friendsOnlyUntil: { lte: new Date() } }] };
+  const [single, groups] = await Promise.all([
+    prisma.game.count({ where: { ...base, seriesId: null } }),
+    prisma.game.groupBy({ by: ['seriesId'], where: { ...base, series: { is: { createdAt: { gte: since } } } } }),
+  ]);
+  return single + groups.length;
+}
+
+/**
  * Fire-and-forget fan-out after a game is created: friends of the creator get FRIEND_NEW_GAME;
  * if the game is public, everyone else in the city (per their filters) gets NEW_GAME_IN_CITY.
  * Each recipient's category switches and mutes are enforced in NotificationService.
@@ -713,10 +728,7 @@ async function notifyNetworkOfNewGame(game, creatorUser, io, { excludeIds = [], 
   // window is still open isn't re-announced when it expires — out of scope for now.
   if (!includeCity || !game.field?.city || !isPubliclyVisible(game)) return;
   // One account must not be able to flood a city, through any entry point (REST or MCP).
-  const recentGames = await prisma.game.count({
-    where: { organizerId: creatorUser.id, createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
-  });
-  if (recentGames > MAX_CITY_ANNOUNCEMENTS_PER_DAY) return;
+  if (await countRecentAnnouncements(creatorUser.id) > MAX_CITY_ANNOUNCEMENTS_PER_DAY) return;
   const cityRecipients = await findCityGameRecipients(game, [...exclude, ...friendIds]);
   if (cityRecipients.length) {
     const c = notifCopy.newGameInCity({ name: resolvedName, game });

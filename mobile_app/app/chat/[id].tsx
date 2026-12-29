@@ -156,7 +156,7 @@ export default function ChatScreen() {
             [
                 { text: t('common.cancel', 'ביטול'), style: 'cancel' },
                 {
-                    text: t('chat.blockUser', 'חסום משתמש'),
+                    text: t('chat.blockUser', 'חסימת משתמש'),
                     style: 'destructive',
                     onPress: async () => {
                         try {

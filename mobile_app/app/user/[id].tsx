@@ -84,7 +84,7 @@ export default function UserProfileScreen() {
             t('profile.blockConfirmBody', 'לא תראו יותר הודעות ותגובות מהמשתמש הזה, והוא לא יוכל לשלוח לכם הודעות או בקשות חברות. אפשר לבטל את החסימה בכל עת.'),
             [
                 { text: t('common.cancel', 'ביטול'), style: 'cancel' },
-                { text: t('profile.block', 'חסום משתמש'), style: 'destructive', onPress: doToggle },
+                { text: t('profile.block', 'חסימת משתמש'), style: 'destructive', onPress: doToggle },
             ]
         );
     };
@@ -357,7 +357,7 @@ export default function UserProfileScreen() {
                         <TouchableOpacity accessibilityRole="button" onPress={handleToggleBlock} disabled={actionLoading} className="flex-row items-center py-2">
                             <FontAwesome name="ban" size={14} color={isBlocked ? '#6b7280' : '#ef4444'} style={{ marginRight: 6 }} />
                             <Text className={isBlocked ? 'text-gray-600 dark:text-cyber-muted font-semibold' : 'text-red-500 font-semibold'}>
-                                {isBlocked ? t('profile.unblock', 'בטל חסימה') : t('profile.block', 'חסום משתמש')}
+                                {isBlocked ? t('profile.unblock', 'בטל חסימה') : t('profile.block', 'חסימת משתמש')}
                             </Text>
                         </TouchableOpacity>
                     )}

@@ -160,6 +160,8 @@ export function useChatLogic({ roomId, chatName }: UseChatLogicProps) {
     const [hasOlder, setHasOlder] = useState(false);
     const [olderStatus, setOlderStatus] = useState<"idle" | "loading" | "error">("idle");
     const loadingOlderRef = useRef(false);
+    const roomIdRef = useRef(roomId);
+    roomIdRef.current = roomId;
 
     const handleLoadOlder = async () => {
         const oldest = messagesRef.current.find(m => m.status !== 'failed' && m.status !== 'pending');
@@ -168,6 +170,7 @@ export function useChatLogic({ roomId, chatName }: UseChatLogicProps) {
         setOlderStatus("loading");
         try {
             const older = await loadOlderMessages(roomId, String(oldest.id));
+            if (roomIdRef.current !== roomId) return; // the user moved to another chat meanwhile
             setHasOlder(older.length >= HISTORY_PAGE_SIZE);
             setMessages(prev => {
                 const known = new Set(prev.map(m => String(m.id)));

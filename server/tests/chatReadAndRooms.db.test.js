@@ -157,6 +157,19 @@ describe('typing shows the stored name only', () => {
   test('typing before the profile has loaded waits for it', async () => {
     expect(await typed(A)).toEqual([['typing', A], ['typing:start', A]]);
   });
+  test('a name that was missing at connect is picked up later in the same connection', async () => {
+    const relayed = [];
+    const spy = jest.spyOn(prisma.user, 'findUnique').mockResolvedValueOnce(null);
+    try {
+      const { handlers, socket, ready } = connectSync(A);
+      await ready;
+      socket.to = () => ({ emit: (event, payload) => relayed.push(payload.userName) });
+      await handlers.typing({ roomId: ROOM, isTyping: true, userName: 'The Organizer' });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(relayed).toEqual([A, A]);
+  });
   test('without a readable profile the name is neutral, not the client\'s', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     expect(await typed(A, 'fail')).toEqual([['typing', 'משתמש'], ['typing:start', 'משתמש']]);
