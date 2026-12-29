@@ -46,7 +46,7 @@ export default function GameCard({ game, isJoined, children, titleLines = 2 }: G
     const barColor = isFull ? '#ef4444' : almostFull ? '#f59e0b' : theme.base;
 
     return (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
             testID={`game-card-${game.id}`}
             activeOpacity={0.92}
             onPress={() => router.push(`/game/${game.id}`)}

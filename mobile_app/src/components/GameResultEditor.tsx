@@ -334,7 +334,7 @@ function EditorBody({
                             />
                         </View>
                     ) : null}
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityLabel={t('a11y.playerStats', 'סטטיסטיקה של {{name}}', { name: p.name })}
                         onPress={() => setExpanded(open ? null : p.userId)}
                         accessibilityRole="button"
                         accessibilityState={{ expanded: open }}

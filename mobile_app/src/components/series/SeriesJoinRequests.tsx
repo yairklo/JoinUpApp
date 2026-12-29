@@ -65,10 +65,10 @@ export default function SeriesJoinRequests({ seriesId, onApproved }: { seriesId:
                         <ActivityIndicator />
                     ) : (
                         <View className="flex-row gap-2">
-                            <TouchableOpacity onPress={() => decide(r.userId, true)} className="bg-brand px-3 py-2 rounded-lg">
+                            <TouchableOpacity accessibilityRole="button" onPress={() => decide(r.userId, true)} className="bg-brand px-3 py-2 rounded-lg">
                                 <Text className="text-white font-bold text-sm">{t('game.approve')}</Text>
                             </TouchableOpacity>
-                            <TouchableOpacity onPress={() => decide(r.userId, false)} className="bg-gray-100 px-3 py-2 rounded-lg">
+                            <TouchableOpacity accessibilityRole="button" onPress={() => decide(r.userId, false)} className="bg-gray-100 px-3 py-2 rounded-lg">
                                 <Text className="text-gray-700 font-bold text-sm">{t('game.reject')}</Text>
                             </TouchableOpacity>
                         </View>

@@ -64,7 +64,7 @@ export default function FeedbackScreen() {
                     {TYPES.map((opt, idx) => {
                         const active = type === opt.value;
                         return (
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 key={opt.value}
                                 onPress={() => setType(opt.value)}
                                 className={`flex-row items-center justify-between px-4 py-3 ${idx > 0 ? 'border-t border-gray-50 dark:border-cyber-border' : ''}`}
@@ -90,7 +90,7 @@ export default function FeedbackScreen() {
                 />
                 <Text className="text-gray-400 dark:text-cyber-muted text-xs mb-6">{message.length}/{MAX_MESSAGE_LENGTH}</Text>
 
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                     onPress={handleSubmit}
                     disabled={submitting || !message.trim()}
                     className="bg-brand rounded-2xl py-4 items-center mt-2"

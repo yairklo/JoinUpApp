@@ -64,7 +64,7 @@ export default function LeaveGameButton({
 
     return (
         <>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
             onPress={handleLeave}
             disabled={loading}
             className={`flex-row items-center justify-center p-3 rounded-xl border border-red-100 ${loading ? 'bg-red-50' : 'bg-red-50'}`}

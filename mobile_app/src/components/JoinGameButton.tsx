@@ -161,7 +161,7 @@ export default function JoinGameButton({
                     {t('game.waitlistOfferSpotAvailable', 'התפנה מקום במשחק! המקום שמור לך.')}
                 </Text>
                 <View className="flex-row gap-2">
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                         onPress={() => confirmWaitlist(true)}
                         disabled={loading}
                         className={`flex-1 flex-row items-center justify-center p-3 rounded-xl ${loading ? 'bg-green-400' : 'bg-green-600'}`}
@@ -172,7 +172,7 @@ export default function JoinGameButton({
                             <Text numberOfLines={1} className="text-white font-bold text-sm">{t('game.confirmJoin', 'אישור הצטרפות')}</Text>
                         )}
                     </TouchableOpacity>
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                         onPress={() => confirmWaitlist(false)}
                         disabled={loading}
                         className={`flex-1 flex-row items-center justify-center p-3 rounded-xl ${loading ? 'bg-red-400' : 'bg-red-600'}`}
@@ -257,7 +257,7 @@ export default function JoinGameButton({
             : t("game.join");
 
     return (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
             testID="game-join-button"
             onPress={join}
             disabled={loading}

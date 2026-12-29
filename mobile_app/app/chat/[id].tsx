@@ -25,14 +25,14 @@ export default function ChatScreen() {
 
     const {
         state: {
-            messages, isLoading, inputValue, effectiveChatName,
+            messages, isLoading, olderStatus, inputValue, effectiveChatName,
             typingUsers, replyToMessage, editingMessage, isOtherUserOnline,
             avatarByUserId, nameByUserId, otherUserId, isPrivate
         },
         actions: {
             handleSendMessage, setInputValue, setReplyToMessage,
             setEditingMessage, handleDelete, handleReact, handleRetryMessage, handleDiscardMessage,
-            handleTyping, handleStopTyping
+            handleTyping, handleStopTyping, handleLoadOlder
         }
     } = useChatLogic({ roomId: id, chatName: typeof name === 'string' ? name : Array.isArray(name) ? name[0] : undefined });
 
@@ -239,7 +239,7 @@ export default function ChatScreen() {
                     <Ionicons name="arrow-back" size={26} color="#111827" />
                 </TouchableOpacity>
 
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                     className="flex-row items-center flex-1"
                     disabled={!isPrivate || !otherUserId}
                     onPress={() => otherUserId && handlePressUser(otherUserId)}
@@ -275,6 +275,23 @@ export default function ChatScreen() {
                     inverted
                     keyExtractor={keyExtractor}
                     renderItem={renderMessage}
+                    // Inverted: the "end" is the top of the screen, where older messages go.
+                    onEndReached={handleLoadOlder}
+                    onEndReachedThreshold={0.5}
+                    ListFooterComponent={olderStatus === 'idle' ? null : (
+                        <TouchableOpacity
+                            disabled={olderStatus === 'loading'}
+                            onPress={handleLoadOlder}
+                            accessibilityRole="button"
+                            className="items-center justify-center min-h-[44px]"
+                        >
+                            <Text className="text-sm text-gray-500 dark:text-cyber-muted">
+                                {olderStatus === 'loading'
+                                    ? t('chat.loadingOlder', 'טוען הודעות קודמות…')
+                                    : t('chat.loadOlderFailed', 'טעינת ההודעות נכשלה. לחצו לניסיון נוסף')}
+                            </Text>
+                        </TouchableOpacity>
+                    )}
                     contentContainerStyle={{ paddingVertical: 20, flexGrow: 1 }}
                     ListEmptyComponent={
                         // Inverted lists flip their children, so counter-flip on both axes to render upright

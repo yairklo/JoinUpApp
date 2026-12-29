@@ -97,6 +97,7 @@ export default function GameDetailsScreen() {
     // Friends-only game whose link is blocked for this viewer (403 GAME_FRIENDS_ONLY).
     const [friendsOnlyLocked, setFriendsOnlyLocked] = useState(false);
     const [actionLoading, setActionLoading] = useState(false);
+    const [pastHero, setPastHero] = useState(false);
 
     // Provide default values to hook, will update when game loads
     const series = useSeriesLogic({
@@ -381,7 +382,11 @@ export default function GameDetailsScreen() {
 
     return (
         <SafeAreaView edges={['top']} className="flex-1 bg-gray-50 dark:bg-cyber-bg">
-            <ScrollView className="flex-1 bg-gray-50 dark:bg-cyber-bg">
+            <ScrollView
+                className="flex-1 bg-gray-50 dark:bg-cyber-bg"
+                scrollEventThrottle={32}
+                onScroll={(e) => setPastHero(e.nativeEvent.contentOffset.y > HERO_HEIGHT - insets.top - 60)}
+            >
                 {/* Hero */}
                 <SportCover sport={game.sport} height={HERO_HEIGHT}>
                     <View className="flex-1 justify-end px-5 pb-5">
@@ -399,7 +404,7 @@ export default function GameDetailsScreen() {
                         >
                             {game.title || game.field?.name || game.fieldName || t('game.details')}
                         </Text>
-                        <TouchableOpacity
+                        <TouchableOpacity accessibilityRole="button"
                             disabled={!game.fieldId}
                             onPress={() => game.fieldId && router.push(`/field/${game.fieldId}`)}
                             className="flex-row items-center mt-1 self-start"
@@ -454,7 +459,7 @@ export default function GameDetailsScreen() {
                                 : t('game.waitlistOfferSpotReserved', "המקום שמור לך. עליך לאשר את ההצטרפות כדי לתפוס אותו.")}
                         </Text>
                         <View className="flex-row gap-3">
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 onPress={() => handleWaitlistConfirm(true)}
                                 disabled={actionLoading}
                                 className={`flex-1 p-4 rounded-xl items-center ${actionLoading ? 'bg-green-400' : 'bg-green-600'}`}
@@ -465,7 +470,7 @@ export default function GameDetailsScreen() {
                                     <Text className="text-white font-bold text-base">{t('game.confirmJoin', 'אישור הצטרפות')}</Text>
                                 )}
                             </TouchableOpacity>
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 onPress={() => handleWaitlistConfirm(false)}
                                 disabled={actionLoading}
                                 className={`flex-1 p-4 rounded-xl items-center border border-red-300 bg-white dark:bg-cyber-card`}
@@ -517,7 +522,7 @@ export default function GameDetailsScreen() {
 
                 {/* Utility Actions Section */}
                 <View className="mx-4 mt-3 mb-4 bg-white dark:bg-cyber-card rounded-2xl p-4 flex-row justify-around border border-gray-100 dark:border-cyber-border">
-                    <TouchableOpacity 
+                    <TouchableOpacity accessibilityRole="button" 
                         className="items-center"
                         onPress={() => {
                             Share.share({
@@ -551,7 +556,7 @@ export default function GameDetailsScreen() {
                         }}
                     />
 
-                    <TouchableOpacity 
+                    <TouchableOpacity accessibilityRole="button" 
                         className="items-center"
                         onPress={() => {
                             const startDate = tryParseJerusalemTimeToUTC(game.date, game.time || '00:00') ?? new Date();
@@ -639,7 +644,7 @@ export default function GameDetailsScreen() {
                                                             const p = game.participants?.find(part => part.id === pid);
                                                             if (!p) return null;
                                                             return (
-                                                                <TouchableOpacity key={pid} onPress={() => router.push(`/user/${p.id}`)} className="mr-3 mb-2 items-center w-12">
+                                                                <TouchableOpacity accessibilityRole="button" key={pid} onPress={() => router.push(`/user/${p.id}`)} className="mr-3 mb-2 items-center w-12">
                                                                     <SafeImage source={{ uri: p.avatar || "https://ui-avatars.com/api/?name=" + p.name }} className="w-10 h-10 rounded-full bg-gray-200 dark:bg-cyber-border mb-1" />
                                                                     <Text className="text-[10px] text-center text-gray-600 dark:text-cyber-muted" numberOfLines={1}>{p.name?.split(' ')[0]}</Text>
                                                                 </TouchableOpacity>
@@ -655,7 +660,7 @@ export default function GameDetailsScreen() {
                                                 <Text className="font-bold text-gray-500 dark:text-cyber-muted mb-2">{t('game.unassignedBench', 'לא שובצו')} ({bench.length})</Text>
                                                 <View className="flex-row flex-wrap">
                                                     {bench.map(p => (
-                                                        <TouchableOpacity key={p.id} onPress={() => router.push(`/user/${p.id}`)} className="mr-3 mb-2 items-center w-12">
+                                                        <TouchableOpacity accessibilityRole="button" key={p.id} onPress={() => router.push(`/user/${p.id}`)} className="mr-3 mb-2 items-center w-12">
                                                             <SafeImage source={{ uri: p.avatar || "https://ui-avatars.com/api/?name=" + p.name }} className="w-10 h-10 rounded-full bg-gray-200 dark:bg-cyber-border mb-1" />
                                                             <Text className="text-[10px] text-center text-gray-600 dark:text-cyber-muted" numberOfLines={1}>{p.name?.split(' ')[0]}</Text>
                                                         </TouchableOpacity>
@@ -668,7 +673,7 @@ export default function GameDetailsScreen() {
                             })() : (
                         <View className="flex-row flex-wrap">
                             {game.participants?.map((p) => (
-                                <TouchableOpacity key={p.id} onPress={() => router.push(`/user/${p.id}`)} className="ml-4 mb-4 items-center w-16">
+                                <TouchableOpacity accessibilityRole="button" key={p.id} onPress={() => router.push(`/user/${p.id}`)} className="ml-4 mb-4 items-center w-16">
                                     <SafeImage
                                         source={{ uri: p.avatar || "https://www.gravatar.com/avatar/00000000000000000000000000000000?d=mp&f=y" }}
                                         className="w-12 h-12 rounded-full bg-gray-200 dark:bg-cyber-border mb-1"
@@ -754,10 +759,22 @@ export default function GameDetailsScreen() {
                 <View className="h-6" />
             </ScrollView>
 
-            {/* Floating back button over the hero */}
-            <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 10, start: 16 }}>
-                <BackButton variant="overlay" />
-            </View>
+            {/* Back button: floats over the hero, then sits in a solid bar so it never covers content */}
+            {pastHero ? (
+                <View
+                    className="absolute top-0 start-0 end-0 flex-row items-center gap-3 px-4 pb-2 bg-white dark:bg-cyber-card border-b border-gray-100 dark:border-cyber-border"
+                    style={{ paddingTop: insets.top + 6 }}
+                >
+                    <BackButton />
+                    <Text className="flex-1 text-base font-bold text-gray-900 dark:text-cyber-text" numberOfLines={1}>
+                        {game.title || game.fieldName}
+                    </Text>
+                </View>
+            ) : (
+                <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 10, start: 16 }}>
+                    <BackButton variant="overlay" />
+                </View>
+            )}
 
             {/* Sticky primary CTA — waitlist offer CTAs live in the top banner only */}
             {(isCancelled || !isWaitlistOfferPending) && (
@@ -773,7 +790,7 @@ export default function GameDetailsScreen() {
                         </View>
                     ) : isParticipant ? (
                         <View className="flex-row gap-3">
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 testID="game-open-chat"
                                 onPress={() => router.push({
                                     pathname: '/chat/[id]',
@@ -788,7 +805,7 @@ export default function GameDetailsScreen() {
                                 <Text className="text-white font-bold text-[16px]">{t('game.openChat', 'פתח צ\'אט')}</Text>
                             </TouchableOpacity>
 
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 onPress={handleעזוב}
                                 disabled={actionLoading}
                                 className="h-[52px] px-5 rounded-2xl items-center justify-center border border-red-200 bg-white dark:bg-cyber-card"
@@ -807,7 +824,7 @@ export default function GameDetailsScreen() {
                                 {!!lotteryCopy.detail && (
                                     <Text className="text-gray-600 dark:text-cyber-muted text-[13px] text-center mt-1 mb-2">{lotteryCopy.detail}</Text>
                                 )}
-                                <TouchableOpacity
+                                <TouchableOpacity accessibilityRole="button"
                                     onPress={handleעזוב}
                                     disabled={actionLoading}
                                     className="h-[52px] rounded-2xl items-center justify-center border border-red-200 bg-white dark:bg-cyber-card"
@@ -820,7 +837,7 @@ export default function GameDetailsScreen() {
                             <View className="flex-1 min-h-[52px] px-3 py-2 rounded-2xl items-center justify-center bg-gray-100 dark:bg-cyber-border">
                                 <Text className="text-gray-700 dark:text-cyber-text font-bold text-[14px] text-center">{t('game.waitlistStatus', 'הרשמת כמחליף (ברשימת המתנה)')}</Text>
                             </View>
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 onPress={handleעזוב}
                                 disabled={actionLoading}
                                 className="h-[52px] px-4 rounded-2xl items-center justify-center border border-red-200 bg-white dark:bg-cyber-card"
@@ -844,7 +861,7 @@ export default function GameDetailsScreen() {
                             </Text>
                         </View>
                     ) : (
-                        <TouchableOpacity
+                        <TouchableOpacity accessibilityRole="button"
                             testID="game-join-button"
                             onPress={handleJoin}
                             disabled={actionLoading}
@@ -885,19 +902,19 @@ export default function GameDetailsScreen() {
                     <View className="bg-white dark:bg-cyber-card rounded-t-3xl p-6 h-[70%]" style={{ paddingBottom: insets.bottom + 24 }}>
                         <View className="flex-row justify-between items-center mb-6">
                             <Text className="text-xl font-bold text-gray-800 dark:text-cyber-text">{t('series.createGroup', 'צור קבוצה')}</Text>
-                            <TouchableOpacity onPress={() => series.actions.setOpen(false)}>
+                            <TouchableOpacity accessibilityRole="button" onPress={() => series.actions.setOpen(false)}>
                                 <Text className="text-brand font-bold">{t('common.cancel', 'ביטול')}</Text>
                             </TouchableOpacity>
                         </View>
 
                         <View className="flex-row mb-6 bg-gray-100 dark:bg-cyber-border p-1 rounded-lg">
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 onPress={() => series.actions.setTabValue(0)}
                                 className={`flex-1 p-2 rounded-md items-center ${series.state.tabValue === 0 ? 'bg-white dark:bg-cyber-card shadow-sm' : ''}`}
                             >
                                 <Text className={`font-bold ${series.state.tabValue === 0 ? 'text-brand' : 'text-gray-500 dark:text-cyber-muted'}`}>{t('series.weekly', 'שבועי')}</Text>
                             </TouchableOpacity>
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 onPress={() => series.actions.setTabValue(1)}
                                 className={`flex-1 p-2 rounded-md items-center ${series.state.tabValue === 1 ? 'bg-white dark:bg-cyber-card shadow-sm' : ''}`}
                             >
@@ -924,7 +941,7 @@ export default function GameDetailsScreen() {
 
                         <View className="flex-1" />
 
-                        <TouchableOpacity
+                        <TouchableOpacity accessibilityRole="button"
                             onPress={series.actions.handleMakeRecurring}
                             disabled={series.state.loading}
                             className={`p-4 rounded-xl items-center mb-6 ${series.state.loading ? 'bg-gray-400' : 'bg-brand'}`}

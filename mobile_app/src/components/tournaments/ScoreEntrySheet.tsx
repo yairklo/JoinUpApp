@@ -302,7 +302,7 @@ export default function ScoreEntrySheet({ open, tournament, match, onClose, onSa
     return (
         <Modal visible={open && !!match} transparent animationType="slide" onRequestClose={() => !busy && onClose()} statusBarTranslucent>
             <View className="flex-1 justify-end bg-black/40">
-                <Pressable className="flex-1" onPress={() => !busy && onClose()} accessibilityLabel={t('common.close') as string} />
+                <Pressable accessibilityRole="button" className="flex-1" onPress={() => !busy && onClose()} accessibilityLabel={t('common.close') as string} />
                 <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
                     <View
                         testID="score-sheet"

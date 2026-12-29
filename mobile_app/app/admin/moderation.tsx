@@ -196,13 +196,13 @@ export default function AdminModerationScreen() {
                                 <Text className="text-gray-700 text-sm">{flag.comment.text}</Text>
                                 <Text className="text-gray-400 text-xs">דווח ע&quot;י {flag.reporter.name || flag.reporter.id}</Text>
                                 <View className="flex-row" style={{ gap: 14 }}>
-                                    <TouchableOpacity onPress={() => dismissComment(flag)} disabled={busyId === flag.id}>
+                                    <TouchableOpacity accessibilityRole="button" onPress={() => dismissComment(flag)} disabled={busyId === flag.id}>
                                         <Text className="text-gray-600 text-xs font-bold">התעלם</Text>
                                     </TouchableOpacity>
-                                    <TouchableOpacity onPress={() => deleteComment(flag)} disabled={busyId === flag.id}>
+                                    <TouchableOpacity accessibilityRole="button" onPress={() => deleteComment(flag)} disabled={busyId === flag.id}>
                                         <Text className="text-orange-700 text-xs font-bold">מחק תגובה</Text>
                                     </TouchableOpacity>
-                                    <TouchableOpacity onPress={() => toggleBlock(flag.comment.user.id, flag.comment.user.blockedFromFieldSocial)} disabled={busyId === flag.comment.user.id}>
+                                    <TouchableOpacity accessibilityRole="button" onPress={() => toggleBlock(flag.comment.user.id, flag.comment.user.blockedFromFieldSocial)} disabled={busyId === flag.comment.user.id}>
                                         <Text className={`text-xs font-bold ${flag.comment.user.blockedFromFieldSocial ? 'text-green-700' : 'text-red-700'}`}>
                                             {flag.comment.user.blockedFromFieldSocial ? 'בטל חסימה' : 'חסום משתמש'}
                                         </Text>
@@ -233,13 +233,13 @@ export default function AdminModerationScreen() {
                                 {!!flag.issue.description && <Text className="text-gray-700 text-sm">{flag.issue.description}</Text>}
                                 <Text className="text-gray-400 text-xs">דווח ע&quot;י {flag.reporter.name || flag.reporter.id}</Text>
                                 <View className="flex-row" style={{ gap: 14 }}>
-                                    <TouchableOpacity onPress={() => dismissIssue(flag)} disabled={busyId === flag.id}>
+                                    <TouchableOpacity accessibilityRole="button" onPress={() => dismissIssue(flag)} disabled={busyId === flag.id}>
                                         <Text className="text-gray-600 text-xs font-bold">התעלם</Text>
                                     </TouchableOpacity>
-                                    <TouchableOpacity onPress={() => deleteIssue(flag)} disabled={busyId === flag.id}>
+                                    <TouchableOpacity accessibilityRole="button" onPress={() => deleteIssue(flag)} disabled={busyId === flag.id}>
                                         <Text className="text-orange-700 text-xs font-bold">מחק דיווח</Text>
                                     </TouchableOpacity>
-                                    <TouchableOpacity onPress={() => toggleBlock(flag.issue.user.id, flag.issue.user.blockedFromFieldSocial)} disabled={busyId === flag.issue.user.id}>
+                                    <TouchableOpacity accessibilityRole="button" onPress={() => toggleBlock(flag.issue.user.id, flag.issue.user.blockedFromFieldSocial)} disabled={busyId === flag.issue.user.id}>
                                         <Text className={`text-xs font-bold ${flag.issue.user.blockedFromFieldSocial ? 'text-green-700' : 'text-red-700'}`}>
                                             {flag.issue.user.blockedFromFieldSocial ? 'בטל חסימה' : 'חסום משתמש'}
                                         </Text>

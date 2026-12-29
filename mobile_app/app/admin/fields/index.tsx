@@ -168,7 +168,7 @@ export default function AdminFieldsListScreen() {
                                             </View>
                                         ))}
                                         {!hasLocation && (
-                                            <TouchableOpacity
+                                            <TouchableOpacity accessibilityRole="button"
                                                 onPress={() => router.push(`/admin/fields/${field.id}`)}
                                                 className="flex-row items-center bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full"
                                             >
@@ -186,10 +186,10 @@ export default function AdminFieldsListScreen() {
                                         <Switch value={isAvailable} onValueChange={() => toggleAvailable(field)} />
                                     )}
                                     <View className="flex-row mt-2">
-                                        <TouchableOpacity onPress={() => router.push(`/admin/fields/${field.id}`)} className="p-2">
+                                        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`עריכת ${field.name}`} onPress={() => router.push(`/admin/fields/${field.id}`)} className="p-2">
                                             <FontAwesome name="pencil" size={16} color="#374151" />
                                         </TouchableOpacity>
-                                        <TouchableOpacity onPress={() => confirmDelete(field)} className="p-2">
+                                        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`מחיקת ${field.name}`} onPress={() => confirmDelete(field)} className="p-2">
                                             <FontAwesome name="trash" size={16} color="#dc2626" />
                                         </TouchableOpacity>
                                     </View>

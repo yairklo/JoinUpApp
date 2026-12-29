@@ -107,7 +107,7 @@ export default function ResultStepper({
                         style={[tabular, { minWidth: 56 }]}
                     />
                 ) : (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                         disabled={disabled || !editable}
                         onPress={() => {
                             setDraft(String(value));

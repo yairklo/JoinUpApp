@@ -71,7 +71,7 @@ export default function SeriesSection() {
             ? t(`common.days.${DAY_KEYS[s.dayOfWeek]}`, HEBREW_DAYS[s.dayOfWeek])
             : null;
         return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
                 key={s.id}
                 activeOpacity={0.9}
                 onPress={() => router.push(`/series/${s.id}`)}

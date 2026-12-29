@@ -47,7 +47,7 @@ const ChatItem = React.memo(({ item, userId, isTyping, youLabel, noMessagesLabel
     language?: string;
     onPress: () => void;
 }) => (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
         className="flex-row items-stretch px-4 min-h-[72px] bg-white dark:bg-cyber-card"
         onPress={onPress}
     >
@@ -179,7 +179,7 @@ export default function ChatsScreen() {
         <View className="flex-1 bg-gray-50 dark:bg-cyber-bg">
             {/* Custom Tabs */}
             <View className="flex-row bg-white dark:bg-cyber-card border-b border-gray-200 dark:border-white/10">
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                     className={`flex-1 py-4 items-center border-b-2 ${tabValue === 0 ? 'border-brand' : 'border-transparent'}`}
                     onPress={() => setTabValue(0)}
                 >
@@ -194,7 +194,7 @@ export default function ChatsScreen() {
                         )}
                     </View>
                 </TouchableOpacity>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                     className={`flex-1 py-4 items-center border-b-2 ${tabValue === 1 ? 'border-brand' : 'border-transparent'}`}
                     onPress={() => setTabValue(1)}
                 >

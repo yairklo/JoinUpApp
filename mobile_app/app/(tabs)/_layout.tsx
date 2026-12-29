@@ -47,7 +47,7 @@ export default function TabLayout() {
 
   const HeaderRight = useCallback(() => (
     <View className="flex-row items-center gap-2 px-4">
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.toggleTheme', 'החלפה בין מצב בהיר לכהה')}
         testID={`header-theme-${colorMode}`}
         onPress={toggleColorMode}
         className="w-8 h-8 rounded-xl bg-brand-mist dark:bg-cyber-card items-center justify-center border border-brand-pale dark:border-cyber-border"
@@ -55,7 +55,7 @@ export default function TabLayout() {
       >
         <Ionicons name={isDark ? 'sunny' : 'moon'} size={16} color={isDark ? '#facc15' : '#047857'} />
       </TouchableOpacity>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         onPress={() => changeLanguage(i18n.language === 'en' ? 'he' : 'en')}
         className="h-8 px-2 bg-brand-mist dark:bg-cyber-card rounded-xl items-center justify-center border border-brand-pale dark:border-cyber-border"
         hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}

@@ -94,7 +94,7 @@ export default function AdminFeedbackScreen() {
                                 </View>
                                 <Text className="text-gray-700 text-sm">{row.message}</Text>
                                 {row.context && <Text className="text-gray-400 text-xs">{row.context}</Text>}
-                                <TouchableOpacity onPress={() => resolve(row)} disabled={busyId === row.id} className="flex-row items-center" style={{ gap: 6 }}>
+                                <TouchableOpacity accessibilityRole="button" onPress={() => resolve(row)} disabled={busyId === row.id} className="flex-row items-center" style={{ gap: 6 }}>
                                     {busyId === row.id && <ActivityIndicator size="small" color="#059669" />}
                                     <Text className="text-brand text-xs font-bold">סמן כטופל</Text>
                                 </TouchableOpacity>

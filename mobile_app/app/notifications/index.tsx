@@ -168,7 +168,7 @@ export default function NotificationsScreen() {
                         {body}
                     </Text>
                     {item.data?.userId && (
-                        <TouchableOpacity
+                        <TouchableOpacity accessibilityRole="button"
                             className="mt-2 bg-brand-mist min-h-[44px] justify-center px-3 rounded-lg self-start border border-brand-pale"
                             onPress={(e) => {
                                 e.stopPropagation();
@@ -206,7 +206,7 @@ export default function NotificationsScreen() {
                                     <Text className="text-brand font-bold">{t('notifications.readAll')}</Text>
                                 </TouchableOpacity>
                             ) : null}
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 onPress={() => router.push('/settings/notifications' as any)}
                                 accessibilityLabel={t('notificationSettings.allSettings')}
                                 className="min-h-[44px] min-w-[44px] items-center justify-center"
@@ -223,10 +223,10 @@ export default function NotificationsScreen() {
                     <View className="m-3 p-3 rounded-xl bg-brand-mist border border-brand-pale">
                         <Text className="text-gray-800 font-bold mb-2">{t('notificationSettings.cityPromptTitle')}</Text>
                         <View className="flex-row gap-2">
-                            <TouchableOpacity onPress={() => answerCityPrompt(true)} className="bg-brand px-4 min-h-[44px] justify-center rounded-lg">
+                            <TouchableOpacity accessibilityRole="button" onPress={() => answerCityPrompt(true)} className="bg-brand px-4 min-h-[44px] justify-center rounded-lg">
                                 <Text className="text-white font-bold">{t('notificationSettings.cityPromptYes')}</Text>
                             </TouchableOpacity>
-                            <TouchableOpacity onPress={() => answerCityPrompt(false)} className="px-4 min-h-[44px] justify-center rounded-lg">
+                            <TouchableOpacity accessibilityRole="button" onPress={() => answerCityPrompt(false)} className="px-4 min-h-[44px] justify-center rounded-lg">
                                 <Text className="text-gray-600 font-bold">{t('notificationSettings.cityPromptNo')}</Text>
                             </TouchableOpacity>
                         </View>

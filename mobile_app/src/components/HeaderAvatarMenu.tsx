@@ -71,7 +71,7 @@ export default function HeaderAvatarMenu({ avatarUrl, hasAvatar, isDark }: Props
       </TouchableOpacity>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
-        <Pressable
+        <Pressable accessibilityRole="button"
           style={{ flex: 1 }}
           onPress={close}
           accessibilityLabel={t('header.accountMenu', 'תפריט חשבון')}
