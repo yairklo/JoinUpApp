@@ -119,7 +119,7 @@ export default function LeaveGameButton({
             ביטול
           </Button>
           <Button onClick={leave} color="error" autoFocus data-testid="leave-confirm">
-            {isLastPlayer ? "מחק וצא" : "בטל השתתפות"}
+            {isLastPlayer ? "מחק וצא" : "ביטול השתתפות"}
           </Button>
         </DialogActions>
       </Dialog>

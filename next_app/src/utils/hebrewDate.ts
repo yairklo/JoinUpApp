@@ -18,9 +18,9 @@ function parseNoon(iso: string): Date | null {
 
 export function formatHebrewDate(iso?: string | null): string {
   const normalized = toIsoDateInput(iso);
-  if (!normalized) return "בחר תאריך";
+  if (!normalized) return "בחירת תאריך";
   const parsed = parseNoon(normalized);
-  if (!parsed) return "בחר תאריך";
+  if (!parsed) return "בחירת תאריך";
   return parsed.toLocaleDateString("he-IL", {
     timeZone: "Asia/Jerusalem",
     weekday: "short",

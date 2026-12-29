@@ -78,7 +78,7 @@ export default function DeleteAccountCard() {
                         מחיקת החשבון מסירה לצמיתות את הפרופיל והמידע האישי שלכם, כולל חברים, הרשמות למשחקים ותגובות. לא ניתן לשחזר פעולה זו.
                     </Typography>
                     <Button variant="outlined" color="error" onClick={() => setOpen(true)} sx={{ fontWeight: 700, minHeight: 40 }}>
-                        מחק את החשבון שלי
+                        מחיקת החשבון שלי
                     </Button>
                 </CardContent>
             </Card>
@@ -113,7 +113,7 @@ export default function DeleteAccountCard() {
                         disabled={busy || confirmText.trim() !== CONFIRM_WORD}
                         startIcon={busy ? <CircularProgress size={16} color="inherit" /> : undefined}
                     >
-                        מחק לצמיתות
+                        מחיקה לצמיתות
                     </Button>
                 </DialogActions>
             </Dialog>

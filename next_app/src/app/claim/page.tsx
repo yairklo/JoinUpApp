@@ -113,7 +113,7 @@ export default function ClaimPage() {
   }
 
   return (
-    <main dir="rtl" className="mx-auto max-w-md p-8 text-center">
+    <div dir="rtl" className="mx-auto max-w-md p-8 text-center">
       <h1 className="mb-4 text-xl font-bold">קישור מקום שמור במשחק</h1>
       {!isLoaded || !link ? (
         "טוען…"
@@ -175,6 +175,6 @@ export default function ClaimPage() {
           ))}
         </>
       )}
-    </main>
+    </div>
   );
 }

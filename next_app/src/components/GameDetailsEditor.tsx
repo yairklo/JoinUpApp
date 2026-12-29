@@ -65,7 +65,7 @@ export default function GameDetailsEditor(props: ComponentProps) {
         sx={{ borderRadius: 3, py: 1.25, px: 2, fontWeight: 800, justifyContent: "space-between", "& .MuiButton-endIcon": { marginInlineStart: "auto" } }}
         fullWidth
       >
-        ערוך פרטי משחק
+        עריכת פרטי משחק
       </Button>
 
       <Dialog open={state.open} onClose={actions.handleClose} maxWidth="sm" fullWidth>
@@ -462,7 +462,7 @@ export default function GameDetailsEditor(props: ComponentProps) {
             startIcon={<DeleteForeverIcon />}
             disabled={state.loading}
           >
-            מחק משחק
+            מחיקת משחק
           </Button>
           <Box>
             <Button onClick={actions.handleClose} color="inherit" sx={{ mr: 1 }}>ביטול</Button>

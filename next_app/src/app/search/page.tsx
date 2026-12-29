@@ -415,7 +415,7 @@ function SearchPageInner() {
         <Stack spacing={1.5} mb={2}>
           <Stack direction="row" alignItems="baseline" justifyContent="space-between" spacing={1}>
             <Typography variant="h5" component="h1" fontWeight={800} sx={{ fontSize: { xs: "1.35rem", sm: "1.6rem" }, letterSpacing: "-0.02em" }}>
-              מפת משחקים
+              חיפוש משחקים
             </Typography>
             <Typography variant="body2" color="text.secondary" fontWeight={700} sx={{ minHeight: "1.5em" }} aria-live="polite">
               {loading || locating ? "" : `${games.length} משחקים`}
@@ -428,7 +428,7 @@ function SearchPageInner() {
               used by GlobalSearchOmnibar in the header) but this page doesn't call it — wiring
               it in would be a bigger scope change than a copy fix, so left as a follow-up. */}
           <TextField
-            placeholder="חפש לפי שם קבוצה, אולם או ענף ספורט..."
+            placeholder="חיפוש לפי שם קבוצה, אולם או ענף ספורט..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             InputProps={{
@@ -494,7 +494,7 @@ function SearchPageInner() {
               id="search-more-filters"
               sx={{
                 p: 1.5,
-                borderRadius: 4,
+                borderRadius: 2.5,
                 border: "1px solid",
                 borderColor: "divider",
                 bgcolor: "background.paper",

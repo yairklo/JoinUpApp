@@ -260,7 +260,7 @@ export default function MessageBubble({
                                 const iReacted = currentUserId ? r.userIds.includes(currentUserId) : false;
                                 return (
                                     <Box key={idx} onClick={(e) => { e.stopPropagation(); onReact(message.id, r.emoji); }}
-                                        sx={{ cursor: "pointer", fontSize: "0.85rem", color: "text.primary", px: 0.5, borderRadius: 4, bgcolor: iReacted ? "action.selected" : "transparent", "&:hover": { bgcolor: "action.hover" } }}
+                                        sx={{ cursor: "pointer", fontSize: "0.85rem", color: "text.primary", px: 0.5, borderRadius: 2.5, bgcolor: iReacted ? "action.selected" : "transparent", "&:hover": { bgcolor: "action.hover" } }}
                                     >
                                         {r.emoji} {r.count > 1 ? <span style={{ fontSize: '0.7em', fontWeight: 'bold' }}>{r.count}</span> : ""}
                                     </Box>
@@ -280,7 +280,7 @@ export default function MessageBubble({
                         {message.retryable !== false && onRetry && (
                             <Typography component="button" variant="caption" onClick={() => onRetry(message.id)}
                                 sx={{ color: "primary.main", fontWeight: "bold", cursor: "pointer", background: "none", border: 0, p: 0 }}>
-                                {isRTL ? "נסה שוב" : "Retry"}
+                                {isRTL ? "נסו שוב" : "Retry"}
                             </Typography>
                         )}
                         {onDiscard && (

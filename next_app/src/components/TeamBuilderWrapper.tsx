@@ -115,7 +115,7 @@ export default function TeamBuilderWrapper({
   return (
     <>
       {canManage && (
-        <Box mb={2} sx={(t) => ({ p: 1.5, borderRadius: 4, bgcolor: alpha(t.palette.primary.main, 0.06), border: "1px solid", borderColor: alpha(t.palette.primary.main, 0.14) })}>
+        <Box mb={2} sx={(t) => ({ p: 1.5, borderRadius: 2.5, bgcolor: alpha(t.palette.primary.main, 0.06), border: "1px solid", borderColor: alpha(t.palette.primary.main, 0.14) })}>
           <Box display="flex" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1}>
             <Typography variant="subtitle1" fontWeight={800} color="primary.main">
               ניהול קבוצות
@@ -218,7 +218,7 @@ export default function TeamBuilderWrapper({
             <Card
               elevation={0}
               sx={(t) => ({
-                borderRadius: 5,
+                borderRadius: 2.5,
                 border: "1px solid",
                 bgcolor: alpha(t.palette.warning.main, 0.08),
                 borderColor: alpha(t.palette.warning.main, 0.3),

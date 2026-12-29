@@ -41,7 +41,7 @@ export default function GlobalRouteError({
       </Typography>
       <Box sx={{ display: "flex", gap: 1.5, mt: 1 }}>
         <Button variant="contained" startIcon={<RefreshIcon />} onClick={() => reset()}>
-          נסה שוב
+          נסו שוב
         </Button>
         <Button variant="outlined" component={Link} href="/games" startIcon={<HomeIcon />}>
           חזרה לדף הבית

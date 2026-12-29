@@ -141,7 +141,7 @@ export default async function FieldProfilePage(props: { params: Promise<{ id: st
   const hasParking = typeof field.parkingLat === "number" && typeof field.parkingLng === "number";
 
   return (
-    <main dir="rtl">
+    <div dir="rtl">
       <Container maxWidth="md" sx={{ py: 4 }}>
         {/* Field Header & Info */}
         <Card sx={{ mb: 3, overflow: "hidden" }}>
@@ -255,6 +255,6 @@ export default async function FieldProfilePage(props: { params: Promise<{ id: st
           </Link>
         </Box>
       </Container>
-    </main>
+    </div>
   );
 }

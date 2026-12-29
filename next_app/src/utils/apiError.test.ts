@@ -17,23 +17,23 @@ describe("apiError 429 rate limit handling", () => {
   });
 
   test("getLoadErrorMessage returns user-facing rate-limit copy on 429", () => {
-    expect(getLoadErrorMessage(err429)).toBe("יותר מדי בקשות, נסה שוב בעוד רגע");
+    expect(getLoadErrorMessage(err429)).toBe("יותר מדי בקשות, נסו שוב בעוד רגע");
   });
 
   test("getActionErrorMessage returns user-facing rate-limit copy on 429", () => {
-    expect(getActionErrorMessage(err429)).toBe("יותר מדי בקשות, נסה שוב בעוד רגע");
+    expect(getActionErrorMessage(err429)).toBe("יותר מדי בקשות, נסו שוב בעוד רגע");
   });
 
   test("mapFriendRequestError returns user-facing rate-limit copy on 429", () => {
-    expect(mapFriendRequestError(err429)).toBe("יותר מדי בקשות, נסה שוב בעוד רגע");
+    expect(mapFriendRequestError(err429)).toBe("יותר מדי בקשות, נסו שוב בעוד רגע");
   });
 
   test("mapJoinError returns user-facing rate-limit copy on 429", () => {
-    expect(mapJoinError(err429)).toBe("יותר מדי בקשות, נסה שוב בעוד רגע");
+    expect(mapJoinError(err429)).toBe("יותר מדי בקשות, נסו שוב בעוד רגע");
   });
 
   test("mapLeaveError returns user-facing rate-limit copy on 429", () => {
-    expect(mapLeaveError(err429)).toBe("יותר מדי בקשות, נסה שוב בעוד רגע");
+    expect(mapLeaveError(err429)).toBe("יותר מדי בקשות, נסו שוב בעוד רגע");
   });
 });
 
@@ -62,7 +62,7 @@ describe("mapFriendRequestError", () => {
       code: "USER_BLOCKED",
     });
     const generic = new Error("something else broke");
-    expect(mapFriendRequestError(blocked)).toBe("שליחת הבקשה נכשלה, נסה שוב");
+    expect(mapFriendRequestError(blocked)).toBe("שליחת הבקשה נכשלה, נסו שוב");
     expect(mapFriendRequestError(blocked)).toBe(mapFriendRequestError(generic));
     expect(mapFriendRequestError(blocked)).not.toBe("לא ניתן לשלוח בקשה למשתמש זה");
   });
@@ -81,6 +81,6 @@ describe("mapJoinError server reasons", () => {
   });
   test("keeps generic copy for 5xx", () => {
     const e = Object.assign(new Error("boom"), { status: 500 });
-    expect(mapJoinError(e)).toBe("שגיאת שרת זמנית, נסה שוב בעוד רגע");
+    expect(mapJoinError(e)).toBe("שגיאת שרת זמנית, נסו שוב בעוד רגע");
   });
 });

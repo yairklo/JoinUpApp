@@ -72,7 +72,7 @@ export default function SeriesSubscribeButton({
 
     if (!isSignedIn) return null;
 
-    const buttonSx = { borderRadius: 4, px: 3 };
+    const buttonSx = { borderRadius: 2.5, px: 3 };
 
     if (!isSubscribed && requestStatus === "REJECTED") {
         return (
@@ -95,7 +95,7 @@ export default function SeriesSubscribeButton({
         );
     }
 
-    const joinLabel = viewerAccess === "REQUEST" ? "בקשת הצטרפות" : "הצטרף לקבוצה";
+    const joinLabel = viewerAccess === "REQUEST" ? "בקשת הצטרפות" : "הצטרפות לקבוצה";
 
     return (
         <Stack spacing={0.5} alignItems="flex-start">

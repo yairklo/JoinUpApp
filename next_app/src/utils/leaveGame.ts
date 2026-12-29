@@ -1,4 +1,4 @@
-/** A game card may offer "בטל השתתפות" only for someone else's game that has not started. */
+/** A game card may offer "ביטול השתתפות" only for someone else's game that has not started. */
 export function canLeaveGame(
     game: {
         organizerId?: string | null;

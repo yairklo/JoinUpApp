@@ -18,7 +18,7 @@ import { alpha, useTheme } from "@mui/material/styles";
 import { motion } from "framer-motion";
 
 // Icons
-import MapOutlinedIcon from "@mui/icons-material/MapOutlined";
+import SearchIcon from "@mui/icons-material/Search";
 import DarkModeOutlinedIcon from "@mui/icons-material/DarkModeOutlined";
 import LightModeOutlinedIcon from "@mui/icons-material/LightModeOutlined";
 import StadiumOutlinedIcon from "@mui/icons-material/StadiumOutlined";
@@ -104,10 +104,10 @@ export default function AppNavbar() {
               <Button
                 component={Link}
                 href="/search"
-                startIcon={<MapOutlinedIcon />}
+                startIcon={<SearchIcon />}
                 sx={navLinkSx}
               >
-                מפת משחקים
+                חיפוש משחקים
               </Button>
               <Button
                 component={Link}
@@ -172,7 +172,7 @@ export default function AppNavbar() {
                 boxShadow: "0 4px 14px rgba(5,150,105,0.3)",
               }}
             >
-              צור משחק
+              יצירת משחק
             </Button>
 
             {isAdmin && (

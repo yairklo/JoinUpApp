@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAuth, useUser } from "@clerk/nextjs";
 import { useMyName, useMyAvatar } from "@/hooks/useMyAvatar";
 import { firstPublicName } from "@/utils/publicName";
@@ -159,6 +159,26 @@ export default function Chat({ roomId = "global", language = "he", isWidget = fa
     [state.messages, blockedIds]
   );
 
+  // Older history is inserted above: keep the message being read in place, and keep the live
+  // region silent so a screen reader does not read the whole inserted page.
+  const scrollAnchorRef = useRef<number | null>(null);
+  const loadOlder = () => {
+    const container = refs.scrollContainerRef.current;
+    if (container) scrollAnchorRef.current = container.scrollHeight - container.scrollTop;
+    refs.isUserAtBottomRef.current = false;
+    setLiveRoom(null);
+    void actions.handleLoadOlder();
+  };
+  useLayoutEffect(() => {
+    const container = refs.scrollContainerRef.current;
+    if (state.olderStatus === "loading" || scrollAnchorRef.current === null || !container) return;
+    container.scrollTop = container.scrollHeight - scrollAnchorRef.current;
+    scrollAnchorRef.current = null;
+    const timer = setTimeout(() => setLiveRoom(roomId), 500);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.olderStatus]);
+
   // Scroll To Bottom Action
   const scrollToBottom = () => {
     // Scroll only the chat's own container; scrollIntoView would also scroll the window.
@@ -315,6 +335,20 @@ export default function Chat({ roomId = "global", language = "he", isWidget = fa
                   <Typography variant="body2">כתבו את ההודעה הראשונה</Typography>
                 </Box>
               )}
+              {state.hasOlder && (
+                <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 0.5, pb: 1 }}>
+                  {state.olderStatus === "error" && (
+                    <Typography role="alert" variant="caption" color="error">{isRTL ? "טעינת ההודעות נכשלה" : "Could not load messages"}</Typography>
+                  )}
+                  <Button size="small" onClick={loadOlder} disabled={state.olderStatus === "loading"} data-testid="chat-load-older">
+                    {state.olderStatus === "loading"
+                      ? (isRTL ? "טוען…" : "Loading…")
+                      : state.olderStatus === "error"
+                        ? (isRTL ? "ניסיון נוסף" : "Try again")
+                        : (isRTL ? "הודעות קודמות" : "Earlier messages")}
+                  </Button>
+                </Box>
+              )}
               {visibleMessages.map((m, index) => {
                 const isMine = m.userId === user?.id;
                 const prevMsg = visibleMessages[index - 1]; const nextMsg = visibleMessages[index + 1];
@@ -331,7 +365,7 @@ export default function Chat({ roomId = "global", language = "he", isWidget = fa
                   <div key={m.id || m.tempId}>
                     {showDateSeparator && (
                       <Box sx={{ display: "flex", justifyContent: "center", my: 2 }}>
-                        <Box sx={{ bgcolor: "action.disabledBackground", px: 2, py: 0.5, borderRadius: 4 }}>
+                        <Box sx={{ bgcolor: "action.disabledBackground", px: 2, py: 0.5, borderRadius: 2.5 }}>
                           <Typography variant="caption" color="text.secondary" fontWeight="bold">{getDayString(currentDate, isRTL)}</Typography>
                         </Box>
                       </Box>
@@ -412,7 +446,7 @@ export default function Chat({ roomId = "global", language = "he", isWidget = fa
         <Stack direction="row" spacing={1} alignItems="flex-end">
           <TextField
             fullWidth multiline maxRows={3} variant="outlined" size="small"
-            placeholder={isRTL ? "כתוב הודעה..." : "Type a message..."}
+            placeholder={isRTL ? "הודעה חדשה..." : "Type a message..."}
             value={state.inputValue}
             onChange={(e) => actions.setInputValue(e.target.value)}
             onKeyDown={handleKeyDown}

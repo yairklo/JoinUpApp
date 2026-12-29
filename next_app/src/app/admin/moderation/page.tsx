@@ -142,7 +142,7 @@ export default function AdminModerationPage() {
       await withToken((token) => usersApi.dismissFlaggedMessage(id, token));
       setRows((prev) => dropHandled(prev, id));
     } catch {
-      setError("הפעולה נכשלה, נסה שוב.");
+      setError("הפעולה נכשלה, נסו שוב.");
     } finally {
       setActingId(null);
     }
@@ -155,7 +155,7 @@ export default function AdminModerationPage() {
       await withToken((token) => usersApi.removeFlaggedMessage(id, token));
       setRows((prev) => dropHandled(prev, id));
     } catch {
-      setError("הפעולה נכשלה, נסה שוב.");
+      setError("הפעולה נכשלה, נסו שוב.");
     } finally {
       setActingId(null);
     }
@@ -169,7 +169,7 @@ export default function AdminModerationPage() {
       await withToken((token) => usersApi.banUser(row.userId, token, `flagged-message:${row.id}`));
       setRows((prev) => prev.filter((r) => r.id !== row.id));
     } catch {
-      setError("הפעולה נכשלה, נסה שוב.");
+      setError("הפעולה נכשלה, נסו שוב.");
     } finally {
       setActingId(null);
     }
@@ -183,7 +183,7 @@ export default function AdminModerationPage() {
       await withToken((token) => fieldsApi.deleteComment(row.fieldId, row.id, token));
       setComments((prev) => prev.filter((c) => c.id !== row.id && c.parentId !== row.id));
     } catch {
-      setError("הפעולה נכשלה, נסה שוב.");
+      setError("הפעולה נכשלה, נסו שוב.");
     } finally {
       setActingId(null);
     }
@@ -197,7 +197,7 @@ export default function AdminModerationPage() {
       await withToken((token) => fieldsApi.deleteIssue(row.fieldId, row.id, token));
       setIssues((prev) => prev.filter((i) => i.id !== row.id && i.parentId !== row.id));
     } catch {
-      setError("הפעולה נכשלה, נסה שוב.");
+      setError("הפעולה נכשלה, נסו שוב.");
     } finally {
       setActingId(null);
     }
@@ -221,7 +221,7 @@ export default function AdminModerationPage() {
       setComments((prev) => prev.map((c) => ({ ...c, user: patchUser(c.user) })));
       setIssues((prev) => prev.map((i) => ({ ...i, user: patchUser(i.user) })));
     } catch {
-      setError("הפעולה נכשלה, נסה שוב.");
+      setError("הפעולה נכשלה, נסו שוב.");
     } finally {
       setActingId(null);
     }
@@ -234,7 +234,7 @@ export default function AdminModerationPage() {
       await withToken((token) => usersApi.dismissFieldCommentFlag(flagId, token));
       setCommentFlags((prev) => prev.filter((f) => f.id !== flagId));
     } catch {
-      setError("הפעולה נכשלה, נסה שוב.");
+      setError("הפעולה נכשלה, נסו שוב.");
     } finally {
       setActingId(null);
     }
@@ -249,7 +249,7 @@ export default function AdminModerationPage() {
       setCommentFlags((prev) => prev.filter((f) => f.comment.id !== flag.comment.id));
       setComments((prev) => prev.filter((c) => c.id !== flag.comment.id && c.parentId !== flag.comment.id));
     } catch {
-      setError("הפעולה נכשלה, נסה שוב.");
+      setError("הפעולה נכשלה, נסו שוב.");
     } finally {
       setActingId(null);
     }
@@ -262,7 +262,7 @@ export default function AdminModerationPage() {
       await withToken((token) => usersApi.dismissFieldIssueFlag(flagId, token));
       setIssueFlags((prev) => prev.filter((f) => f.id !== flagId));
     } catch {
-      setError("הפעולה נכשלה, נסה שוב.");
+      setError("הפעולה נכשלה, נסו שוב.");
     } finally {
       setActingId(null);
     }
@@ -277,7 +277,7 @@ export default function AdminModerationPage() {
       setIssueFlags((prev) => prev.filter((f) => f.issue.id !== flag.issue.id));
       setIssues((prev) => prev.filter((i) => i.id !== flag.issue.id && i.parentId !== flag.issue.id));
     } catch {
-      setError("הפעולה נכשלה, נסה שוב.");
+      setError("הפעולה נכשלה, נסו שוב.");
     } finally {
       setActingId(null);
     }
@@ -409,7 +409,7 @@ export default function AdminModerationPage() {
                       disabled={actingId === flag.comment.user.id}
                       onClick={() => handleToggleFieldBlock(flag.comment.user.id, flag.comment.user.blockedFromFieldSocial)}
                     >
-                      {flag.comment.user.blockedFromFieldSocial ? "בטל חסימה" : "חסום משתמש"}
+                      {flag.comment.user.blockedFromFieldSocial ? "ביטול חסימה" : "חסום משתמש"}
                     </Button>
                   </Stack>
                 </CardContent>
@@ -449,7 +449,7 @@ export default function AdminModerationPage() {
                       disabled={actingId === flag.issue.user.id}
                       onClick={() => handleToggleFieldBlock(flag.issue.user.id, flag.issue.user.blockedFromFieldSocial)}
                     >
-                      {flag.issue.user.blockedFromFieldSocial ? "בטל חסימה" : "חסום משתמש"}
+                      {flag.issue.user.blockedFromFieldSocial ? "ביטול חסימה" : "חסום משתמש"}
                     </Button>
                   </Stack>
                 </CardContent>
@@ -490,7 +490,7 @@ export default function AdminModerationPage() {
                       disabled={actingId === row.user.id}
                       onClick={() => handleToggleFieldBlock(row.user.id, row.user.blockedFromFieldSocial)}
                     >
-                      {row.user.blockedFromFieldSocial ? "בטל חסימה" : "חסום משתמש"}
+                      {row.user.blockedFromFieldSocial ? "ביטול חסימה" : "חסום משתמש"}
                     </Button>
                   </Stack>
                 </CardContent>
@@ -524,7 +524,7 @@ export default function AdminModerationPage() {
                       disabled={actingId === row.user.id}
                       onClick={() => handleToggleFieldBlock(row.user.id, row.user.blockedFromFieldSocial)}
                     >
-                      {row.user.blockedFromFieldSocial ? "בטל חסימה" : "חסום משתמש"}
+                      {row.user.blockedFromFieldSocial ? "ביטול חסימה" : "חסום משתמש"}
                     </Button>
                   </Stack>
                 </CardContent>

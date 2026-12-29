@@ -21,10 +21,10 @@ export default async function GamesPage(props: {
     (typeof searchParams.date === "string" && searchParams.date) || todayStr;
 
   return (
-    <main>
+    <>
       <HomeHero signedIn={!!userId} />
 
-      <GamesPageContent initialDate={initialDate} fieldId={typeof searchParams.fieldId === "string" ? searchParams.fieldId : undefined} />
-    </main>
+      <GamesPageContent signedIn={!!userId} initialDate={initialDate} fieldId={typeof searchParams.fieldId === "string" ? searchParams.fieldId : undefined} />
+    </>
   );
 }

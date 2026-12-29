@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback, useLayoutEffect } from "react
 import { Socket } from "socket.io-client";
 import { useUser, useAuth } from "@clerk/nextjs";
 import { useMyName, useMyAvatar } from "@/hooks/useMyAvatar";
-import { useChat } from "@/context/ChatContext";
+import { useChat, HISTORY_PAGE_SIZE } from "@/context/ChatContext";
 import { chatsApi, usersApi } from "@/services/api";
 import { ChatMessage, Reaction, MessageStatus } from "@/components/types";
 import { useSocket } from "@/context/SocketContext";
@@ -31,7 +31,7 @@ export function useChatLogic({ roomId, chatName, suspended = false }: UseChatLog
     const myName = useMyName();
     const myAvatar = useMyAvatar();
     const { getToken, isLoaded, isSignedIn } = useAuth();
-    const { messagesCache, loadMessages } = useChat();
+    const { messagesCache, loadMessages, loadOlderMessages } = useChat();
 
     const [isLoading, setIsLoading] = useState(true);
     const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -93,11 +93,40 @@ export function useChatLogic({ roomId, chatName, suspended = false }: UseChatLog
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [roomId, isLoaded, isSignedIn]);
 
+    // 2b. Older history, one page at a time. A short page means the beginning was reached.
+    const [hasOlder, setHasOlder] = useState(false);
+    const [olderStatus, setOlderStatus] = useState<"idle" | "loading" | "error">("idle");
+    const loadingOlderRef = useRef(false);
+
+    const handleLoadOlder = async () => {
+        const oldest = messagesRef.current.find(m => m.status !== 'failed' && m.status !== 'pending');
+        if (!oldest || loadingOlderRef.current) return;
+        loadingOlderRef.current = true;
+        setOlderStatus("loading");
+        try {
+            const older = await loadOlderMessages(roomId, String(oldest.id));
+            setHasOlder(older.length >= HISTORY_PAGE_SIZE);
+            setMessages(prev => {
+                const known = new Set(prev.map(m => String(m.id)));
+                const fresh = older.filter(m => !known.has(String(m.id)));
+                // Prepended history is not "new messages": keep the counter and auto-scroll quiet.
+                prevMessagesLengthRef.current = prev.length + fresh.length;
+                return fresh.length ? [...fresh, ...prev] : prev;
+            });
+            setOlderStatus("idle");
+        } catch {
+            setOlderStatus("error");
+        } finally {
+            loadingOlderRef.current = false;
+        }
+    };
+
     // 2. Load Messages
     useEffect(() => {
         if (!roomId) return;
         if (messagesCache[roomId]) {
             setMessages(messagesCache[roomId]);
+            setHasOlder(messagesCache[roomId].length >= HISTORY_PAGE_SIZE);
             setLoadedRoom(roomId);
             setIsLoading(false);
             prevMessagesLengthRef.current = messagesCache[roomId].length;
@@ -116,6 +145,7 @@ export function useChatLogic({ roomId, chatName, suspended = false }: UseChatLog
             try {
                 const msgs = await loadMessages(roomId);
                 setMessages(msgs);
+                setHasOlder(msgs.length >= HISTORY_PAGE_SIZE);
                 setLoadedRoom(roomId);
                 prevMessagesLengthRef.current = msgs.length;
             } catch (e) {
@@ -453,7 +483,7 @@ export function useChatLogic({ roomId, chatName, suspended = false }: UseChatLog
 
     return {
         state: {
-            messages, isLoading, loadedRoom, inputValue, typingUsers, isOtherUserOnline,
+            messages, isLoading, hasOlder, olderStatus, loadedRoom, inputValue, typingUsers, isOtherUserOnline,
             chatDetails, replyToMessage, editingMessage, otherUserName: publicDisplayName(otherParticipant?.user?.name, "") || undefined,
             showScrollButton, unreadNewMessages,
             effectiveChatName, otherUserAvatar, isPrivate, otherUserId,
@@ -463,7 +493,7 @@ export function useChatLogic({ roomId, chatName, suspended = false }: UseChatLog
         actions: {
             setInputValue, setReplyToMessage, setEditingMessage,
             setShowScrollButton, setUnreadNewMessages,
-            handleSendMessage, handleRetryMessage, handleDiscardMessage, handleTyping, handleStopTyping,
+            handleSendMessage, handleRetryMessage, handleDiscardMessage, handleTyping, handleStopTyping, handleLoadOlder,
             handleDelete: (id: string | number) => socketInstance?.emit("deleteMessage", { messageId: id, roomId }),
             handleReact: (id: string | number, emoji: string) => socketInstance?.emit("addReaction", { messageId: id, emoji, userId: user?.id, roomId }),
         }

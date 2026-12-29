@@ -14,8 +14,8 @@ const MotionLink = motion.create(Link);
 
 import HomeRoundedIcon from "@mui/icons-material/HomeRounded";
 import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
-import MapRoundedIcon from "@mui/icons-material/MapRounded";
-import MapOutlinedIcon from "@mui/icons-material/MapOutlined";
+import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
+import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import StadiumRoundedIcon from "@mui/icons-material/StadiumRounded";
 import StadiumOutlinedIcon from "@mui/icons-material/StadiumOutlined";
@@ -26,7 +26,7 @@ const FRIENDS_HREF = "/profile/friends";
 
 const ITEMS = [
   { href: "/games", label: "בית", icon: HomeOutlinedIcon, activeIcon: HomeRoundedIcon },
-  { href: "/search", label: "מפה", icon: MapOutlinedIcon, activeIcon: MapRoundedIcon },
+  { href: "/search", label: "חיפוש", icon: SearchOutlinedIcon, activeIcon: SearchRoundedIcon },
   { href: "/games/new", label: "", icon: AddRoundedIcon, activeIcon: AddRoundedIcon, fab: true },
   { href: "/fields", label: "מגרשים", icon: StadiumOutlinedIcon, activeIcon: StadiumRoundedIcon },
   { href: FRIENDS_HREF, label: "חברים", icon: PeopleOutlinedIcon, activeIcon: PeopleRoundedIcon },
@@ -95,7 +95,7 @@ export default function BottomNav() {
                   whileTap={{ scale: 0.9 }}
                   transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
                   href={item.href}
-                  aria-label="צור משחק"
+                  aria-label="יצירת משחק"
                   sx={{
                     width: 52,
                     height: 52,

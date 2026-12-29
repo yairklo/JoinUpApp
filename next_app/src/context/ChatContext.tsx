@@ -53,6 +53,26 @@ export interface ChatPreview {
     otherUserId?: string;
 }
 
+/** Messages per history request; a full page means there may be older ones. */
+export const HISTORY_PAGE_SIZE = 200;
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapHistory(rows: any[], chatId: string): ChatMessage[] {
+    return rows.map((m) => ({
+        id: m.id ?? Date.parse(m.ts),
+        text: m.text,
+        senderId: m.userId || "",
+        ts: m.ts,
+        roomId: chatId,
+        userId: m.userId,
+        replyTo: m.replyTo,
+        reactions: m.reactions,
+        status: m.status || "sent",
+        isEdited: m.isEdited,
+        isDeleted: m.isDeleted
+    }));
+}
+
 interface ChatContextProps {
     activeChatId: string | null;
     isWidgetOpen: boolean;
@@ -70,6 +90,8 @@ interface ChatContextProps {
     goBackToList: () => void;
     loadChats: () => Promise<void>;
     loadMessages: (chatId: string) => Promise<ChatMessage[]>;
+    /** The page of messages right before `beforeId`, oldest first. Rejects on failure. */
+    loadOlderMessages: (chatId: string, beforeId: string) => Promise<ChatMessage[]>;
     updateChatList: (newMessage: any) => void;
     markChatAsRead: (chatId: string) => void;
 }
@@ -188,26 +210,14 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
 
         try {
             const token = await getTokenRef.current();
-            const res = await fetch(`${API_BASE}/api/messages?roomId=${encodeURIComponent(chatId)}&limit=200`, {
+            const res = await fetch(`${API_BASE}/api/messages?roomId=${encodeURIComponent(chatId)}&limit=${HISTORY_PAGE_SIZE}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
 
             if (!res.ok) throw new Error("Failed to fetch messages");
 
             const arr = await res.json();
-            const mapped: ChatMessage[] = arr.map((m: any) => ({
-                id: m.id ?? Date.parse(m.ts),
-                text: m.text,
-                senderId: m.userId || "",
-                ts: m.ts,
-                roomId: chatId,
-                userId: m.userId,
-                replyTo: m.replyTo,
-                reactions: m.reactions,
-                status: m.status || "sent",
-                isEdited: m.isEdited,
-                isDeleted: m.isDeleted
-            }));
+            const mapped = mapHistory(arr, chatId);
 
             // Update Cache
             setMessagesCache(prev => ({ ...prev, [chatId]: mapped }));
@@ -217,6 +227,15 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
             return [];
         }
     }, [messagesCache, getTokenRef, API_BASE]);
+
+    // Older page, not cached: the cache holds only the newest page that every open starts from.
+    const loadOlderMessages = useCallback(async (chatId: string, beforeId: string): Promise<ChatMessage[]> => {
+        const token = await getTokenRef.current();
+        const params = new URLSearchParams({ roomId: chatId, limit: String(HISTORY_PAGE_SIZE), before: beforeId });
+        const res = await fetch(`${API_BASE}/api/messages?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error("Failed to fetch older messages");
+        return mapHistory(await res.json(), chatId);
+    }, [getTokenRef, API_BASE]);
 
     // 3. Socket Update Handler (CRITICAL FIX: Updates Cache too)
     const updateChatList = useCallback((newMessage: any) => {
@@ -375,6 +394,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
                 goBackToList,
                 loadChats,
                 loadMessages,
+                loadOlderMessages,
                 updateChatList,
                 markChatAsRead
             }}

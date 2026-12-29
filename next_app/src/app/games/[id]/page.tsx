@@ -12,6 +12,8 @@ import { formatJerusalemDate, formatJerusalemTime } from "@/utils/timezone";
 import { formatHebrewWhen } from "@joinup/shared/gameViewerCopy";
 import type { FriendsOnlyLinkPolicy } from "@/types/game";
 import { isGameFinished } from "@/utils/gameStatus";
+import { gameShareMetadata } from "@/utils/gameShareMetadata";
+import type { Metadata } from "next";
 
 // MUI Imports
 import Container from "@mui/material/Container";
@@ -124,6 +126,14 @@ async function fetchGame(id: string, token?: string | null): Promise<FetchGameRe
   }
 }
 
+// Fetched without a token on purpose: link previews are public and cached. A friends-only or
+// missing game answers with an error here and keeps the site's generic title.
+export async function generateMetadata(props: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await props.params;
+  const result = await fetchGame(id);
+  return result && "game" in result ? gameShareMetadata(result.game) : {};
+}
+
 export default async function GameDetails(props: {
   params: Promise<{ id: string }>;
 }) {
@@ -139,7 +149,7 @@ export default async function GameDetails(props: {
     if (!userId) redirect(`/sign-in?redirect_url=/games/${id}`);
     return (
       <Container sx={{ py: 4 }}>
-        <Alert severity="warning">לא הצלחנו לאמת את החיבור שלך. רענן את הדף או התחבר מחדש.</Alert>
+        <Alert severity="warning">לא הצלחנו לאמת את החיבור שלך. רעננו את הדף או התחברו מחדש.</Alert>
       </Container>
     );
   }
@@ -149,7 +159,7 @@ export default async function GameDetails(props: {
       <Container sx={{ py: 4 }}>
         <Alert severity="info" data-testid="game-friends-only">
           המשחק הזה פתוח לחברים של המארגן בלבד.
-          {!userId && " אם אתה חבר של המארגן, התחבר כדי לראות אותו."}
+          {!userId && " לחברים של המארגן: התחברו כדי לראות אותו."}
         </Alert>
       </Container>
     );
@@ -181,7 +191,7 @@ export default async function GameDetails(props: {
   const viewerJoined = !!userId && (game.participants || []).some((p) => p.id === userId);
 
   return (
-    <main>
+    <>
       <Container
         maxWidth={viewerJoined ? "lg" : "md"}
         sx={{
@@ -340,6 +350,6 @@ export default async function GameDetails(props: {
         {!userId && game.status !== "CANCELLED" && !isGameFinished(game) && <GuestJoinBar gameId={game.id} />}
 
       </Container>
-    </main>
+    </>
   );
 }

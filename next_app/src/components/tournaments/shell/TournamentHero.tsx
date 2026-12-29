@@ -238,9 +238,9 @@ export default function TournamentHero({ tournament: t, cta, champion, liveCount
                                 aria-valuemax={total}
                                 aria-valuenow={done}
                                 data-testid="tournament-progress"
-                                sx={{ height: 8, borderRadius: 4, bgcolor: "action.hover", overflow: "hidden" }}
+                                sx={{ height: 8, borderRadius: 2.5, bgcolor: "action.hover", overflow: "hidden" }}
                             >
-                                <Box sx={{ width: total ? `${(done / total) * 100}%` : 0, height: "100%", borderRadius: 4, bgcolor: c.base }} />
+                                <Box sx={{ width: total ? `${(done / total) * 100}%` : 0, height: "100%", borderRadius: 2.5, bgcolor: c.base }} />
                             </Box>
                             <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5, fontWeight: 600 }}>
                                 {`${done}/${total} משחקים שוחקו`}

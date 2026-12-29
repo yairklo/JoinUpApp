@@ -122,7 +122,7 @@ export default function FriendsAllPage() {
                   <Box sx={{ display: "flex", flexShrink: 0 }}>
                     <IconButton
                       color="success"
-                      aria-label={`אשר בקשת חברות מ${r.requester.name || "המשתמש"}`}
+                      aria-label={`אישור בקשת חברות מ${r.requester.name || "המשתמש"}`}
                       disabled={busyId === r.id}
                       onClick={() => respond(r.id, "accept")}
                     >
@@ -174,7 +174,7 @@ export default function FriendsAllPage() {
         ))}
 
         {loaded && friends.length === 0 && (
-          <Box sx={{ textAlign: "center", py: 6, px: 2, borderRadius: 4, bgcolor: "action.hover" }}>
+          <Box sx={{ textAlign: "center", py: 6, px: 2, borderRadius: 2.5, bgcolor: "action.hover" }}>
             <Typography fontWeight={700} gutterBottom>
               אין חברים עדיין
             </Typography>
@@ -185,10 +185,10 @@ export default function FriendsAllPage() {
               component={Link}
               href="/profile/search-players"
               variant="contained"
-              aria-label="חפש אנשים להוספה"
+              aria-label="חיפוש אנשים להוספה"
               startIcon={<SearchIcon aria-hidden="true" />}
             >
-              חפש אנשים
+              חיפוש אנשים
             </Button>
           </Box>
         )}

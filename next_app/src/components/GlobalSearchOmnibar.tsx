@@ -167,7 +167,7 @@ export default function GlobalSearchOmnibar() {
                         setRecent(readRecent());
                         setOpen(true);
                     }}
-                    placeholder="חפש שחקנים, קבוצות או מגרשים..."
+                    placeholder="חיפוש שחקנים, קבוצות או מגרשים..."
                     InputProps={{
                         startAdornment: (
                             <InputAdornment position="start">
@@ -338,7 +338,7 @@ export default function GlobalSearchOmnibar() {
                                 "&:hover": { bgcolor: "action.selected" },
                             }}
                         >
-                            מחפש משחקים לפי אזור ותאריך? עבור למפת המשחקים 🗺️
+                            חיפוש משחקים לפי אזור ותאריך
                         </Box>
                     </Paper>
                 )}

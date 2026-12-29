@@ -215,7 +215,7 @@ export default function GameHero({
             elevation={0}
             dir="rtl"
             sx={{
-                borderRadius: { xs: 5, md: 6 },
+                borderRadius: 2.5,
                 overflow: "hidden",
                 border: "1px solid",
                 borderColor: "divider",

@@ -123,7 +123,7 @@ export default function NotificationSettingsPage() {
             if (Object.keys(pendingRef.current).length && !timerRef.current) {
                 timerRef.current = setTimeout(flush, SAVE_DEBOUNCE_MS);
             }
-            setToast({ severity: 'error', text: 'השמירה נכשלה, ההגדרה הוחזרה. נסה שוב.' });
+            setToast({ severity: 'error', text: 'השמירה נכשלה, ההגדרה הוחזרה. נסו שוב.' });
         }
     }, []);
 
@@ -153,7 +153,7 @@ export default function NotificationSettingsPage() {
             setToast({ severity: 'success', text: hours ? `ההתראות הושהו ל-${hours} שעות` : 'ההתראות חודשו' });
         } catch (error) {
             console.error('[SETTINGS] Failed to snooze:', error);
-            setToast({ severity: 'error', text: 'הפעולה נכשלה. נסה שוב.' });
+            setToast({ severity: 'error', text: 'הפעולה נכשלה. נסו שוב.' });
         }
     };
 
@@ -168,7 +168,7 @@ export default function NotificationSettingsPage() {
             if (confirmedRef.current) confirmedRef.current = { ...confirmedRef.current, mutes };
         } catch (error) {
             console.error('[SETTINGS] Failed to unmute:', error);
-            setToast({ severity: 'error', text: 'ביטול ההשתקה נכשל. נסה שוב.' });
+            setToast({ severity: 'error', text: 'ביטול ההשתקה נכשל. נסו שוב.' });
         } finally {
             setBusyMute(null);
         }
@@ -187,7 +187,7 @@ export default function NotificationSettingsPage() {
     if (loadError) {
         return (
             <Container maxWidth="sm" sx={{ py: 6 }}>
-                <Alert severity="error" sx={{ borderRadius: 3 }} action={<Button color="inherit" onClick={load}>נסה שוב</Button>}>
+                <Alert severity="error" sx={{ borderRadius: 3 }} action={<Button color="inherit" onClick={load}>נסו שוב</Button>}>
                     לא הצלחנו לטעון את הגדרות ההתראות
                 </Alert>
             </Container>

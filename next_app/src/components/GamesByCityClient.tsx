@@ -141,7 +141,7 @@ export default function GamesByCityClient({ city: initialCity, sportFilter = "AL
                     <Box p={2} width="100%">
                         <Typography variant="body2" color="text.secondary">
                             לא נמצאו {sportFilter !== "ALL" ? `משחקי ${sportLabel(sportFilter)}` : "משחקים"} ב{displayedCity}.
-                            <Button size="small" onClick={handleEditClick} startIcon={<SearchIcon />}>חפש עיר אחרת</Button>
+                            <Button size="small" onClick={handleEditClick} startIcon={<SearchIcon />}>חיפוש עיר אחרת</Button>
                         </Typography>
                     </Box>
                 ) : filteredGames.map(renderGameCard)}
@@ -151,7 +151,7 @@ export default function GamesByCityClient({ city: initialCity, sportFilter = "AL
                 <Box p={3}>
                     <Typography variant="h6" mb={2} display="flex" alignItems="center" gap={1}>
                         <SearchIcon color="action" />
-                        חפש עיר
+                        חיפוש עיר
                     </Typography>
                     <CityPicker
                         value={tempCity}

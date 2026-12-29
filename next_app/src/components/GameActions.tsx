@@ -74,7 +74,7 @@ export default function GameActions({
       component="section"
       dir="rtl"
       elevation={0}
-      sx={{ mb: 2, borderRadius: 5, border: "1px solid", borderColor: "divider", overflow: "hidden" }}
+      sx={{ mb: 2, borderRadius: 2.5, border: "1px solid", borderColor: "divider", overflow: "hidden" }}
     >
       <Stack direction="row" spacing={1.25} alignItems="center" sx={{ px: 2, py: 1.5, minWidth: 0 }}>
         <Box

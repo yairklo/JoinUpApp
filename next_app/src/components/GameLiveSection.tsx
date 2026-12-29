@@ -446,7 +446,7 @@ export default function GameLiveSection({
             disabled={waitlistActionLoading}
             onClick={leaveWaitlist}
           >
-            בטל הרשמה כמחליף
+            ביטול הרשמה כמחליף
           </Button>
         </Alert>
       )}
@@ -507,7 +507,7 @@ export default function GameLiveSection({
             data-testid="guest-join-cta"
             sx={{ fontWeight: 800, borderRadius: 999 }}
           >
-            הצטרף
+            התחברות והצטרפות
           </Button>
         ) : joined ? (
           canLeaveGame(game, viewerId) ? (
@@ -516,7 +516,7 @@ export default function GameLiveSection({
             currentPlayers={game.participants?.length || 0}
             onLeft={mergeAndSet}
             alwaysConfirm
-            leaveLabel="בטל השתתפות"
+            leaveLabel="ביטול השתתפות"
           />
           ) : game.organizerId === viewerId && !finished && game.status !== "CANCELLED" ? (
           <AppointAdminAndLeaveButton
@@ -558,7 +558,7 @@ export default function GameLiveSection({
             mt: 2,
             p: 1,
             pr: 1.5,
-            borderRadius: 4,
+            borderRadius: 2.5,
             display: "flex",
             alignItems: "center",
             gap: 1,
@@ -672,7 +672,7 @@ export default function GameLiveSection({
                 minHeight: 400,
                 display: "flex",
                 flexDirection: "column",
-                borderRadius: 5,
+                borderRadius: 2.5,
                 border: "1px solid",
                 borderColor: "divider",
               }}

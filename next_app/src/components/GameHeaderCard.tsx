@@ -132,7 +132,7 @@ export default function GameHeaderCard({
         flexShrink: 0,
         display: "flex",
         flexDirection: "column",
-        borderRadius: { xs: 4, sm: 5 },
+        borderRadius: 2.5,
         overflow: "hidden",
         isolation: "isolate",
         position: "relative",
@@ -152,12 +152,12 @@ export default function GameHeaderCard({
         },
       }}
     >
-      <SportCover sport={sport} image={coverImage} height={fullWidth ? 156 : 128}>
+      <SportCover sport={sport} image={coverImage} height={fullWidth ? { xs: 104, sm: 128 } : 112}>
         <Box
           sx={{
             position: "absolute",
             inset: 0,
-            p: 1.75,
+            p: 1.25,
             display: "flex",
             flexDirection: "column",
             justifyContent: "space-between",
@@ -214,7 +214,7 @@ export default function GameHeaderCard({
                   lineHeight: 1,
                   letterSpacing: "-0.02em",
                   fontVariantNumeric: "tabular-nums",
-                  fontSize: fullWidth ? "2.1rem" : "1.75rem",
+                  fontSize: "1.6rem",
                   textShadow: "0 2px 12px rgba(0,0,0,0.25)",
                 }}
               >
@@ -238,14 +238,14 @@ export default function GameHeaderCard({
 
       <CardContent
         sx={{
-          p: 2,
-          pt: 1.75,
+          p: 1.75,
+          pt: 1.25,
           flexGrow: 1,
           display: "flex",
           flexDirection: "column",
-          gap: 1.5,
+          gap: 1,
           minWidth: 0,
-          "&:last-child": { pb: 2 },
+          "&:last-child": { pb: 1.5 },
         }}
       >
         <Box sx={{ minWidth: 0 }}>

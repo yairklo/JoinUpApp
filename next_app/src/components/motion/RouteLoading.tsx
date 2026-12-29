@@ -12,8 +12,8 @@ export default function RouteLoading({
   label?: string;
 }) {
   return (
-    <main>
+    <div>
       <PageLoading id={id} label={label} />
-    </main>
+    </div>
   );
 }

@@ -153,7 +153,7 @@ export default function BlockedUsersCard() {
                                     {b.name || "משתמש"}
                                 </Typography>
                                 <Button size="small" variant="outlined" disabled={busyId === b.id} onClick={() => unblock(b.id)}>
-                                    בטל חסימה
+                                    ביטול חסימה
                                 </Button>
                             </Stack>
                         ))}

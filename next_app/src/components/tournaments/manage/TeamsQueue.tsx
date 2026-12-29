@@ -110,9 +110,9 @@ export function TeamQueueRow({ team, minPlayers, maxPlayers, segment, busy, onDe
                     aria-valuemax={maxPlayers}
                     aria-valuenow={n}
                     aria-valuetext={`${n === 1 ? "שחקן אחד" : `${n} שחקנים`}, נדרשים ${minPlayers} עד ${maxPlayers}`}
-                    sx={{ height: 8, borderRadius: 4, bgcolor: "action.hover", overflow: "hidden" }}
+                    sx={{ height: 8, borderRadius: 2.5, bgcolor: "action.hover", overflow: "hidden" }}
                 >
-                    <Box sx={{ width: `${pct}%`, height: "100%", borderRadius: 4, bgcolor: validity.state === "ok" ? "success.main" : "warning.main" }} />
+                    <Box sx={{ width: `${pct}%`, height: "100%", borderRadius: 2.5, bgcolor: validity.state === "ok" ? "success.main" : "warning.main" }} />
                 </Box>
             </Box>
             <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap justifyContent={{ xs: "flex-start", md: "flex-end" }}>

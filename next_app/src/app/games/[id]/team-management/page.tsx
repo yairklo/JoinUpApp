@@ -61,7 +61,7 @@ export default async function TeamManagementPage(props: {
   }
 
   return (
-    <main>
+    <div>
       <Container maxWidth="lg" sx={{ py: { xs: 2, md: 3 } }}>
         <Box mb={2} display="flex" alignItems="center" gap={2}>
           <Button component={Link} href={`/games/${id}`} startIcon={<ArrowForwardIcon />} size="small">
@@ -73,6 +73,6 @@ export default async function TeamManagementPage(props: {
         </Box>
         <LiveTeamManagement gameId={id} currentUserId={userId} />
       </Container>
-    </main>
+    </div>
   );
 }
