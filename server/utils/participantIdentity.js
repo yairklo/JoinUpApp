@@ -7,12 +7,11 @@ const GUEST_LABEL = 'אורח';
 const guestNameInclude = { select: { name: true } };
 
 // Same rule as get_roster: guest names are for the game's managers and confirmed players.
-// organizerId is the only authority on who organises, so a leftover ORGANIZER row does not count.
 // Needs `roles` loaded to recognise a manager who is not playing; without it this fails closed.
 function canSeeGuestNames(game, viewerId) {
   if (!game || !viewerId) return false;
   return game.organizerId === viewerId
-    || (game.roles || []).some((r) => r.userId === viewerId && r.role !== 'ORGANIZER')
+    || (game.roles || []).some((r) => r.userId === viewerId && r.role === 'MANAGER')
     || (game.participants || []).some((p) => p.userId === viewerId && p.status === 'CONFIRMED');
 }
 
