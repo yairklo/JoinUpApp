@@ -1,4 +1,4 @@
-const { playerKey } = require('../utils/participantIdentity');
+const { playerKey, participantName, canSeeGuestNames, guestNameInclude } = require('../utils/participantIdentity');
 const express = require('express');
 const { stripHiddenPhotoUrlsFromEmbeddedFields } = require('../utils/fieldPhotos');
 const { pickSuccessorId } = require('../utils/pickSuccessor');
@@ -55,7 +55,7 @@ async function canManageSeries(series, user) {
   return participant?.role === 'MANAGER';
 }
 
-function mapGameForClient(game) {
+function mapGameForClient(game, viewerId) {
   if (!game) return game;
   const start = new Date(game.start);
   // Jerusalem wall-clock, not the server's timezone (see formatJerusalemDate/Time).
@@ -71,15 +71,16 @@ function mapGameForClient(game) {
   const lotteryAtIso = game.lotteryAt ? new Date(game.lotteryAt).toISOString() : null;
   const lotteryPending = !!game.lotteryEnabled && !game.lotteryExecutedAt && !!game.lotteryAt && now < new Date(game.lotteryAt);
   const overbooked = !!game.lotteryEnabled && !game.lotteryExecutedAt && totalSignups > game.maxPlayers;
+  const showGuestNames = canSeeGuestNames(game, viewerId);
   const participants = confirmed.map(p => ({
     id: playerKey(p),
-    name: publicDisplayName(p.user?.name, 'משתמש'),
+    name: participantName(p, showGuestNames, 'משתמש'),
     avatar: p.user?.imageUrl || null,
     teamId: p.teamId || null
   }));
   const waitlistParticipants = waitlisted.map(p => ({
     id: playerKey(p),
-    name: publicDisplayName(p.user?.name, 'משתמש'),
+    name: participantName(p, showGuestNames, 'משתמש'),
     avatar: p.user?.imageUrl || null
   }));
   const managers = (game.roles || [])
@@ -1130,7 +1131,7 @@ router.post('/:seriesId/delete', authenticateToken, async (req, res) => {
             include: {
               field: true,
               participants: {
-                include: { user: true }
+                include: { user: true, guest: guestNameInclude }
               },
               teams: true,
               roles: { include: { user: true } }

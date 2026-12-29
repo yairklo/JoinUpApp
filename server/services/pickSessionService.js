@@ -1,4 +1,6 @@
-const { playerKey, playerFilter } = require('../utils/participantIdentity');
+const {
+  playerKey, playerFilter, participantName, canSeeGuestNames, guestNameInclude,
+} = require('../utils/participantIdentity');
 const { prisma, ROLE_LEVEL, getRoleLevel, mapGameForClient, broadcastGameUpdate } = require('./gameService');
 const gameScheduler = require('./gameScheduler');
 const { publicDisplayName } = require('../utils/publicName');
@@ -193,7 +195,7 @@ async function assignManagersToOwnTeams(gameId, managerIds) {
 }
 
 /** Pure helper: bench = confirmed & unassigned & not a game manager. */
-function computeBench(confirmedParticipants, managerIds) {
+function computeBench(confirmedParticipants, managerIds, showGuestNames = false) {
   const managerSet = new Set((managerIds || []).map(String));
   const assigned = new Set(
     (confirmedParticipants || []).filter((p) => p.teamId).map(playerKey)
@@ -202,7 +204,7 @@ function computeBench(confirmedParticipants, managerIds) {
     .filter((p) => !assigned.has(playerKey(p)) && !managerSet.has(String(p.userId)))
     .map((p) => ({
       id: playerKey(p),
-      name: publicDisplayName(p.user?.name, null),
+      name: participantName(p, showGuestNames, null),
       avatar: p.user?.imageUrl || null,
     }));
 }
@@ -282,7 +284,7 @@ async function buildPickSessionState(gameId, viewerId) {
     where: { id: gameId },
     include: {
       field: true,
-      participants: { include: { user: true, team: true } },
+      participants: { include: { user: true, team: true, guest: guestNameInclude } },
       roles: { include: { user: true } },
       teams: true,
       playerTrades: {
@@ -312,6 +314,7 @@ async function buildPickSessionState(gameId, viewerId) {
   }));
 
   const confirmed = (game.participants || []).filter((p) => p.status === 'CONFIRMED');
+  const showGuestNames = canSeeGuestNames(game, viewerId);
   const teams = (game.teams || []).map((t) => ({
     id: t.id,
     name: t.name,
@@ -322,14 +325,14 @@ async function buildPickSessionState(gameId, viewerId) {
       .filter((p) => p.teamId === t.id)
       .map((p) => ({
         id: playerKey(p),
-        name: publicDisplayName(p.user?.name, null),
+        name: participantName(p, showGuestNames, null),
         avatar: p.user?.imageUrl || null,
       })),
   }));
 
   // Defense in depth: never put managers on the selectable bench, even if a
   // participation row somehow lacks teamId.
-  const bench = computeBench(confirmed, managerIds);
+  const bench = computeBench(confirmed, managerIds, showGuestNames);
 
   return {
     gameId,

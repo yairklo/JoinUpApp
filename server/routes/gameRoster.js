@@ -1,7 +1,7 @@
 const express = require('express');
 const { stripHiddenPhotoUrlsFromEmbeddedFields } = require('../utils/fieldPhotos');
 const { pickSuccessorId } = require('../utils/pickSuccessor');
-const { publicDisplayName } = require('../utils/publicName');
+const { participantName, guestNameInclude } = require('../utils/participantIdentity');
 const { authenticateToken } = require('../utils/auth');
 const { safeUpsertUserFromAuth } = require('../utils/userSync');
 const {
@@ -31,6 +31,13 @@ const { nudgeAfterRosterCommit } = require('../services/rosterWake');
 const notifCopy = require('../utils/notificationCopy');
 
 const router = express.Router();
+
+// `roles` lets mapGameForClient recognise a manager who is not playing (guest-name visibility).
+const ROSTER_INCLUDE = {
+  field: true,
+  participants: { include: { user: true, guest: guestNameInclude } },
+  roles: { include: { user: true } },
+};
 
 // Every roster commit that can create or confirm a Participation (join, approve, waitlist
 // promote/accept, organizer add/remove, leave) calls nudgeAfterRosterCommit() right after its
@@ -138,7 +145,7 @@ async function join(req, res) {
     const finishJoinResponse = async (extra = {}, { committed = true } = {}) => {
       const updated = await stripHiddenPhotoUrlsFromEmbeddedFields(prisma, await prisma.game.findUnique({
         where: { id: game.id },
-        include: { field: true, participants: { include: { user: true } } }
+        include: ROSTER_INCLUDE
       }));
       if (committed) nudgeAfterRosterCommit();
       broadcastGameUpdate(req.io, game.id, updated).catch(err => console.error('[SOCKET] Failed to broadcast game update', game.id, err));
@@ -285,19 +292,20 @@ router.get('/:id/join-requests', authenticateToken, async (req, res) => {
     const [allRequests, rejectedList] = await Promise.all([
       prisma.participation.findMany({
         where: { gameId, status: { in: ['PENDING', 'WAITLISTED'] } },
-        include: { user: true },
+        include: { user: true, guest: guestNameInclude },
         orderBy: { createdAt: 'asc' }
       }),
       prisma.participation.findMany({
         where: { gameId, status: 'REJECTED' },
-        include: { user: true },
+        include: { user: true, guest: guestNameInclude },
         orderBy: { createdAt: 'asc' }
       })
     ]);
 
     const toDTO = (p, idx) => ({
       userId: p.userId,
-      name: publicDisplayName(p.user?.name, null),
+      // Managers only (canManageGame above), so guest names are allowed here.
+      name: participantName(p, true, null),
       avatar: p.user?.imageUrl || null,
       requestedAt: p.createdAt.toISOString(),
       status: p.status,
@@ -365,7 +373,7 @@ router.post('/:id/join-requests/:userId/approve', authenticateToken, rejectIfCan
 
     const updated = await stripHiddenPhotoUrlsFromEmbeddedFields(prisma, await prisma.game.findUnique({
       where: { id: gameId },
-      include: { field: true, participants: { include: { user: true } } }
+      include: ROSTER_INCLUDE
     }));
     nudgeAfterRosterCommit();
     broadcastGameUpdate(req.io, gameId, updated).catch(err => console.error('[SOCKET] Failed to broadcast game update', gameId, err));
@@ -397,7 +405,7 @@ router.post('/:id/join-requests/:userId/reject', authenticateToken, rejectIfCanc
 
     const updated = await stripHiddenPhotoUrlsFromEmbeddedFields(prisma, await prisma.game.findUnique({
       where: { id: gameId },
-      include: { field: true, participants: { include: { user: true } } }
+      include: ROSTER_INCLUDE
     }));
     broadcastGameUpdate(req.io, gameId, updated).catch(err => console.error('[SOCKET] Failed to broadcast game update', gameId, err));
     return res.json(mapGameForClient(updated, req.user.id));
@@ -458,7 +466,7 @@ router.post('/:id/waitlist-bypass/:userId', authenticateToken, rejectIfCancelled
 
     const updated = await stripHiddenPhotoUrlsFromEmbeddedFields(prisma, await prisma.game.findUnique({
       where: { id: gameId },
-      include: { field: true, participants: { include: { user: true } } }
+      include: ROSTER_INCLUDE
     }));
     nudgeAfterRosterCommit();
     broadcastGameUpdate(req.io, gameId, updated).catch(err => console.error('[SOCKET] Failed to broadcast game update', gameId, err));
@@ -602,7 +610,7 @@ async function leave(req, res, { explicitTransfer = false } = {}) {
 
     const updated = await stripHiddenPhotoUrlsFromEmbeddedFields(prisma, await prisma.game.findUnique({
       where: { id: game.id },
-      include: { field: true, participants: { include: { user: true } } }
+      include: ROSTER_INCLUDE
     }));
     nudgeAfterRosterCommit();
     broadcastGameUpdate(req.io, game.id, updated).catch(err => console.error('[SOCKET] Failed to broadcast game update', game.id, err));
@@ -666,7 +674,7 @@ router.post('/:id/waitlist-confirm', authenticateToken, rejectIfCancelled, async
       where: { id: game.id },
       include: {
         field: true,
-        participants: { include: { user: true } },
+        participants: { include: { user: true, guest: guestNameInclude } },
         roles: { include: { user: true } },
         teams: true,
       }
@@ -746,7 +754,7 @@ router.post('/:id/participants', authenticateToken, rejectIfCancelled, async (re
 
     const updated = await stripHiddenPhotoUrlsFromEmbeddedFields(prisma, await prisma.game.findUnique({
       where: { id: gameId },
-      include: { field: true, participants: { include: { user: true } } }
+      include: ROSTER_INCLUDE
     }));
     nudgeAfterRosterCommit();
     broadcastGameUpdate(req.io, gameId, updated).catch(err => console.error('[SOCKET] Failed to broadcast game update', gameId, err));
@@ -846,7 +854,7 @@ router.delete('/:id/participants/:userId', authenticateToken, rejectIfCancelled,
 
     const updated = await stripHiddenPhotoUrlsFromEmbeddedFields(prisma, await prisma.game.findUnique({
       where: { id: gameId },
-      include: { field: true, participants: { include: { user: true } } }
+      include: ROSTER_INCLUDE
     }));
     nudgeAfterRosterCommit();
     broadcastGameUpdate(req.io, gameId, updated).catch(err => console.error('[SOCKET] Failed to broadcast game update', gameId, err));
@@ -897,7 +905,7 @@ router.patch('/:id/participants/:userId/captain', authenticateToken, rejectIfCan
 
     const updated = await stripHiddenPhotoUrlsFromEmbeddedFields(prisma, await prisma.game.findUnique({
       where: { id: gameId },
-      include: { field: true, participants: { include: { user: true } } }
+      include: ROSTER_INCLUDE
     }));
     broadcastGameUpdate(req.io, gameId, updated).catch(err => console.error('[SOCKET] Failed to broadcast game update', gameId, err));
     return res.json(mapGameForClient(updated, req.user.id));

@@ -1,4 +1,4 @@
-const { playerFilter } = require('../utils/participantIdentity');
+const { playerFilter, guestNameInclude } = require('../utils/participantIdentity');
 const express = require('express');
 const { stripHiddenPhotoUrlsFromEmbeddedFields } = require('../utils/fieldPhotos');
 const { authenticateToken } = require('../utils/auth');
@@ -86,7 +86,7 @@ router.put('/:id/teams', authenticateToken, async (req, res) => {
       where: { id: gameId },
       include: {
         field: true,
-        participants: { include: { user: true } },
+        participants: { include: { user: true, guest: guestNameInclude } },
         roles: { include: { user: true } },
         teams: true
       }
