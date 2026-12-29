@@ -182,7 +182,7 @@ export default function ChatList({ userId, onChatSelect, isWidget = false }: Cha
                         const isTyping = typingStatus[chat.id];
 
                         return (
-                            <ListItem key={chat.id} disablePadding divider>
+                            <ListItem key={chat.id} disablePadding divider data-testid={`chat-row-${chat.id}`} data-unread={chat.unreadCount}>
                                 <ListItemButton
                                     onClick={() => handleSelect(chat)}
                                     onMouseEnter={() => handleMouseEnter(chat.id)}

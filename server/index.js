@@ -1023,11 +1023,13 @@ io.on('connection', async (socket) => {
     if (!socket.userId) return;
     const isTyping = typeof data === 'object' ? !!data.isTyping : !!data;
     const rid = typeof data === 'object' ? data.roomId : undefined;
-    // The stored name wins: a client-supplied one could impersonate another member.
-    const name = socket.profileName || (typeof data === 'object' ? data.userName : undefined);
     if (!rid) return;
     // "stopped typing" is never dropped, or the indicator would stick on the other side.
     if (isTyping && !allowTyping()) return;
+    // Only the stored name, loaded once per connection. The client's `userName` is ignored: it could
+    // impersonate another member, also in the moment before the profile has been read.
+    await identityReady;
+    const name = socket.profileName || 'משתמש';
     if (!(await checkChatPermission(socket.userId, String(rid)))) return;
     // Either direction, and a failed lookup: the other side hears nothing.
     const typingGate = await readPrivateChatBlock(socket.userId, String(rid));

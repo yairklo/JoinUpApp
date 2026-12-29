@@ -2,7 +2,8 @@ const { randomUUID } = require('node:crypto');
 const { prisma } = require('../lib/prisma');
 const { LEGAL_VERSION } = require('../shared/ageGate');
 const { invoke } = require('../services/rosterActions');
-const { deleteGame } = require('../services/gameService');
+const { deleteGame, getGameById } = require('../services/gameService');
+const { buildPickSessionState } = require('../services/pickSessionService');
 const users = ['owner', 'guest', 'other', 'friend'].map((name) => ({ id: randomUUID(), name }));
 const [owner, guest, other, friend] = users;
 const write = (op, args, actor = owner) => invoke(op, { idempotencyKey: randomUUID(), ...args }, actor);
@@ -259,4 +260,22 @@ test('ranked availability respects guest windows and lotteries', async () => {
   expect((await invoke('find_games', filters, owner)).items).toHaveLength(1);
   await prisma.game.update({ where: { id: gameId }, data: { lotteryEnabled: true } });
   expect((await invoke('find_games', filters, owner)).items).toEqual([]);
+});
+test('guest names reach managers and confirmed players only, on every roster read', async () => {
+  const { gameId, participantId } = await create();
+  const key = 'guest:' + participantId;
+  const nameFor = async (viewerId) =>
+    (await getGameById(gameId, viewerId)).participants.find((p) => p.id === key).name;
+
+  expect(await nameFor(owner.id)).toBe('Alex');
+  expect(await nameFor(friend.id)).toBe('Alex');
+  expect(await nameFor(other.id)).toBe('אורח');
+  expect(await nameFor(undefined)).toBe('אורח');
+
+  // A manager who is not on the roster still sees names.
+  await prisma.gameRole.create({ data: { gameId, userId: other.id, role: 'MANAGER' } });
+  expect(await nameFor(other.id)).toBe('Alex');
+
+  const state = await buildPickSessionState(gameId, owner.id);
+  expect(state.bench).toContainEqual({ id: key, name: 'Alex', avatar: null });
 });

@@ -3,6 +3,13 @@ const { prisma } = require('../lib/prisma');
 const { publicDisplayName } = require('../utils/publicName');
 const { id, name, players, check, manager } = require('./roster');
 const sport = z.enum(['SOCCER', 'BASKETBALL', 'TENNIS']);
+// ISO time with an offset. Seconds are optional and the offset may omit its colon: z.iso.datetime()
+// in zod 4 rejects both, and MCP clients that worked with zod 3 send them.
+const startTime = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-]([01]\d|2[0-3]):?[0-5]\d)$/)
+  .refine((value) => z.iso.date().safeParse(value.slice(0, 10)).success, 'Invalid date')
+  .meta({ format: 'date-time' });
 const page = {
   limit: z.number().int().min(1).max(20).default(5),
   offset: z.number().int().min(0).max(1000).default(0),
@@ -11,13 +18,13 @@ const schemas = {
   update_game: {
     gameId: id,
     title: name.optional(),
-    start: z.string().datetime({ offset: true }).optional(),
+    start: startTime.optional(),
     duration: z.number().positive().max(24).optional(),
     description: z.string().max(1000).optional(),
   },
   duplicate_game: {
     gameId: id,
-    start: z.string().datetime({ offset: true }),
+    start: startTime,
     copyRoster: z.boolean().default(false),
   },
   share_game: { gameId: id },
@@ -56,7 +63,7 @@ const schemas = {
     fieldId: id,
     title: name,
     sport,
-    start: z.string().datetime({ offset: true }),
+    start: startTime,
     duration: z.number().positive().max(24),
     maxPlayers: z.number().int().min(2).max(100),
     isOpenToJoin: z.boolean(),

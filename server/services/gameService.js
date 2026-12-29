@@ -1,5 +1,5 @@
 const { searchWindow, rankGames } = require('./gameSearch');
-const { playerKey } = require('../utils/participantIdentity');
+const { playerKey, participantName, canSeeGuestNames, guestNameInclude } = require('../utils/participantIdentity');
 const { SportType } = require('@prisma/client');
 const { getBlockedEitherWayIds } = require('../utils/blocks');
 const { NotificationService } = require('./notificationService');
@@ -145,16 +145,17 @@ function mapGameForClient(game, viewerId, { anonymous = false } = {}) {
   const hiddenUserIds = new Set(
     [...allParts, ...(game.roles || [])].filter(hiddenFromViewer).map((p) => p.userId)
   );
+  const showGuestNames = !anonymous && canSeeGuestNames(game, viewerId);
   const participants = confirmed.filter(p => !hiddenFromViewer(p)).map(p => ({
     id: playerKey(p),
-    name: publicDisplayName(p.user?.name),
+    name: participantName(p, showGuestNames),
     avatar: p.user?.imageUrl || null,
     teamId: p.teamId || null,
     isCaptain: !!p.isCaptain
   }));
   const waitlistParticipants = waitlisted.filter(p => !hiddenFromViewer(p)).map(p => ({
     id: playerKey(p),
-    name: publicDisplayName(p.user?.name),
+    name: participantName(p, showGuestNames),
     avatar: p.user?.imageUrl || null,
     isCaptain: !!p.isCaptain
   }));
@@ -570,7 +571,7 @@ async function offerSpotToNextWaitlistUser(gameId, io) {
 
     const updated = await prisma.game.findUnique({
       where: { id: gameId },
-      include: { field: true, participants: { include: { user: true } } }
+      include: { field: true, participants: { include: { user: true, guest: guestNameInclude } }, roles: { include: { user: true } } }
     });
     broadcastGameUpdate(io, gameId, updated).catch(err => console.error('[SOCKET] Failed to broadcast game update', gameId, err));
   }
@@ -764,7 +765,7 @@ async function broadcastGameUpdate(io, gameId, preFetchedGame) {
     where: { id: gameId },
     include: {
       field: true,
-      participants: { include: { user: true } },
+      participants: { include: { user: true, guest: guestNameInclude } },
       roles: { include: { user: true } },
       teams: true,
     }
@@ -810,7 +811,7 @@ function notifyRequesterOfDecision(game, requesterId, approved, io, { enteredLot
 const GAME_CREATE_INCLUDE = {
   field: true,
   series: { select: { imageUrl: true } },
-  participants: { include: { user: true } },
+  participants: { include: { user: true, guest: guestNameInclude } },
   roles: { include: { user: true } },
   teams: true,
 };
@@ -1541,7 +1542,9 @@ async function searchGames(queryParams, viewerId, { dedupe = true, ranked = fals
       lotteryExecutedAt: true,
     } : SEARCH_GAME_SELECT,
     orderBy: { start: 'asc' },
-    take: MAX_LIST_GAMES,
+    // Ranked search sorts by availability and distance in memory, so a cut by start date would drop
+    // better matches before they are ranked. Its own offset/limit bound the response.
+    ...(ranked ? {} : { take: MAX_LIST_GAMES }),
   });
 
   if (ranked) {
@@ -1575,7 +1578,7 @@ async function searchGames(queryParams, viewerId, { dedupe = true, ranked = fals
 const GAME_FULL_INCLUDE = {
   field: true,
   series: { select: { imageUrl: true } },
-  participants: { include: { user: true } },
+  participants: { include: { user: true, guest: guestNameInclude } },
   roles: { include: { user: true } },
   teams: true,
 };
@@ -1583,7 +1586,7 @@ const GAME_FULL_INCLUDE = {
 const GAME_DETAIL_INCLUDE = {
   field: true,
   series: { select: { imageUrl: true } },
-  participants: { include: { user: true, team: true } },
+  participants: { include: { user: true, team: true, guest: guestNameInclude } },
   roles: { include: { user: true } },
   teams: true,
 };
@@ -2097,7 +2100,7 @@ async function updateGame(gameId, body, userId, io) {
       ...(fieldUpdate || {}),
       ...pickScheduleUpdates,
     },
-    include: { field: true, participants: { include: { user: true } }, roles: { include: { user: true } }, teams: true },
+    include: { field: true, participants: { include: { user: true, guest: guestNameInclude } }, roles: { include: { user: true } }, teams: true },
   }).catch((e) => {
     // Game (seriesId, start) is unique: moving an occurrence onto another one's slot.
     if (isSeriesSlotConflict(e)) throw httpError(SERIES_SLOT_CONFLICT_MESSAGE, 409);
@@ -2123,7 +2126,7 @@ async function cancelGame(gameId, userId, isAdmin, io) {
   }
   if (game.status === 'COMPLETED') throw httpError('Game already completed', 400);
 
-  const include = { field: true, participants: { include: { user: true } }, roles: { include: { user: true } }, teams: true };
+  const include = { field: true, participants: { include: { user: true, guest: guestNameInclude } }, roles: { include: { user: true } }, teams: true };
 
   // Compare-and-set on status so two concurrent cancels cannot both "win" (and both notify): only
   // the request that actually flips OPEN -> CANCELLED goes on to notify.
@@ -2365,10 +2368,10 @@ async function getGamesByDate(date, viewerId) {
 }
 
 async function getTodayCityGames(city, viewerId) {
-  // Israel's date: the UTC one is still yesterday between midnight and 02:00/03:00.
-  const todayStr = formatJerusalemDate(new Date());
+  // The Asia/Jerusalem day, whatever timezone the server runs in. Passing the active cutoff as
+  // "now" keeps games that started within the grace period.
   const where = {
-    start: buildActiveGameStartFilter(todayStr),
+    start: searchWindow({ date: formatJerusalemDate(new Date()) }, getActiveGameStartCutoff()),
     ...(city && String(city).trim() ? { field: prismaFieldCityFilter(city) } : {}),
   };
   return fetchMappedListGames(

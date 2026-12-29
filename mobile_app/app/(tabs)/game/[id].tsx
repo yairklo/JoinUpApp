@@ -28,6 +28,7 @@ import SafeImage from '@/components/SafeImage';
 import OpenInMapButton from '@/components/OpenInMapButton';
 import { appAlert } from '@/i18n/appAlert';
 import { gameShareUrl } from '@/utils/shareUrl';
+import { isGuestParticipant, participantProfileHref } from '@/utils/participantProfile';
 
 const HERO_HEIGHT = 200;
 
@@ -90,6 +91,10 @@ export default function GameDetailsScreen() {
     const signedOutSinceMount = useSignedOutSinceMount();
     const { user } = useUser();
     const router = useRouter();
+    const openParticipant = (participantId: string) => {
+        const href = participantProfileHref(participantId);
+        if (href) router.push(href);
+    };
     const { notifyGameUpdate } = useGameUpdate();
 
     const [game, setGame] = useState<Game | null>(null);
@@ -644,7 +649,7 @@ export default function GameDetailsScreen() {
                                                             const p = game.participants?.find(part => part.id === pid);
                                                             if (!p) return null;
                                                             return (
-                                                                <TouchableOpacity accessibilityRole="button" key={pid} onPress={() => router.push(`/user/${p.id}`)} className="mr-3 mb-2 items-center w-12">
+                                                                <TouchableOpacity accessibilityRole="button" key={pid} disabled={isGuestParticipant(p.id)} onPress={() => openParticipant(p.id)} className="mr-3 mb-2 items-center w-12">
                                                                     <SafeImage source={{ uri: p.avatar || "https://ui-avatars.com/api/?name=" + p.name }} className="w-10 h-10 rounded-full bg-gray-200 dark:bg-cyber-border mb-1" />
                                                                     <Text className="text-[10px] text-center text-gray-600 dark:text-cyber-muted" numberOfLines={1}>{p.name?.split(' ')[0]}</Text>
                                                                 </TouchableOpacity>
@@ -660,7 +665,7 @@ export default function GameDetailsScreen() {
                                                 <Text className="font-bold text-gray-500 dark:text-cyber-muted mb-2">{t('game.unassignedBench', 'לא שובצו')} ({bench.length})</Text>
                                                 <View className="flex-row flex-wrap">
                                                     {bench.map(p => (
-                                                        <TouchableOpacity accessibilityRole="button" key={p.id} onPress={() => router.push(`/user/${p.id}`)} className="mr-3 mb-2 items-center w-12">
+                                                        <TouchableOpacity accessibilityRole="button" key={p.id} disabled={isGuestParticipant(p.id)} onPress={() => openParticipant(p.id)} className="mr-3 mb-2 items-center w-12">
                                                             <SafeImage source={{ uri: p.avatar || "https://ui-avatars.com/api/?name=" + p.name }} className="w-10 h-10 rounded-full bg-gray-200 dark:bg-cyber-border mb-1" />
                                                             <Text className="text-[10px] text-center text-gray-600 dark:text-cyber-muted" numberOfLines={1}>{p.name?.split(' ')[0]}</Text>
                                                         </TouchableOpacity>
@@ -673,7 +678,7 @@ export default function GameDetailsScreen() {
                             })() : (
                         <View className="flex-row flex-wrap">
                             {game.participants?.map((p) => (
-                                <TouchableOpacity accessibilityRole="button" key={p.id} onPress={() => router.push(`/user/${p.id}`)} className="ml-4 mb-4 items-center w-16">
+                                <TouchableOpacity accessibilityRole="button" key={p.id} disabled={isGuestParticipant(p.id)} onPress={() => openParticipant(p.id)} className="ml-4 mb-4 items-center w-16">
                                     <SafeImage
                                         source={{ uri: p.avatar || "https://www.gravatar.com/avatar/00000000000000000000000000000000?d=mp&f=y" }}
                                         className="w-12 h-12 rounded-full bg-gray-200 dark:bg-cyber-border mb-1"

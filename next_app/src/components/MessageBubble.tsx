@@ -325,11 +325,11 @@ export default function MessageBubble({
                 sx={{ zIndex: 2101 }} // Ensure it's above FloatingChat (2000)
             >
                 {isMine ? [
-                    <MenuItem key="edit" onClick={handleEdit}>
+                    <MenuItem key="edit" onClick={handleEdit} data-testid="edit-message">
                         <ListItemIcon><EditIcon fontSize="small" /></ListItemIcon>
                         <ListItemText>{isRTL ? "ערוך" : "Edit"}</ListItemText>
                     </MenuItem>,
-                    <MenuItem key="delete" onClick={handleDelete}>
+                    <MenuItem key="delete" onClick={handleDelete} data-testid="delete-message">
                         <ListItemIcon><DeleteIcon fontSize="small" color="error" /></ListItemIcon>
                         <ListItemText sx={{ color: "error.main" }}>{isRTL ? "מחק" : "Delete"}</ListItemText>
                     </MenuItem>

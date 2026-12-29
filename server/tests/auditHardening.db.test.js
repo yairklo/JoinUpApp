@@ -106,14 +106,20 @@ test('API responses carry the baseline security headers', async () => {
   expect(res.headers['x-powered-by']).toBeUndefined();
 });
 
-test('"today" is the date in Israel, not in UTC', async () => {
+// CI runs in UTC and developers mostly in Israel, so the expected instants are absolute.
+test.each([
+  ['after midnight in Israel, still yesterday in UTC', '2026-07-10T22:30:00Z', '2026-07-10T22:00:00.000Z', '2026-07-11T21:00:00.000Z'],
+  ['just after midnight: yesterday does not leak in', '2026-07-10T21:10:00Z', '2026-07-10T21:00:00.000Z', '2026-07-11T21:00:00.000Z'],
+  ['afternoon in winter', '2026-12-29T12:00:00Z', '2026-12-29T11:30:00.000Z', '2026-12-29T22:00:00.000Z'],
+  ['the 25-hour day when summer time ends', '2026-10-25T10:00:00Z', '2026-10-25T09:30:00.000Z', '2026-10-25T22:00:00.000Z'],
+])('"today" is the Israeli day in any process timezone: %s', async (_name, now, gte, lt) => {
   const { getTodayCityGames } = require('../services/gameService');
   const spy = jest.spyOn(prisma.game, 'findMany').mockResolvedValue([]);
-  jest.useFakeTimers({ now: new Date('2026-07-10T22:30:00Z'), doNotFake: ['nextTick', 'setImmediate', 'setTimeout'] }); // 01:30 on the 11th
+  jest.useFakeTimers({ now: new Date(now), doNotFake: ['nextTick', 'setImmediate', 'setTimeout'] });
   try {
     await getTodayCityGames('', null);
     const where = JSON.stringify(spy.mock.calls[0][0].where);
-    expect(where).toContain('2026-07-11T20:59:59');
+    expect(where).toContain(JSON.stringify({ start: { gte, lt } }).slice(1, -1));
   } finally {
     jest.useRealTimers();
     spy.mockRestore();
@@ -140,4 +146,31 @@ test('a profile update with an unknown sport keeps the current sports; oversized
   expect((await put({ sportsData: [{ sportId: 'missing' }] })).status).toBe(500);
   expect(await prisma.userSport.count({ where: { userId: id('me') } })).toBe(1);
   expect((await put({ city: 'x'.repeat(500) })).status).toBe(400);
+});
+
+test('ranked search ranks every candidate; only plain lists are cut to the page ceiling', async () => {
+  const { searchGames } = require('../services/gameService');
+  const spy = jest.spyOn(prisma.game, 'findMany').mockResolvedValue([]);
+  try {
+    await searchGames({ lat: 32, lng: 34 }, undefined, { ranked: true });
+    await searchGames({}, undefined, {});
+    expect(spy.mock.calls.map(([args]) => args.take)).toEqual([undefined, 500]);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test('the nearest game wins although more than 500 games start before it', async () => {
+  const { searchGames } = require('../services/gameService');
+  const near = id('near');
+  const far = id('far');
+  const day = Date.UTC(2033, 0, 10);
+  const field = { location: 'x', type: 'OPEN', city: 'x' };
+  await prisma.field.createMany({ data: [{ ...field, id: near, name: 'near', lat: 29.55, lng: 34.95 }, { ...field, id: far, name: 'far', lat: 33.2, lng: 35.6 }] });
+  await prisma.game.createMany({ data: [
+    ...Array.from({ length: 510 }, (_, i) => ({ id: id(`far${i}`), fieldId: far, start: new Date(day + i * 1000), maxPlayers: 10, organizerId: id('me') })),
+    { id: id('nearest'), fieldId: near, start: new Date(day + 20 * 3600000), maxPlayers: 10, organizerId: id('me') },
+  ] });
+  const [first] = await searchGames({ date: '2033-01-10', lat: 29.55, lng: 34.95, limit: 1 }, undefined, { ranked: true });
+  expect(first.id).toBe(id('nearest'));
 });

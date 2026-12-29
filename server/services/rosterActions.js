@@ -23,7 +23,8 @@ const guest = new Set(['find_games', 'get_game', 'find_fields']);
 function schema(op) {
   const fields = schemas[op];
   roster.check(Object.hasOwn(schemas, op), 'UNKNOWN_TOOL');
-  return z.object({ ...fields, ...(reads.has(op) ? {} : { idempotencyKey: z.string().uuid() }) }).strict();
+  // guid(), not uuid(): zod 4's uuid() also checks the version bits, and clients make up keys.
+  return z.object({ ...fields, ...(reads.has(op) ? {} : { idempotencyKey: z.guid() }) }).strict();
 }
 async function active(user) {
   let row = await prisma.user.findUnique({ where: { id: user.id } });

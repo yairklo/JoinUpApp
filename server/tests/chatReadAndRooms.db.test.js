@@ -130,3 +130,35 @@ test('an oversized or non-string reaction is ignored', async () => {
   await handlers.addReaction({ messageId: `${tag}_m1`, emoji: '👍🏽' });
   expect(await prisma.reaction.count({ where: { messageId: `${tag}_m1` } })).toBe(1);
 });
+
+describe('typing shows the stored name only', () => {
+  const typed = async (userId, before) => {
+    const relayed = [];
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    const real = prisma.user.findUnique;
+    const spy = jest.spyOn(prisma.user, 'findUnique').mockImplementation(async (args) => {
+      await gate;
+      return before === 'fail' ? Promise.reject(new Error('db down')) : real.call(prisma.user, args);
+    });
+    try {
+      const { handlers, socket, ready } = connectSync(userId);
+      socket.to = () => ({ emit: (event, payload) => relayed.push([event, payload.userName]) });
+      const typing = handlers.typing({ roomId: ROOM, isTyping: true, userName: 'The Organizer' });
+      await new Promise((r) => setTimeout(r, 50));
+      expect(relayed).toEqual([]); // nothing goes out under an unverified name
+      release();
+      await Promise.all([typing, ready]);
+      return relayed;
+    } finally {
+      spy.mockRestore();
+    }
+  };
+  test('typing before the profile has loaded waits for it', async () => {
+    expect(await typed(A)).toEqual([['typing', A], ['typing:start', A]]);
+  });
+  test('without a readable profile the name is neutral, not the client\'s', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await typed(A, 'fail')).toEqual([['typing', 'משתמש'], ['typing:start', 'משתמש']]);
+  });
+});
