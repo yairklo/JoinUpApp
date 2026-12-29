@@ -294,14 +294,14 @@ export default function ProfileScreen() {
             
             {/* Custom Header Bar */}
             <View className="flex-row items-center px-4 py-3 bg-white dark:bg-cyber-card border-b border-gray-150 dark:border-cyber-border shadow-sm">
-                <TouchableOpacity onPress={() => router.back()} className="w-10 h-10 items-center justify-center">
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.back', 'חזרה')} onPress={() => router.back()} className="w-10 h-10 items-center justify-center">
                     <FontAwesome name="chevron-right" size={18} color={iconColor} />
                 </TouchableOpacity>
                 <Text className="flex-1 text-center font-extrabold text-lg text-gray-900 dark:text-cyber-text">
                     {t('profile.personalDetails', 'הפרופיל שלי')}
                 </Text>
                 {isAdmin && (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                         onPress={() => router.push('/admin')}
                         className="w-10 h-10 items-center justify-center"
                         accessibilityLabel={t('profile.admin', 'ניהול')}
@@ -310,7 +310,7 @@ export default function ProfileScreen() {
                     </TouchableOpacity>
                 )}
                 {/* Main settings hub: notifications, privacy, blocked users, sign out, account deletion. */}
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                     onPress={() => router.push('/settings' as any)}
                     className="w-10 h-10 items-center justify-center"
                     accessibilityLabel={t('settings.title', 'הגדרות')}
@@ -325,7 +325,7 @@ export default function ProfileScreen() {
             <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 40, paddingTop: 10 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
                 {/* Header details */}
                 <View className="items-center py-6 bg-white dark:bg-cyber-card rounded-2xl mx-4 shadow-sm mb-4 border border-gray-100 dark:border-cyber-border">
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                         onPress={handlePickAvatar}
                         disabled={!isEditing || avatarBusy}
                         accessibilityLabel={t('upload.avatarChange', 'החלפת תמונה')}
@@ -352,7 +352,7 @@ export default function ProfileScreen() {
                                 <Text className="text-gray-500 dark:text-cyber-muted text-xs">{t('upload.avatarUploading', 'מעלה תמונה…')}</Text>
                             ) : (
                                 hasAvatar && (
-                                    <TouchableOpacity onPress={handleRemoveAvatar}>
+                                    <TouchableOpacity accessibilityRole="button" onPress={handleRemoveAvatar}>
                                         <Text className="text-red-600 text-xs font-bold">{t('upload.avatarRemove', 'הסרת תמונה')}</Text>
                                     </TouchableOpacity>
                                 )
@@ -369,7 +369,7 @@ export default function ProfileScreen() {
                     <View className="flex-row justify-between items-center mb-4 border-b border-gray-100 dark:border-cyber-border pb-2">
                         <Text className="flex-1 text-lg font-black text-gray-900 dark:text-cyber-text" style={fieldAlign}>{t('profile.personalDetails', 'פרטים אישיים')}</Text>
                         {!isEditing && (
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 onPress={() => setIsEditing(true)}
                                 className="flex-row items-center bg-brand-mist px-3 py-1.5 rounded-lg border border-brand-pale"
                             >
@@ -398,7 +398,7 @@ export default function ProfileScreen() {
                     <View className="mb-4">
                         <Text className="text-gray-400 dark:text-cyber-muted text-xs mb-1" style={fieldText}>{t('profile.city', 'עיר')}</Text>
                         {isEditing ? (
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 onPress={() => setCityModalVisible(true)}
                                 className="bg-gray-50 dark:bg-cyber-bg border border-gray-200 dark:border-cyber-border rounded-xl px-4 py-3 flex-row items-center"
                             >
@@ -441,7 +441,7 @@ export default function ProfileScreen() {
                                 ]).map((opt) => {
                                     const selected = form.gender === opt.value;
                                     return (
-                                        <TouchableOpacity
+                                        <TouchableOpacity accessibilityRole="button"
                                             key={opt.value}
                                             onPress={() => setForm(prev => ({
                                                 ...prev,
@@ -484,13 +484,13 @@ export default function ProfileScreen() {
                     )}
                     {isEditing && (
                         <View className="flex-row gap-3 mt-4">
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 onPress={handleCancelEdit}
                                 className="flex-1 py-3 rounded-xl border border-gray-200 dark:border-cyber-border items-center bg-gray-50 dark:bg-cyber-bg"
                             >
                                 <Text className="text-red-600 font-bold">{t('profile.cancel', 'ביטול')}</Text>
                             </TouchableOpacity>
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 onPress={handleSave}
                                 disabled={saving || avatarBusy}
                                 className={`flex-1 py-3 rounded-xl items-center ${saving || avatarBusy ? 'bg-brand-soft' : 'bg-brand'}`}
@@ -507,7 +507,7 @@ export default function ProfileScreen() {
                         <Text className="text-lg font-black text-gray-900 dark:text-cyber-text mb-3 text-right">{t('profile.myGroups', 'הקבוצות שלי')}</Text>
                         <View className="flex-row flex-wrap gap-2">
                             {profile.groups.map((g) => (
-                                <TouchableOpacity
+                                <TouchableOpacity accessibilityRole="button"
                                     key={g.id}
                                     onPress={() => router.push(`/series/${g.id}`)}
                                     className="bg-brand-mist border border-brand-pale rounded-full px-3 py-1.5"
@@ -524,7 +524,7 @@ export default function ProfileScreen() {
                     <View className="flex-row justify-between items-center mb-4 border-b border-gray-100 dark:border-cyber-border pb-2">
                         <Text className="text-lg font-black text-gray-900 dark:text-cyber-text">{t('profile.sportsAndPositions', 'ספורט ועמדות')}</Text>
                         {isEditing && (
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 onPress={() => setSportModalVisible(true)}
                                 className="flex-row items-center bg-brand px-3 py-1.5 rounded-lg"
                                 disabled={unaddedSports.length === 0}
@@ -556,7 +556,7 @@ export default function ProfileScreen() {
                                                 </View>
                                                 <Text className="font-bold text-gray-800 dark:text-cyber-text">{sportName}</Text>
                                             </View>
-                                            <TouchableOpacity onPress={() => removeSport(s.sportId)} className="p-1">
+                                            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.removeItem', 'הסרת {{name}}', { name: sportName })} onPress={() => removeSport(s.sportId)} className="p-1">
                                                 <FontAwesome name="times-circle" size={20} color="#ef4444" />
                                             </TouchableOpacity>
                                         </View>
@@ -570,7 +570,7 @@ export default function ProfileScreen() {
                                                     {selectedPositions.map(pos => (
                                                         <View key={pos} className="flex-row items-center bg-brand px-2.5 py-1 rounded-full mr-1.5 mb-1.5">
                                                             <Text className="text-white text-xs font-medium mr-1">{pos}</Text>
-                                                            <TouchableOpacity onPress={() => removePositionTag(s.sportId, pos)} hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}>
+                                                            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.removeItem', 'הסרת {{name}}', { name: pos })} onPress={() => removePositionTag(s.sportId, pos)} hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}>
                                                                 <FontAwesome name="times" size={10} color="rgba(255,255,255,0.8)" />
                                                             </TouchableOpacity>
                                                         </View>
@@ -588,7 +588,7 @@ export default function ProfileScreen() {
                                                         {positions.map(pos => {
                                                             const selected = s.position.split(',').map(p => p.trim()).includes(pos);
                                                             return (
-                                                                <TouchableOpacity
+                                                                <TouchableOpacity accessibilityRole="button"
                                                                     key={pos}
                                                                     onPress={() => togglePosition(s.sportId, pos)}
                                                                     className={`px-3 py-1.5 rounded-full mr-2 border ${selected ? 'bg-brand-pale border-brand-light' : 'bg-white dark:bg-cyber-card border-gray-200 dark:border-cyber-border'}`}
@@ -618,7 +618,7 @@ export default function ProfileScreen() {
                                                     }}
                                                     returnKeyType="done"
                                                 />
-                                                <TouchableOpacity
+                                                <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.addPosition', 'הוספת עמדה')}
                                                     onPress={() => {
                                                         addCustomPosition(s.sportId, customTexts[s.sportId] || '');
                                                         setCustomTexts(prev => ({ ...prev, [s.sportId]: '' }));
@@ -669,13 +669,13 @@ export default function ProfileScreen() {
                 {/* Games Tabs */}
                 <View className="bg-white dark:bg-cyber-card p-6 rounded-2xl mx-4 shadow-sm mb-4 border border-gray-100 dark:border-cyber-border">
                     <View className="flex-row border-b border-gray-100 dark:border-cyber-border mb-4">
-                        <TouchableOpacity 
+                        <TouchableOpacity accessibilityRole="button" 
                             onPress={() => setGamesTab(0)}
                             className={`flex-1 pb-3 items-center border-b-2 ${gamesTab === 0 ? 'border-brand' : 'border-transparent'}`}
                         >
                             <Text className={`font-bold ${gamesTab === 0 ? 'text-brand' : 'text-gray-400 dark:text-cyber-muted'}`}>{t('profile.upcomingGames', 'משחקים קרובים')}</Text>
                         </TouchableOpacity>
-                        <TouchableOpacity 
+                        <TouchableOpacity accessibilityRole="button" 
                             onPress={() => setGamesTab(1)}
                             className={`flex-1 pb-3 items-center border-b-2 ${gamesTab === 1 ? 'border-brand' : 'border-transparent'}`}
                         >
@@ -692,7 +692,7 @@ export default function ProfileScreen() {
                             if (gamesTab === 0) {
                                 return upcomingGames.length > 0 ? (
                                     upcomingGames.map(g => (
-                                        <TouchableOpacity 
+                                        <TouchableOpacity accessibilityRole="button" 
                                             key={g.id} 
                                             onPress={() => router.push(`/game/${g.id}`)}
                                             className="mb-3 p-3 border border-gray-100 dark:border-cyber-border rounded-xl bg-gray-50 dark:bg-cyber-bg"
@@ -708,7 +708,7 @@ export default function ProfileScreen() {
                             } else {
                                 return pastGames.length > 0 ? (
                                     pastGames.map(g => (
-                                        <TouchableOpacity 
+                                        <TouchableOpacity accessibilityRole="button" 
                                             key={g.id} 
                                             onPress={() => router.push(`/game/${g.id}`)}
                                             className="mb-3 p-3 border border-gray-100 dark:border-cyber-border rounded-xl bg-gray-50 dark:bg-cyber-bg"
@@ -734,7 +734,7 @@ export default function ProfileScreen() {
                 ) : null}
 
                 {/* Bug Report / Feedback */}
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                     onPress={() => router.push('/settings/feedback' as any)}
                     className="bg-white dark:bg-cyber-card p-4 rounded-2xl mx-4 shadow-sm mb-4 border border-gray-100 dark:border-cyber-border flex-row items-center justify-between"
                 >
@@ -750,7 +750,7 @@ export default function ProfileScreen() {
                 </TouchableOpacity>
 
                 {/* Sign Out */}
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                     testID="profile-sign-out"
                     onPress={handleSignOut}
                     className="bg-red-50 p-4 rounded-xl items-center border border-red-100 mx-4 mb-8 shadow-sm"
@@ -771,7 +771,7 @@ export default function ProfileScreen() {
                     <View className="bg-white dark:bg-cyber-card rounded-t-3xl p-6" style={{ maxHeight: '60%', paddingBottom: insets.bottom + 24 }}>
                         <View className="flex-row justify-between items-center mb-4">
                             <Text className="text-xl font-bold text-gray-800 dark:text-cyber-text">{t('profile.selectSportModalTitle', 'בחר ענף ספורט')}</Text>
-                            <TouchableOpacity onPress={() => setSportModalVisible(false)}>
+                            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.close', 'סגירה')} onPress={() => setSportModalVisible(false)}>
                                 <FontAwesome name="times" size={22} color={closeIconColor} />
                             </TouchableOpacity>
                         </View>
@@ -779,7 +779,7 @@ export default function ProfileScreen() {
                             data={unaddedSports}
                             keyExtractor={(item) => item.id}
                             renderItem={({ item }) => (
-                                <TouchableOpacity
+                                <TouchableOpacity accessibilityRole="button"
                                     onPress={() => addSport(item.id)}
                                     className="flex-row items-center py-4 border-b border-gray-100 dark:border-cyber-border"
                                 >
@@ -813,7 +813,7 @@ export default function ProfileScreen() {
                     <View className="bg-white dark:bg-cyber-card rounded-t-3xl p-6" style={{ maxHeight: '60%', paddingBottom: insets.bottom + 24 }}>
                         <View className="flex-row justify-between items-center mb-4">
                             <Text className="text-xl font-bold text-gray-800 dark:text-cyber-text">{t('profile.selectCityModalTitle', 'בחרו עיר')}</Text>
-                            <TouchableOpacity onPress={() => setCityModalVisible(false)}>
+                            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.close', 'סגירה')} onPress={() => setCityModalVisible(false)}>
                                 <FontAwesome name="times" size={22} color={closeIconColor} />
                             </TouchableOpacity>
                         </View>
@@ -821,7 +821,7 @@ export default function ProfileScreen() {
                             data={cities}
                             keyExtractor={(item) => item}
                             renderItem={({ item }) => (
-                                <TouchableOpacity
+                                <TouchableOpacity accessibilityRole="button"
                                     onPress={() => {
                                         setForm(prev => ({ ...prev, city: item }));
                                         setCityModalVisible(false);

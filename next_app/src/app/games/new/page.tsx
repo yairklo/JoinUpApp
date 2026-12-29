@@ -384,7 +384,7 @@ function NewGamePageInner() {
 
       let registrationOpensAt: string | undefined = undefined;
       if (form.futureRegistration) {
-        if (!form.futureRegDate || !form.futureRegTime) throw new Error("אנא בחר תאריך ושעה לפתיחת הרישום");
+        if (!form.futureRegDate || !form.futureRegTime) throw new Error("בחרו תאריך ושעה לפתיחת הרישום");
         const openTs = parseJerusalemTimeToUTC(form.futureRegDate, form.futureRegTime).getTime();
         if (openTs >= startTs) throw new Error("זמן פתיחת הרישום חייב להיות לפני תחילת המשחק");
         registrationOpensAt = new Date(openTs).toISOString();
@@ -392,7 +392,7 @@ function NewGamePageInner() {
 
       let friendsOnlyUntil: string | undefined = undefined;
       if (form.isFriendsOnly && form.makePublicLater) {
-        if (!form.publicDate || !form.publicTime) throw new Error("אנא בחר תאריך ושעה לפתיחת המשחק לציבור");
+        if (!form.publicDate || !form.publicTime) throw new Error("בחרו תאריך ושעה לפתיחת המשחק לציבור");
         const publicTs = parseJerusalemTimeToUTC(form.publicDate, form.publicTime).getTime();
         if (publicTs >= startTs) throw new Error("המשחק חייב להיפתח לציבור לפני שהמשחק מתחיל");
         friendsOnlyUntil = new Date(publicTs).toISOString();
@@ -506,7 +506,7 @@ function NewGamePageInner() {
           </Typography>
           <SignInButton mode="modal">
             <Button variant="contained" size="large" sx={{ bgcolor: "#10b981", color: "#022c22", "&:hover": { bgcolor: "#34d399" } }}>
-              התחבר כדי להמשיך
+              התחברות
             </Button>
           </SignInButton>
         </Box>
@@ -651,7 +651,7 @@ function NewGamePageInner() {
                               </li>
                             );
                           }}
-                          renderInput={(params) => <TextField {...params} label=" חפש מגרש" placeholder="הקלד שם מגרש לחיפוש..." dir="rtl" />}
+                          renderInput={(params) => <TextField {...params} label=" חיפוש מגרש" placeholder="הקלידו שם מגרש..." dir="rtl" />}
                         />
                       )}
                       {fieldSearchHasNoMatch && !newFieldMode ? (
@@ -660,7 +660,7 @@ function NewGamePageInner() {
                         <Typography variant="caption" color="text.secondary" display="block" align="right" mt={0.75}>
                           לא מצאת את המגרש שלך?{" "}
                           <Link component="button" type="button" variant="caption" onClick={() => openSuggestField(fieldSearchInput.trim())}>
-                            הוסף אותו ונאשר בהקדם
+                            הוסיפו אותו ונאשר בהקדם
                           </Link>
                         </Typography>
                       )}
@@ -793,7 +793,7 @@ function NewGamePageInner() {
                     <TextField
                       {...params}
                       variant="outlined"
-                      label="חפש ובחר חברים"
+                      label="חיפוש ובחירת חברים"
                       placeholder="הקלד שם חבר..."
                       dir="rtl"
                     />
@@ -1012,7 +1012,7 @@ function NewGamePageInner() {
                   disabled={!canSubmit || submitting}
                   startIcon={submitting ? <CircularProgress size={20} color="inherit" /> : <SaveIcon />}
                 >
-                  {submitting ? "יוצר..." : isGroupMode ? "צור משחק והמשך להגדרת קבוצה" : "צור משחק"}
+                  {submitting ? "יוצר..." : isGroupMode ? "יצירת משחק והמשך להגדרת קבוצה" : "יצירת משחק"}
                 </Button>
                 {!canSubmit && !submitting && formTouched && missingReason && (
                   <Typography variant="caption" color="error" align="right" sx={{ width: "100%" }}>

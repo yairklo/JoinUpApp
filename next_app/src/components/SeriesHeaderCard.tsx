@@ -88,7 +88,7 @@ export default function SeriesHeaderCard({
                 flexShrink: 0,
                 display: "flex",
                 flexDirection: "column",
-                borderRadius: { xs: 4, sm: 5 },
+                borderRadius: 2.5,
                 overflow: "hidden",
                 isolation: "isolate",
                 position: "relative",

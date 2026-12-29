@@ -85,7 +85,7 @@ export default function SeriesMemberMenu({
                 </MenuItem>
                 <MenuItem onClick={message}>
                     <ListItemIcon><ChatIcon fontSize="small" /></ListItemIcon>
-                    שלח הודעה
+                    שליחת הודעה
                 </MenuItem>
             </Menu>
             <Snackbar open={!!error} autoHideDuration={4000} onClose={() => setError(null)}>

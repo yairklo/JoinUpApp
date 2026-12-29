@@ -183,6 +183,11 @@ describe('planNextReminderWake - games (exact per-user moment)', () => {
     await makeGame({ startMin: -30 }); // already started
     expect(await plan()).toBeNull();
   });
+
+  test('unclaimed guest seats (userId IS NULL) never trigger reminder wakes', async () => {
+    await makeGame({ startMin: 20, parts: [{ userId: null }] });
+    expect(await plan()).toBeNull();
+  });
 });
 
 describe('planNextReminderWake - tournament matches', () => {

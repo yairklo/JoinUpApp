@@ -145,7 +145,7 @@ function SearchPlayersContent() {
       </Typography>
 
       <TextField
-        placeholder="חפש שחקנים לפי שם או כתובת אימייל..."
+        placeholder="חיפוש שחקנים לפי שם..."
         value={query}
         onChange={handleInputChange}
         fullWidth
@@ -235,7 +235,7 @@ function SearchPlayersContent() {
                           onClick={(e) => handleAddFriend(player.id, e)}
                           sx={{ textTransform: "none", fontWeight: 600, borderRadius: 2 }}
                         >
-                          הוסף לחברים
+                          הוספה לחברים
                         </Button>
                       )}
                     </Box>

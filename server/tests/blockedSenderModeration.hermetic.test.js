@@ -53,10 +53,12 @@ jest.mock('../moderationInstance', () => ({ moderator: { checkMessage: (...a) =>
 jest.mock('../services/counterService', () => ({
   ...jest.requireActual('../services/counterService'),
   broadcastCounters: (...a) => mockCounters(...a),
+  broadcastCountersToMany: (...a) => mockCounters(...a),
 }));
 jest.mock('../services/notificationService', () => ({
   NotificationService: class {
     sendPushOnly(...a) { return mockPush(...a); }
+    sendPushOnlyToMany(...a) { return mockPush(...a); }
     sendNotification(...a) { return mockNotify(...a); }
   },
 }));

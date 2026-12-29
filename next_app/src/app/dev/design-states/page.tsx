@@ -38,7 +38,7 @@ export default function DesignStatesPage() {
   const later = dmy(isoInDays(5));
 
   return (
-    <main>
+    <div>
       <Typography variant="overline" sx={{ display: "block", px: 2, pt: 2 }}>
         HomeHero — signed in
       </Typography>
@@ -62,7 +62,7 @@ export default function DesignStatesPage() {
         </Typography>
         <Box>
           <GameHero time="20:45" date={tomorrow} durationHours={1.5} title="כדורסל בארנה" subtitle="ירושלים, מרכז העיר, שטראוס 17" currentPlayers={9} maxPlayers={10} sport="BASKETBALL" teamSize={5}>
-            <Button size="small" variant="contained">הצטרף למשחק</Button>
+            <Button size="small" variant="contained">הצטרפות למשחק</Button>
           </GameHero>
         </Box>
 
@@ -71,7 +71,7 @@ export default function DesignStatesPage() {
         </Typography>
         <Box>
           <GameHero time="21:00" date={today} title="כדורגל שישי בצהריים" subtitle="תל אביב, גני יהושע" seriesHref="/series/demo" currentPlayers={11} maxPlayers={14} sport="SOCCER" teamSize={7} price={25} viewerState="joined">
-            <Button size="small" variant="outlined" color="error">בטל השתתפות</Button>
+            <Button size="small" variant="outlined" color="error">ביטול השתתפות</Button>
           </GameHero>
         </Box>
 
@@ -154,6 +154,6 @@ export default function DesignStatesPage() {
           ]}
         />
       </Container>
-    </main>
+    </div>
   );
 }

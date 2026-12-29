@@ -19,14 +19,8 @@ import SuggestFieldDialog from "@/components/SuggestFieldDialog";
 import AddFieldCta from "@/components/AddFieldCta";
 import { usePaginatedFields } from "@/hooks/usePaginatedFields";
 import type { FieldListItem } from "@/services/api/fields";
-import { SportFilter, SPORT_MAPPING, SPORT_EMOJI } from "@/utils/sports";
-
-const FILTERS: { label: string; value: SportFilter }[] = [
-  { label: "הכל", value: "ALL" },
-  { label: SPORT_MAPPING.SOCCER, value: "SOCCER" },
-  { label: SPORT_MAPPING.BASKETBALL, value: "BASKETBALL" },
-  { label: SPORT_MAPPING.TENNIS, value: "TENNIS" },
-];
+import SportFilterBar from "@/components/SportFilterBar";
+import type { SportFilter } from "@/utils/sports";
 
 export default function FieldsBrowser({
   initialItems,
@@ -101,61 +95,11 @@ export default function FieldsBrowser({
           data-testid="add-field-button"
           sx={{ borderRadius: 3, fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0, height: 40 }}
         >
-          הוסף מגרש
+          הוספת מגרש
         </Button>
         </Box>
 
-        <Box
-          display="flex"
-          gap={1}
-          sx={{
-            overflowX: "auto",
-            scrollbarWidth: "none",
-            "&::-webkit-scrollbar": { display: "none" },
-            WebkitOverflowScrolling: "touch",
-            pb: 0.25,
-          }}
-        >
-          {FILTERS.map((f) => {
-            const selected = sportFilter === f.value;
-            const emoji = f.value !== "ALL" ? SPORT_EMOJI[f.value] : undefined;
-            return (
-              <Chip
-                key={f.value}
-                label={emoji ? `${emoji} ${f.label}` : f.label}
-                clickable
-                onClick={() => setSportFilter(f.value)}
-                sx={{
-                  flexShrink: 0,
-                  px: 0.5,
-                  height: 34,
-                  fontSize: "0.875rem",
-                  fontWeight: 700,
-                  border: "1px solid",
-                  transition: "all 150ms ease",
-                  ...(selected
-                    ? {
-                        color: "primary.contrastText",
-                        borderColor: "transparent",
-                        backgroundImage: (t) =>
-                          `linear-gradient(135deg, ${t.palette.primary.main} 0%, ${t.palette.primary.dark} 100%)`,
-                        boxShadow: (t) => `0 4px 14px ${alpha(t.palette.primary.main, 0.4)}`,
-                      }
-                    : {
-                        color: "text.secondary",
-                        bgcolor: (t) => alpha(t.palette.text.primary, 0.03),
-                        borderColor: (t) => alpha(t.palette.text.primary, 0.1),
-                        "&:hover": {
-                          bgcolor: (t) => alpha(t.palette.primary.main, 0.08),
-                          borderColor: (t) => alpha(t.palette.primary.main, 0.3),
-                          color: "primary.main",
-                        },
-                      }),
-                }}
-              />
-            );
-          })}
-        </Box>
+        <SportFilterBar value={sportFilter} onChange={setSportFilter} />
       </Box>
 
       {error && (
@@ -170,7 +114,7 @@ export default function FieldsBrowser({
             textAlign: "center",
             py: 8,
             px: 2,
-            borderRadius: 4,
+            borderRadius: 2.5,
             bgcolor: "action.hover",
           }}
         >

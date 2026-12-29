@@ -65,7 +65,7 @@ export default function BlockedUsersScreen() {
                                     <View className="w-10 h-10 rounded-full bg-gray-200 dark:bg-cyber-border" />
                                 )}
                                 <Text className="flex-1 mx-3 text-base text-gray-900 dark:text-cyber-text text-left">{item.name || t('chat.thisUser', 'משתמש')}</Text>
-                                <TouchableOpacity onPress={() => unblock(item.id)} className="px-3 py-2 rounded-lg bg-gray-100 dark:bg-cyber-border">
+                                <TouchableOpacity accessibilityRole="button" onPress={() => unblock(item.id)} className="px-3 py-2 rounded-lg bg-gray-100 dark:bg-cyber-border">
                                     <Text className="text-gray-700 dark:text-cyber-text font-semibold">{t('profile.unblock', 'בטל חסימה')}</Text>
                                 </TouchableOpacity>
                             </View>

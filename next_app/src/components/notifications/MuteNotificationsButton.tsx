@@ -81,7 +81,7 @@ export default function MuteNotificationsButton({ targetType, targetId, muteLabe
                         disabled={busy}
                         onClick={() => run(t => notificationsApi.unmute(targetType, targetId, t))}
                     >
-                        בטל השתקה
+                        ביטול השתקה
                     </Button>
                 </span>
             </Tooltip>

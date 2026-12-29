@@ -131,7 +131,7 @@ function MessageBubble({
                 {!isMe && (
                     <View className="w-8 mr-2 justify-end pb-1">
                         {showAvatar ? (
-                            <TouchableOpacity onPress={handlePressUser} disabled={!senderId || !onPressUser} activeOpacity={0.7}>
+                            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.openProfile', 'פתיחת הפרופיל של {{name}}', { name: senderName })} onPress={handlePressUser} disabled={!senderId || !onPressUser} activeOpacity={0.7}>
                                 <SafeImage
                                     source={{ uri: avatarUri }}
                                     className="w-8 h-8 rounded-full bg-gray-100 border border-gray-100"
@@ -159,7 +159,7 @@ function MessageBubble({
                             }`}
                     >
                         {!isMe && showAvatar && (
-                            <TouchableOpacity onPress={handlePressUser} disabled={!senderId || !onPressUser} activeOpacity={0.7} hitSlop={6}>
+                            <TouchableOpacity accessibilityRole="button" onPress={handlePressUser} disabled={!senderId || !onPressUser} activeOpacity={0.7} hitSlop={6}>
                                 <Text className="text-xs font-black text-brand mb-1 text-left">
                                     {senderName}
                                 </Text>

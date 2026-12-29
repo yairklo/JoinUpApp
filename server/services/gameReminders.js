@@ -152,6 +152,7 @@ async function remindPage({ games, prisma, notificationService, io, now, shouldC
   for (const game of games) {
     if (!shouldContinue()) break;
     for (const p of game.participants) {
+      if (!p.userId) continue;
       if (!shouldContinue()) break;
       if (already.has(`${p.userId}|${game.id}|${new Date(game.start).getTime()}`)) continue;
       const s = p.user && p.user.notificationSettings;

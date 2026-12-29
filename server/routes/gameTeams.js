@@ -1,4 +1,6 @@
+const { playerFilter, guestNameInclude } = require('../utils/participantIdentity');
 const express = require('express');
+const { stripHiddenPhotoUrlsFromEmbeddedFields } = require('../utils/fieldPhotos');
 const { authenticateToken } = require('../utils/auth');
 const {
   prisma,
@@ -57,7 +59,7 @@ router.put('/:id/teams', authenticateToken, async (req, res) => {
     for (const ct of createdTeams) {
       if (!ct.playerIds || ct.playerIds.length === 0) continue;
       await prisma.participation.updateMany({
-        where: { gameId, userId: { in: ct.playerIds } },
+        where: { gameId, ...playerFilter(ct.playerIds) },
         data: { teamId: ct.id }
       });
     }
@@ -80,15 +82,15 @@ router.put('/:id/teams', authenticateToken, async (req, res) => {
       await assignManagersToOwnTeams(gameId, seatIds);
     }
 
-    const updated = await prisma.game.findUnique({
+    const updated = await stripHiddenPhotoUrlsFromEmbeddedFields(prisma, await prisma.game.findUnique({
       where: { id: gameId },
       include: {
         field: true,
-        participants: { include: { user: true } },
+        participants: { include: { user: true, guest: guestNameInclude } },
         roles: { include: { user: true } },
         teams: true
       }
-    });
+    }));
     return res.json(mapGameForClient(updated, req.user.id));
   } catch (e) {
     console.error('Update teams error:', e);

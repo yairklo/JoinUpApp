@@ -50,7 +50,7 @@ async function nextGameMoment(prisma, now) {
         p."createdAt" AS "joinedAt",
         s."gameReminderLeadUpdatedAt" AS "leadUpdatedAt"
       FROM "Game" g
-      JOIN "Participation" p ON p."gameId" = g."id" AND p."status" = 'CONFIRMED'
+      JOIN "Participation" p ON p."gameId" = g."id" AND p."status" = 'CONFIRMED' AND p."userId" IS NOT NULL
       LEFT JOIN "UserNotificationSettings" s ON s."userId" = p."userId"
       WHERE g."status" = 'OPEN'
         AND g."start" > ${now}

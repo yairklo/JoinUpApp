@@ -71,6 +71,24 @@ async function stripHiddenPhotoUrls(db, fields) {
     : f));
 }
 
+/**
+ * stripHiddenPhotoUrls for a Field embedded in other rows (a game's `field`, a favorite's
+ * `field`). Returns copies whose `field.photos` has the auto-hidden URLs removed; rows without a
+ * field, or whose field has no legacy photos, come back unchanged at no query cost. Accepts one
+ * row or an array and returns the same shape.
+ */
+async function stripHiddenPhotoUrlsFromEmbeddedFields(db, rows) {
+  const single = !Array.isArray(rows);
+  const list = single ? [rows] : rows;
+  const fields = list.map((r) => (r && r.field) || null).filter(Boolean);
+  if (!fields.length) return rows;
+  const visible = await stripHiddenPhotoUrls(db, fields);
+  if (visible === fields) return rows;
+  const byField = new Map(fields.map((f, i) => [f, visible[i]]));
+  const out = list.map((r) => (r && r.field && byField.get(r.field) !== r.field ? { ...r, field: byField.get(r.field) } : r));
+  return single ? out[0] : out;
+}
+
 /** The sortOrder that places a newly approved photo last. */
 async function nextSortOrder(db, fieldId) {
   const last = await db.fieldPhoto.findFirst({
@@ -150,6 +168,7 @@ async function allowanceCounts(db, fieldId, userId, now = Date.now()) {
 module.exports = {
   AUTO_HIDE_REPORT_THRESHOLD,
   stripHiddenPhotoUrls,
+  stripHiddenPhotoUrlsFromEmbeddedFields,
   hiddenPhotoIds,
   photoForClient,
   approvedPhotos,

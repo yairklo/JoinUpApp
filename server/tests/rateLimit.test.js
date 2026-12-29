@@ -154,7 +154,20 @@ describe('HTTP rate limiter', () => {
     expect((await request(app).get('/ok')).statusCode).toEqual(429);
   });
 
-  test('writes stay on one IP bucket while reads are split per user', async () => {
+  test('people behind one IP get separate write buckets, bounded by a wider IP bucket', async () => {
+    const resolveUserId = async (req) => req.headers['x-user'] || null;
+    const app = express();
+    const limiter = (options) => writeMethodLimiter(createRateLimiter({ windowMs: 60_000, forceEnable: true, ...options }));
+    app.use(limiter({ max: 4, prefix: 'pair-ip' }));
+    app.use(limiter({ max: 2, prefix: 'pair-user', resolveUserId }));
+    app.post('/write', (_req, res) => res.json({ ok: true }));
+    const post = async (user) => (await request(app).post('/write').set('x-user', user)).statusCode;
+    expect([await post('a'), await post('a'), await post('a')]).toEqual([200, 200, 429]);
+    expect(await post('b')).toBe(200); // a's limit is not b's
+    expect(await post('c')).toBe(429); // the address as a whole is spent
+  });
+
+  test('without resolveUserId a limiter stays on one IP bucket', async () => {
     const resolveUserId = (req) => {
       const id = req.headers['x-user'];
       return typeof id === 'string' && id ? id : null;

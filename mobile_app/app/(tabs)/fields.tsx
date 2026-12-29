@@ -316,7 +316,7 @@ export default function FieldsDirectoryScreen() {
                         returnKeyType="search"
                     />
                     {query.length > 0 && (
-                        <TouchableOpacity onPress={() => setQuery('')} className="p-1">
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.clearSearch', 'ניקוי החיפוש')} onPress={() => setQuery('')} className="p-1">
                             <FontAwesome name="times-circle" size={16} color="#9ca3af" />
                         </TouchableOpacity>
                     )}

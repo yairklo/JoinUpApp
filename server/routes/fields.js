@@ -330,7 +330,7 @@ router.get('/map', async (req, res) => {
 });
 
 // Search fields
-router.get('/search', async (req, res) => {
+async function search(req, res) {
   try {
     const { date, map } = req.query;
     const where = buildFieldSearchWhere(req.query);
@@ -398,7 +398,8 @@ router.get('/search', async (req, res) => {
       return res.status(500).json({ error: 'Failed to search fields' });
     }
   }
-});
+}
+router.get('/search', search);
 
 // Get fields by type
 router.get('/type/:type', async (req, res) => {
@@ -439,7 +440,7 @@ const REPORT_THROTTLE_MINUTES = 60;
 
 // GET /api/fields/:id/analytics - Field profile analytics:
 // upcoming week's schedule + crowdsourced 7x24 busy-times profile.
-router.get('/:id/analytics', authenticateToken, async (req, res) => {
+async function analytics(req, res) {
   try {
     const fieldId = req.params.id;
     const field = await prisma.field.findUnique({ where: { id: fieldId }, select: { id: true } });
@@ -523,11 +524,12 @@ router.get('/:id/analytics', authenticateToken, async (req, res) => {
     console.error('Get field analytics error:', error);
     res.status(500).json({ error: 'Failed to get field analytics' });
   }
-});
+}
+router.get('/:id/analytics', authenticateToken, analytics);
 
 // POST /api/fields/:id/report - Submit a live crowd status for a field.
 // Throttled to one report per user per field per hour.
-router.post('/:id/report', authenticateToken, async (req, res) => {
+async function report(req, res) {
   try {
     const fieldId = req.params.id;
     const busyLevel = parseInt(req.body?.busyLevel, 10);
@@ -561,7 +563,8 @@ router.post('/:id/report', authenticateToken, async (req, res) => {
     console.error('Submit field report error:', error);
     res.status(500).json({ error: 'Failed to submit field report' });
   }
-});
+}
+router.post('/:id/report', authenticateToken, report);
 
 const VALID_ISSUE_CATEGORIES = ['POTHOLE', 'LIGHTING', 'SURFACE', 'GOAL_NET', 'FENCE', 'OTHER'];
 const VALID_FLAG_REASONS = ['OFFENSIVE', 'FALSE_INFO', 'SPAM', 'OTHER'];
@@ -1312,3 +1315,4 @@ module.exports = router;
 module.exports.validateOptionalFieldExtras = validateOptionalFieldExtras;
 module.exports.validateParking = validateParking;
 module.exports.mapFieldForClient = mapFieldForClient;
+module.exports.operations = { report, analytics, search };

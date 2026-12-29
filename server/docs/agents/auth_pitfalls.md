@@ -19,7 +19,7 @@ function orderPair(a, b) {
 ```
 
 ## 3. DEAD CODE WARNING
-`server/routes/auth.js` and `server/utils/dataManager.js` belong to a legacy, file-based JSON store. They are completely disconnected from Clerk and Prisma. NEVER extend or reference them.
+`server/utils/dataManager.js` is what remains of a legacy, file-based JSON store. It is completely disconnected from Clerk and Prisma. NEVER extend or reference it. (The old `server/routes/auth.js` was deleted.)
 
 `req.user.isAdmin` is resolved in `server/utils/admin.js` — never hardcode it to false.
 

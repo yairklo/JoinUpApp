@@ -71,7 +71,7 @@ export default function MessageActionSheet({
         ] : [
             { key: "report", label: t("chat.reportMessage", "דווח על הודעה פוגענית"), icon: "flag-outline" as const, destructive: true, onPress: () => setMode("report") },
             ...(onBlock ? [
-                { key: "block", label: t("chat.blockUser", "חסום משתמש"), icon: "ban-outline" as const, destructive: true, onPress: run(() => onBlock(message)) },
+                { key: "block", label: t("chat.blockUser", "חסימת משתמש"), icon: "ban-outline" as const, destructive: true, onPress: run(() => onBlock(message)) },
             ] : []),
         ]),
     ];

@@ -135,7 +135,7 @@ export function HebrewDateField(props: BaseProps) {
       type="date"
       icon={<CalendarTodayRoundedIcon sx={{ fontSize: 18, opacity: 0.6 }} />}
       displayValue={formatHebrewDateShort(props.value)}
-      placeholder="בחר תאריך"
+      placeholder="בחירת תאריך"
     />
   );
 }

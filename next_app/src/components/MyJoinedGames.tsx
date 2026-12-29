@@ -67,7 +67,7 @@ export default function MyJoinedGames({ sportFilter = "ALL" }: { sportFilter?: S
               title="אין לך משחקים קרובים"
               description="מצאו משחק פתוח באזור והצטרפו בלחיצה."
               actions={
-                <Button component={Link} href="/search" size="small" variant="contained">מצא משחק</Button>
+                <Button component={Link} href="/search" size="small" variant="contained">חיפוש משחק</Button>
               }
             />
           ) : (

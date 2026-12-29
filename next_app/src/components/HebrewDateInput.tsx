@@ -39,7 +39,7 @@ export default function HebrewDateInput({ value, onChange, label = "תאריך",
     <Box sx={{ position: "relative", width: "100%" }}>
       <TextField
         value={value ? formatHebrewDate(value) : ""}
-        placeholder="בחר תאריך"
+        placeholder="בחירת תאריך"
         label={label}
         size="small"
         fullWidth

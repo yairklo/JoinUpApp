@@ -132,7 +132,7 @@ export default function SettingsScreen() {
 
                 {/* General Settings */}
                 <View className="bg-white dark:bg-cyber-card mx-4 rounded-xl mb-4 shadow-sm overflow-hidden">
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                         className="p-4 flex-row justify-between items-center border-b border-gray-100 dark:border-cyber-border"
                         onPress={() => router.push('/settings/notifications' as any)}
                     >
@@ -147,7 +147,7 @@ export default function SettingsScreen() {
                         </View>
                         <FontAwesome name="angle-right" size={16} color="#9ca3af" style={chevronStyle} />
                     </TouchableOpacity>
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                         className="p-4 flex-row justify-between items-center"
                         onPress={() => router.push('/profile/settings' as any)}
                     >
@@ -163,14 +163,14 @@ export default function SettingsScreen() {
 
                 {/* App Info, Support */}
                 <View className="bg-white dark:bg-cyber-card mx-4 rounded-xl mb-6 shadow-sm overflow-hidden">
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                         className="p-4 border-b border-gray-100 dark:border-cyber-border flex-row items-center justify-between"
                         onPress={() => router.push('/legal/privacy' as any)}
                     >
                         <Text className="text-base text-gray-800 dark:text-cyber-text">{t('settings.privacyPolicy', 'Privacy Policy')}</Text>
                         <FontAwesome name="angle-right" size={16} color="#9ca3af" style={chevronStyle} />
                     </TouchableOpacity>
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                         className="p-4 border-b border-gray-100 dark:border-cyber-border flex-row items-center justify-between"
                         onPress={() => router.push('/legal/terms' as any)}
                     >
@@ -186,7 +186,7 @@ export default function SettingsScreen() {
                         <Text className="text-base text-gray-800 dark:text-cyber-text">{t('settings.accessibilityStatement', 'הצהרת נגישות')}</Text>
                         <FontAwesome name="external-link" size={14} color="#9ca3af" style={chevronStyle} />
                     </TouchableOpacity>
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                         className="p-4 border-b border-gray-100 dark:border-cyber-border flex-row items-center justify-between"
                         onPress={() => router.push('/settings/blocked' as any)}
                     >
@@ -199,14 +199,14 @@ export default function SettingsScreen() {
                     </View>
                 </View>
 
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                     onPress={handleSignOut}
                     className="mx-4 bg-red-50 dark:bg-red-950 p-4 rounded-xl items-center border border-red-100 dark:border-red-900 mb-2"
                 >
                     <Text className="text-red-600 dark:text-red-400 font-bold text-lg">{t('settings.signOut', 'Sign Out')}</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                     onPress={handleDeleteAccount}
                     disabled={deleting}
                     className="mx-4 p-4 rounded-xl items-center mb-10"

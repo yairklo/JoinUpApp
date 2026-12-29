@@ -5,7 +5,6 @@
   "main": "index.js",
   "scripts": {
     "db:push:dev": "dotenv -e .env.development -- npx prisma db push",
-    "db:push:prod": "dotenv -e .env.production -- npx prisma db push",
     "db:studio:dev": "dotenv -e .env.development -- npx prisma studio",
     "db:studio:prod": "dotenv -e .env.production -- npx prisma studio",
     "start": "node scripts/render-start.js",
@@ -34,11 +33,11 @@
     "@clerk/backend": "^2.29.2",
     "@clerk/express": "^1.7.23",
     "@google/generative-ai": "^0.24.1",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@prisma/adapter-pg": "^6.19.3",
     "@prisma/client": "^6.14.0",
     "@sentry/node": "^10.73.0",
     "@socket.io/redis-adapter": "^8.3.0",
-    "bcryptjs": "^2.4.3",
     "cloudinary": "^2.11.0",
     "cors": "^2.8.5",
     "csv-parse": "^6.1.0",
@@ -47,8 +46,7 @@
     "express": "^4.22.3",
     "firebase-admin": "^13.10.0",
     "ioredis": "^5.9.2",
-    "jsonwebtoken": "^9.0.2",
-    "jwks-rsa": "^3.2.0",
+    "jose": "6.3.1",
     "lru-cache": "^11.2.5",
     "multer": "^1.4.5-lts.1",
     "node-cron": "^4.2.1",
@@ -56,7 +54,7 @@
     "pg": "8.23.0",
     "sharp": "^0.35.5",
     "socket.io": "^4.8.4",
-    "zod": "^3.25.76"
+    "zod": "^4.6.6"
   },
   "optionalDependencies": {
     "@emnapi/core": "^1.7.1",
@@ -75,9 +73,9 @@
   "overrides": {
     "@grpc/grpc-js": "1.14.6",
     "body-parser": "1.20.9",
-    "engine.io": "6.6.11",
+    "engine.io": "6.6.13",
     "proxy-addr": "2.0.8",
-    "undici": "7.30.1",
+    "undici": "7.30.5",
     "minimatch@3": {
       "brace-expansion": "1.1.21"
     },

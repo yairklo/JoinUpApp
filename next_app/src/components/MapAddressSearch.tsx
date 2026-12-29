@@ -25,7 +25,7 @@ interface MapAddressSearchProps {
 const MIN_QUERY_LENGTH = 2;
 const DEBOUNCE_MS = 350;
 
-// "חפש כתובת…" box overlaid on a location-picker map. Suggestions come from Places
+// "חיפוש כתובת…" box overlaid on a location-picker map. Suggestions come from Places
 // Autocomplete when the key has the Places API enabled; if it doesn't (or the library fails to
 // load), it falls back to the Geocoding API -- the same client geocoder the admin
 // FieldLocationPicker already relies on. Must render inside an <APIProvider> with one <Map>.
@@ -153,7 +153,7 @@ export default function MapAddressSearch({ onLocate }: MapAddressSearchProps) {
         renderInput={(params) => (
           <TextField
             {...params}
-            placeholder="חפש כתובת…"
+            placeholder="חיפוש כתובת…"
             dir="rtl"
             slotProps={{
               input: {

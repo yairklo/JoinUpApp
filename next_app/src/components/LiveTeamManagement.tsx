@@ -346,7 +346,7 @@ export default function LiveTeamManagement({ gameId, currentUserId }: Props) {
             </TextField>
           </Stack>
           <Button sx={{ mt: 2 }} variant="contained" disabled={busy} onClick={saveSchedule}>
-            שמור לוח זמנים
+            שמירת לוח זמנים
           </Button>
         </Paper>
       )}

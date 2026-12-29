@@ -298,7 +298,7 @@ export default function PendingJoinRequests({
                     disabled={actingOnUserId === req.userId}
                     onClick={() => decide(req.userId, true)}
                   >
-                    אשר בכל זאת
+                    אישור בכל זאת
                   </Button>
                 </Box>
               ))}

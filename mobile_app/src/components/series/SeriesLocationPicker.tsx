@@ -81,7 +81,7 @@ export default function SeriesLocationPicker({
         <View className="mb-4">
             <View className="flex-row justify-between items-center mb-2">
                 <Text className="text-gray-700 font-bold">{t('series.location', 'מיקום / מגרש')}</Text>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                     onPress={() => onNewFieldModeChange(!newFieldMode)}
                     className="bg-brand-mist px-3 py-1 rounded-full border border-brand-pale"
                 >
@@ -116,7 +116,7 @@ export default function SeriesLocationPicker({
                     )}
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3">
                         {cities.map((city) => (
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 key={city}
                                 onPress={() => setSelectedCity(city)}
                                 className={`mr-2 px-4 py-2 rounded-full border ${selectedCity === city ? 'bg-brand border-brand' : 'bg-white border-gray-300'}`}
@@ -127,7 +127,7 @@ export default function SeriesLocationPicker({
                     </ScrollView>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                         {fields.map((field) => (
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 key={field.id}
                                 onPress={() => onSelectField(field)}
                                 className={`mr-3 p-3 rounded-xl border w-40 ${selectedField?.id === field.id ? 'bg-brand-mist border-brand' : 'bg-white border-gray-200'}`}

@@ -39,7 +39,7 @@ export default function ManageScreen() {
                     <View className="items-center py-20 px-8">
                         <Text className="text-gray-900 dark:text-cyber-text font-black text-xl text-center">{t('manage.emptyTitle')}</Text>
                         <Text className="text-gray-500 dark:text-cyber-muted text-center mt-2 leading-5">{t('manage.emptyDesc')}</Text>
-                        <TouchableOpacity onPress={() => router.push('/game/new')} className="mt-6 bg-brand px-6 py-3 rounded-2xl">
+                        <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/game/new')} className="mt-6 bg-brand px-6 py-3 rounded-2xl">
                             <Text className="text-white font-bold">{t('newGame.createGame', 'צור משחק')}</Text>
                         </TouchableOpacity>
                     </View>

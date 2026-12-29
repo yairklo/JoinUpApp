@@ -21,7 +21,7 @@ import ParkingLocationInput, { EMPTY_PARKING, parkingPayload, type ParkingValue 
 type PaidChoice = "yes" | "no" | "unknown";
 
 /** The one CTA every "no matching field" state uses to open this dialog. */
-export const ADD_FIELD_CTA_TEXT = "לא מצאת את המגרש שלך? הוסף אותו ונאשר בהקדם";
+export const ADD_FIELD_CTA_TEXT = "לא מצאת את המגרש שלך? הוסיפו אותו ונאשר בהקדם";
 
 interface SuggestFieldDialogProps {
   open: boolean;

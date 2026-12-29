@@ -18,7 +18,7 @@ export default function GameManagePanel({ children }: { children: React.ReactNod
             id="game-manage"
             elevation={0}
             dir="rtl"
-            sx={{ mt: 2, borderRadius: 5, border: "1px solid", borderColor: "divider", overflow: "hidden", scrollMarginTop: 80 }}
+            sx={{ mt: 2, borderRadius: 2.5, border: "1px solid", borderColor: "divider", overflow: "hidden", scrollMarginTop: 80 }}
         >
             <Box
                 sx={(t) => ({

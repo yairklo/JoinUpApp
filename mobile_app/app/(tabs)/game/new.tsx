@@ -394,7 +394,7 @@ export default function NewGameScreen() {
                     <Text className="text-gray-500 dark:text-cyber-muted text-center text-sm mb-4">
                         {mapSelectedField.location || mapSelectedField.city || t('newGame.registeredField', 'מגרש רשום')}
                     </Text>
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                         className="bg-brand p-4 rounded-xl items-center"
                         onPress={confirmMapFieldSelection}
                     >
@@ -408,7 +408,7 @@ export default function NewGameScreen() {
             return (
                 <View className="p-4 bg-white dark:bg-cyber-card border-t border-gray-200 dark:border-cyber-border pb-10">
                     <Text className="text-gray-600 dark:text-cyber-muted text-center text-sm mb-3">{t('newGame.customLocationSelected', 'מיקום מותאם אישית נבחר')}</Text>
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                         className="bg-brand p-4 rounded-xl items-center"
                         onPress={confirmCustomMapPoint}
                     >
@@ -681,7 +681,7 @@ export default function NewGameScreen() {
                         {Object.keys(SPORT_MAPPING).map(s => {
                             const isSelected = sport === s;
                             return (
-                                <TouchableOpacity
+                                <TouchableOpacity accessibilityRole="button"
                                     key={s}
                                     onPress={() => setSport(s)}
                                     className={`px-4 py-2 rounded-full border ${isSelected ? 'bg-brand border-brand' : 'bg-white dark:bg-cyber-card border-gray-300 dark:border-cyber-border'}`}
@@ -711,7 +711,7 @@ export default function NewGameScreen() {
                 <View className="bg-white dark:bg-cyber-card p-4 rounded-xl mb-4 shadow-sm">
                     <View className="flex-row justify-between items-center mb-2">
                         <Text className="text-lg font-bold text-gray-800 dark:text-cyber-text">{t('newGame.location', 'מיקום')}</Text>
-                        <TouchableOpacity onPress={openMapModal} className="flex-row items-center gap-1.5 bg-brand-mist dark:bg-brand-ink px-3 min-h-[44px] rounded-full border border-brand-pale" hitSlop={{ top: 4, bottom: 4 }}>
+                        <TouchableOpacity accessibilityRole="button" onPress={openMapModal} className="flex-row items-center gap-1.5 bg-brand-mist dark:bg-brand-ink px-3 min-h-[44px] rounded-full border border-brand-pale" hitSlop={{ top: 4, bottom: 4 }}>
                             <FontAwesome name="map-marker" size={14} color="#059669" />
                             <Text className="text-brand-dark dark:text-brand-light font-bold text-xs">{t('newGame.selectOnMap', 'בחר במפה')}</Text>
                         </TouchableOpacity>
@@ -726,7 +726,7 @@ export default function NewGameScreen() {
                                 placeholder={t('newGame.customLocationNamePlaceholder', 'שם המיקום (אופציונלי)')}
                                 className="bg-white dark:bg-cyber-card p-2 rounded border border-green-100 text-sm mt-1 text-gray-900 dark:text-cyber-text"
                             />
-                            <TouchableOpacity onPress={() => setCustomPoint(null)} className="mt-2">
+                            <TouchableOpacity accessibilityRole="button" onPress={() => setCustomPoint(null)} className="mt-2">
                                 <Text className="text-red-500 text-xs font-bold">{t('newGame.removeSelection', 'הסר בחירה')}</Text>
                             </TouchableOpacity>
                         </View>
@@ -735,7 +735,7 @@ export default function NewGameScreen() {
                     {/* City Selector */}
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3" contentContainerStyle={{ paddingHorizontal: 4, gap: 8 }}>
                         {cities.map(city => (
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 key={city}
                                 onPress={() => { setSelectedCity(city); setSelectedField(null); }}
                                 className={`px-4 py-2 rounded-full border ${selectedCity === city ? 'bg-brand border-brand' : 'bg-white dark:bg-cyber-card border-gray-300 dark:border-cyber-border'}`}
@@ -758,7 +758,7 @@ export default function NewGameScreen() {
                                     <Text className="text-sm text-gray-500 dark:text-cyber-muted" numberOfLines={1}>{selectedField.location}</Text>
                                 )}
                             </View>
-                            <TouchableOpacity testID="new-game-change-field" onPress={openMapModal} className="px-4 min-h-[44px] items-center justify-center rounded-full bg-white dark:bg-cyber-card border border-brand-pale">
+                            <TouchableOpacity accessibilityRole="button" testID="new-game-change-field" onPress={openMapModal} className="px-4 min-h-[44px] items-center justify-center rounded-full bg-white dark:bg-cyber-card border border-brand-pale">
                                 <Text className="text-brand-dark dark:text-brand-light font-bold text-xs">{t('newGame.changeField', 'שינוי')}</Text>
                             </TouchableOpacity>
                         </View>
@@ -766,7 +766,7 @@ export default function NewGameScreen() {
                     {/* key remounts the list on selection change: a fresh horizontal ScrollView opens at its logical start on iOS and Android RTL, and the selection is ordered first. */}
                     <ScrollView key={selectedField?.id ?? 'none'} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 4, gap: 12 }}>
                         {orderedFields.map((field, index) => (
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 key={field.id}
                                 testID={`new-game-field-${index}`}
                                 onPress={() => setSelectedField(field)}
@@ -810,7 +810,7 @@ export default function NewGameScreen() {
                 <View className="bg-white dark:bg-cyber-card p-4 rounded-xl mb-4 shadow-sm">
                     <Text className="text-lg font-bold mb-4 text-gray-800 dark:text-cyber-text">{t('newGame.when', 'מתי?')}</Text>
                     <View className="flex-row justify-between">
-                        <TouchableOpacity
+                        <TouchableOpacity accessibilityRole="button"
                             testID="new-game-date"
                             onPress={() => setShowDatePicker(true)}
                             className="flex-1 bg-gray-100 dark:bg-cyber-border p-3 rounded-lg mr-2 items-center"
@@ -819,7 +819,7 @@ export default function NewGameScreen() {
                             <Text className="text-gray-800 dark:text-cyber-text font-medium">{formatDate(date, i18n.language)}</Text>
                         </TouchableOpacity>
 
-                        <TouchableOpacity
+                        <TouchableOpacity accessibilityRole="button"
                             testID="new-game-time"
                             onPress={() => setShowTimePicker(true)}
                             className="flex-1 bg-gray-100 dark:bg-cyber-border p-3 rounded-lg ml-2 items-center"
@@ -947,7 +947,7 @@ export default function NewGameScreen() {
                                 .map(friend => {
                                     const isSelected = invitedParticipantIds.includes(friend.id);
                                     return (
-                                        <TouchableOpacity
+                                        <TouchableOpacity accessibilityRole="button"
                                             key={friend.id}
                                             onPress={() => {
                                                 if (isSelected) {
@@ -980,7 +980,7 @@ export default function NewGameScreen() {
 
                 {/* Advanced Options */}
                 <View className="bg-white dark:bg-cyber-card p-4 rounded-xl mb-6 shadow-sm">
-                    <TouchableOpacity onPress={() => setShowAdvanced(!showAdvanced)} className="flex-row justify-between items-center py-2">
+                    <TouchableOpacity accessibilityRole="button" onPress={() => setShowAdvanced(!showAdvanced)} className="flex-row justify-between items-center py-2">
                         <Text className="text-lg font-bold text-gray-800 dark:text-cyber-text">{t('newGame.advancedOptions', 'אפשרויות מתקדמות')}</Text>
                         <FontAwesome name={showAdvanced ? "chevron-up" : "chevron-down"} size={16} color="#4b5563" />
                     </TouchableOpacity>
@@ -996,10 +996,10 @@ export default function NewGameScreen() {
                                 </View>
                                 {futureRegistration && (
                                     <View className="flex-row justify-between">
-                                        <TouchableOpacity onPress={() => setActivePicker('futureRegDate')} className="flex-1 bg-white dark:bg-cyber-card p-2 rounded-lg mr-2 border border-gray-200 dark:border-cyber-border">
+                                        <TouchableOpacity accessibilityRole="button" onPress={() => setActivePicker('futureRegDate')} className="flex-1 bg-white dark:bg-cyber-card p-2 rounded-lg mr-2 border border-gray-200 dark:border-cyber-border">
                                             <Text className="text-center text-gray-900 dark:text-cyber-text">{formatDate(futureRegDate, i18n.language)}</Text>
                                         </TouchableOpacity>
-                                        <TouchableOpacity onPress={() => setActivePicker('futureRegTime')} className="flex-1 bg-white dark:bg-cyber-card p-2 rounded-lg border border-gray-200 dark:border-cyber-border">
+                                        <TouchableOpacity accessibilityRole="button" onPress={() => setActivePicker('futureRegTime')} className="flex-1 bg-white dark:bg-cyber-card p-2 rounded-lg border border-gray-200 dark:border-cyber-border">
                                             <Text className="text-center text-gray-900 dark:text-cyber-text">{formatTimeOfDay(futureRegTime, i18n.language)}</Text>
                                         </TouchableOpacity>
                                     </View>
@@ -1015,10 +1015,10 @@ export default function NewGameScreen() {
                                 {lotteryEnabled && (
                                     <>
                                         <View className="flex-row justify-between mb-4">
-                                            <TouchableOpacity onPress={() => setActivePicker('lotteryDate')} className="flex-1 bg-white dark:bg-cyber-card p-2 rounded-lg mr-2 border border-orange-200">
+                                            <TouchableOpacity accessibilityRole="button" onPress={() => setActivePicker('lotteryDate')} className="flex-1 bg-white dark:bg-cyber-card p-2 rounded-lg mr-2 border border-orange-200">
                                                 <Text className="text-center text-gray-900 dark:text-cyber-text">{formatDate(lotteryDate, i18n.language)}</Text>
                                             </TouchableOpacity>
-                                            <TouchableOpacity onPress={() => setActivePicker('lotteryTime')} className="flex-1 bg-white dark:bg-cyber-card p-2 rounded-lg border border-orange-200">
+                                            <TouchableOpacity accessibilityRole="button" onPress={() => setActivePicker('lotteryTime')} className="flex-1 bg-white dark:bg-cyber-card p-2 rounded-lg border border-orange-200">
                                                 <Text className="text-center text-gray-900 dark:text-cyber-text">{formatTimeOfDay(lotteryTime, i18n.language)}</Text>
                                             </TouchableOpacity>
                                         </View>
@@ -1039,10 +1039,10 @@ export default function NewGameScreen() {
                                     </View>
                                     {makePublicLater && (
                                         <View className="flex-row justify-between">
-                                            <TouchableOpacity onPress={() => setActivePicker('publicDate')} className="flex-1 bg-white dark:bg-cyber-card p-2 rounded-lg mr-2 border border-green-200">
+                                            <TouchableOpacity accessibilityRole="button" onPress={() => setActivePicker('publicDate')} className="flex-1 bg-white dark:bg-cyber-card p-2 rounded-lg mr-2 border border-green-200">
                                                 <Text className="text-center text-gray-900 dark:text-cyber-text">{formatDate(publicDate, i18n.language)}</Text>
                                             </TouchableOpacity>
-                                            <TouchableOpacity onPress={() => setActivePicker('publicTime')} className="flex-1 bg-white dark:bg-cyber-card p-2 rounded-lg border border-green-200">
+                                            <TouchableOpacity accessibilityRole="button" onPress={() => setActivePicker('publicTime')} className="flex-1 bg-white dark:bg-cyber-card p-2 rounded-lg border border-green-200">
                                                 <Text className="text-center text-gray-900 dark:text-cyber-text">{formatTimeOfDay(publicTime, i18n.language)}</Text>
                                             </TouchableOpacity>
                                         </View>
@@ -1068,7 +1068,7 @@ export default function NewGameScreen() {
                     />
                 )}
 
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                     testID="new-game-submit"
                     onPress={handleSubmit}
                     disabled={submitting}
@@ -1085,7 +1085,7 @@ export default function NewGameScreen() {
                 <View className="flex-1 bg-white dark:bg-cyber-card">
                     <View className="flex-row justify-between items-center px-4 pb-3 border-b border-gray-200 dark:border-cyber-border" style={{ paddingTop: insets.top + 12 }}>
                         <Text className="text-lg font-bold text-gray-900 dark:text-cyber-text">{t('newGame.selectLocationModalTitle', 'בחר מיקום')}</Text>
-                        <TouchableOpacity onPress={closeMapModal} className="min-h-[44px] min-w-[44px] items-end justify-center" hitSlop={8}>
+                        <TouchableOpacity accessibilityRole="button" onPress={closeMapModal} className="min-h-[44px] min-w-[44px] items-end justify-center" hitSlop={8}>
                             <Text className="text-brand dark:text-brand-light font-bold text-base">{t('newGame.close', 'סגור')}</Text>
                         </TouchableOpacity>
                     </View>
@@ -1107,7 +1107,7 @@ export default function NewGameScreen() {
                             {addressSearching ? (
                                 <ActivityIndicator size="small" />
                             ) : addressQuery.trim().length >= 2 ? (
-                                <TouchableOpacity onPress={searchAddressOnMap} className="py-3 ps-2">
+                                <TouchableOpacity accessibilityRole="button" onPress={searchAddressOnMap} className="py-3 ps-2">
                                     <Text className="text-brand-dark dark:text-brand-light font-bold">{t('newGame.searchAddressGo', 'חפש')}</Text>
                                 </TouchableOpacity>
                             ) : null}

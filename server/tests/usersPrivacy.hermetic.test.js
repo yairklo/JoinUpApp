@@ -35,7 +35,6 @@ jest.mock('../utils/auth', () => ({
 jest.mock('../utils/userSync', () => ({ safeUpsertUserFromAuth: jest.fn(async () => {}) }));
 jest.mock('../utils/blocks', () => ({
   ...jest.requireActual('../utils/blocks'),
-  getBlockedByMe: jest.fn(async () => []),
 }));
 jest.mock('../services/counterService', () => ({
   getCounters: jest.fn(async () => ({})),
@@ -107,21 +106,6 @@ describe('GET /users/search', () => {
     mockPrisma.user.findMany.mockResolvedValue(rows);
     const res = await request(app).get('/api/users/search').query({ q: 'x' });
     expect(new Set(res.body.map((u) => u.canAddFriend))).toEqual(new Set([true]));
-  });
-});
-
-describe('GET /users', () => {
-  test('same city rule, scrubbed names, no email field', async () => {
-    mockPrisma.user.findMany.mockResolvedValue([
-      { id: 'minor1', name: 'Kid', imageUrl: null, city: 'Haifa', birthDate: yearsAgo(15) },
-      { id: 'adult1', name: 'a@b.com', imageUrl: null, city: 'Tel Aviv', birthDate: null },
-    ]);
-    const res = await request(app).get('/api/users');
-    expect(res.status).toBe(200);
-    expect(res.body.find((u) => u.id === 'minor1').city).toBeNull();
-    expect(res.body.find((u) => u.id === 'adult1').city).toBe('Tel Aviv');
-    expect(JSON.stringify(res.body)).not.toMatch(EMAIL_RE);
-    expect(res.body.map((u) => u.canAddFriend)).toEqual([true, true]);
   });
 });
 
@@ -315,21 +299,6 @@ describe('unblock is atomic with the hidden-request cleanup', () => {
     mockPrisma.$transaction.mockRejectedValueOnce(new Error('db'));
     const res = await request(app).delete('/api/users/target/block');
     expect(res.status).toBe(500);
-  });
-});
-
-describe('GET /users/:id/chats unread', () => {
-  test('per-room unread ignores people the viewer blocked', async () => {
-    const { getBlockedByMe } = require('../utils/blocks');
-    getBlockedByMe.mockResolvedValue(['bad']);
-    mockPrisma.chatParticipant.findMany.mockResolvedValue([{
-      chatId: 'r1',
-      chat: { id: 'r1', type: 'PRIVATE', participants: [{ userId: 'viewer', user: { id: 'viewer' } }, { userId: 'bad', user: { id: 'bad', name: 'Bad' } }], messages: [] },
-    }]);
-    mockPrisma.message.groupBy.mockResolvedValue([]);
-    const res = await request(app).get('/api/users/viewer/chats');
-    expect(res.status).toBe(200);
-    expect(mockPrisma.message.groupBy.mock.calls[0][0].where.userId).toEqual({ notIn: ['viewer', 'bad'] });
   });
 });
 

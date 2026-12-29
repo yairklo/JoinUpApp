@@ -92,7 +92,7 @@ describe('Hook 429 rate limit handling (Bug D-01 test coverage)', () => {
 
       // setter 2 is setError
       const setError = setters[2];
-      expect(setError).toHaveBeenLastCalledWith('יותר מדי בקשות, נסה שוב בעוד רגע');
+      expect(setError).toHaveBeenLastCalledWith('יותר מדי בקשות, נסו שוב בעוד רגע');
       expect(setError).not.toHaveBeenCalledWith('Too many requests');
     });
   });
@@ -167,7 +167,7 @@ describe('Hook 429 rate limit handling (Bug D-01 test coverage)', () => {
       await flush();
       await hook.markAsRead('n1');
 
-      expect(setters[3]).toHaveBeenLastCalledWith('יותר מדי בקשות, נסה שוב בעוד רגע');
+      expect(setters[3]).toHaveBeenLastCalledWith('יותר מדי בקשות, נסו שוב בעוד רגע');
     });
   });
 

@@ -354,7 +354,7 @@ export default function QuickTeamEditScreen() {
           </View>
 
           <View style={{ flexDirection: row, gap: 8, paddingHorizontal: 14, paddingBottom: 12 }}>
-            <TouchableOpacity onPress={quickAssign} disabled={quickDisabled} activeOpacity={0.85} style={{ flex: 1 }}>
+            <TouchableOpacity accessibilityRole="button" onPress={quickAssign} disabled={quickDisabled} activeOpacity={0.85} style={{ flex: 1 }}>
               <LinearGradient
                 colors={quickDisabled ? [c.border, c.border] : ['#6366f1', '#4f46e5']}
                 start={{ x: 0, y: 0 }}
@@ -365,7 +365,7 @@ export default function QuickTeamEditScreen() {
                 <Text style={{ color: quickDisabled ? c.muted : '#fff', fontWeight: '700', fontSize: 14 }}>{t('teams.quickAssign')}</Text>
               </LinearGradient>
             </TouchableOpacity>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={resetAll}
               disabled={assignedCount === 0 && !confirmReset}
               activeOpacity={0.8}
@@ -414,7 +414,7 @@ export default function QuickTeamEditScreen() {
               );
               const pillStyle: ViewStyle = { flexDirection: row, alignItems: 'center', gap: 6, paddingStart: 4, paddingEnd: 12, paddingVertical: 4, borderRadius: 999 };
               return (
-                <TouchableOpacity key={p.id} onPress={() => setSelectedId(sel ? null : p.id)} activeOpacity={0.8} accessibilityState={{ selected: sel }}>
+                <TouchableOpacity accessibilityRole="button" key={p.id} onPress={() => setSelectedId(sel ? null : p.id)} activeOpacity={0.8} accessibilityState={{ selected: sel }}>
                   {sel ? (
                     <LinearGradient
                       colors={isDark ? ['#34d399', '#10b981'] : ['#059669', '#047857']}
@@ -484,14 +484,14 @@ export default function QuickTeamEditScreen() {
                     {count === 1 ? t('teams.onePlayer') : t('teams.playersCount', { count })}
                   </Text>
                 </View>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   onPress={() => startEdit(team)}
                   accessibilityLabel={t('teams.editTeam')}
                   style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}
                 >
                   <Ionicons name="pencil" size={15} color="#fff" />
                 </TouchableOpacity>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   onPress={() => removeTeam(team.id)}
                   accessibilityLabel={t('teams.deleteTeam')}
                   style={{
@@ -566,7 +566,7 @@ export default function QuickTeamEditScreen() {
                               <Text style={{ color: accentText, fontSize: 11, fontWeight: '600', textAlign: align }}>{t('teams.moveHint')}</Text>
                             )}
                           </View>
-                          <TouchableOpacity
+                          <TouchableOpacity accessibilityRole="button"
                             onPress={() => removeFromTeam(pid)}
                             hitSlop={8}
                             accessibilityLabel={t('teams.returnToBench')}
@@ -605,7 +605,7 @@ export default function QuickTeamEditScreen() {
         })}
 
         {/* --- Add team --- */}
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           onPress={addTeam}
           activeOpacity={0.75}
           style={{
@@ -652,7 +652,7 @@ export default function QuickTeamEditScreen() {
             <Text numberOfLines={1} style={{ flexShrink: 1, color: isDark ? '#0f172a' : '#fff', fontSize: 14, fontWeight: '700' }}>
               {t('teams.pickTeamFor', { name: firstName(selectedPlayer.name) })}
             </Text>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => setSelectedId(null)}
               accessibilityLabel={t('teams.cancelSelection')}
               style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? 'rgba(15,23,42,0.1)' : 'rgba(255,255,255,0.14)' }}
@@ -702,7 +702,7 @@ export default function QuickTeamEditScreen() {
                 {JERSEY_COLORS.map((col) => {
                   const active = tempColor === col;
                   return (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.teamColor', 'צבע {{n}}', { n: JERSEY_COLORS.indexOf(col) + 1 })}
                       key={col}
                       onPress={() => setTempColor(col)}
                       accessibilityState={{ selected: active }}
@@ -725,10 +725,10 @@ export default function QuickTeamEditScreen() {
             </View>
 
             <View style={{ flexDirection: row, justifyContent: 'flex-end', gap: 8, paddingHorizontal: 20, paddingBottom: 18 }}>
-              <TouchableOpacity onPress={() => setEditing(null)} style={{ paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999 }}>
+              <TouchableOpacity accessibilityRole="button" onPress={() => setEditing(null)} style={{ paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999 }}>
                 <Text style={{ color: c.muted, fontWeight: '700' }}>{t('teams.cancel')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={saveEdit} style={{ backgroundColor: c.primary, paddingHorizontal: 22, paddingVertical: 10, borderRadius: 999 }}>
+              <TouchableOpacity accessibilityRole="button" onPress={saveEdit} style={{ backgroundColor: c.primary, paddingHorizontal: 22, paddingVertical: 10, borderRadius: 999 }}>
                 <Text style={{ color: isDark ? '#052e16' : '#fff', fontWeight: '800' }}>{t('teams.update')}</Text>
               </TouchableOpacity>
             </View>

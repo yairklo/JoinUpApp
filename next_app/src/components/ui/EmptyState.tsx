@@ -32,7 +32,7 @@ export default function EmptyState({
                 const c = accent || t.palette.primary.main;
                 return {
                     width: "100%",
-                    borderRadius: 5,
+                    borderRadius: 2.5,
                     border: "1px dashed",
                     borderColor: alpha(t.palette.text.primary, 0.14),
                     bgcolor: alpha(t.palette.background.paper, t.palette.mode === "dark" ? 0.5 : 0.7),

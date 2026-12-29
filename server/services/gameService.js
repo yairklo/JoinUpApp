@@ -1,3 +1,5 @@
+const { searchWindow, rankGames } = require('./gameSearch');
+const { playerKey, participantName, canSeeGuestNames, guestNameInclude } = require('../utils/participantIdentity');
 const { SportType } = require('@prisma/client');
 const { getBlockedEitherWayIds } = require('../utils/blocks');
 const { NotificationService } = require('./notificationService');
@@ -27,6 +29,7 @@ const gameScheduler = require('./gameScheduler');
 const {
   guestGameData,
   isGameInsider,
+  isGuestWindowClosed,
   isGuestWindowOrderValid,
   isValidGuestOpenHours,
   pickWelcomeMessage,
@@ -142,16 +145,17 @@ function mapGameForClient(game, viewerId, { anonymous = false } = {}) {
   const hiddenUserIds = new Set(
     [...allParts, ...(game.roles || [])].filter(hiddenFromViewer).map((p) => p.userId)
   );
+  const showGuestNames = !anonymous && canSeeGuestNames(game, viewerId);
   const participants = confirmed.filter(p => !hiddenFromViewer(p)).map(p => ({
-    id: p.userId,
-    name: publicDisplayName(p.user?.name),
+    id: playerKey(p),
+    name: participantName(p, showGuestNames),
     avatar: p.user?.imageUrl || null,
     teamId: p.teamId || null,
     isCaptain: !!p.isCaptain
   }));
   const waitlistParticipants = waitlisted.filter(p => !hiddenFromViewer(p)).map(p => ({
-    id: p.userId,
-    name: publicDisplayName(p.user?.name),
+    id: playerKey(p),
+    name: participantName(p, showGuestNames),
     avatar: p.user?.imageUrl || null,
     isCaptain: !!p.isCaptain
   }));
@@ -171,7 +175,7 @@ function mapGameForClient(game, viewerId, { anonymous = false } = {}) {
   const teams = (game?.teams ? game.teams : []).map(t => {
     const playerIds = allParts
       .filter(p => p && p.teamId === t.id && !hiddenFromViewer(p))
-      .map(p => p.userId)
+      .map(p => playerKey(p))
       .filter(Boolean);
     // Display safety: if a team has a managerId, ensure they appear on the roster
     // even if a stale participation row has not been healed yet.
@@ -344,7 +348,7 @@ const SEARCH_GAME_SELECT = {
     },
   },
   participants: {
-    select: { userId: true, status: true, isWaitlistOffer: true },
+    select: { id: true, userId: true, status: true, isWaitlistOffer: true },
   },
 };
 
@@ -396,7 +400,7 @@ function mapGameForSearchClient(game, viewerId) {
     participants: viewerId
       ? (game.participants || [])
         .filter((p) => p.status === 'CONFIRMED')
-        .map((p) => ({ id: p.userId }))
+        .map((p) => ({ id: playerKey(p) }))
       : [],
     field: game.field
       ? {
@@ -411,16 +415,19 @@ function mapGameForSearchClient(game, viewerId) {
   };
 }
 
+// Ceiling for one list response. Lists are ordered by start, so what is cut off is the far future.
+const MAX_LIST_GAMES = 500;
+
 /**
  * List/feed queries: Game + Field + Participation only (no nested User).
  * Prisma still issues ~3 SQL statements; that is the minimum without raw SQL.
  */
-async function fetchMappedListGames(where, viewerId, { orderBy = { start: 'asc' }, take, dedupe = true } = {}) {
+async function fetchMappedListGames(where, viewerId, { orderBy = { start: 'asc' }, take = MAX_LIST_GAMES, dedupe = true } = {}) {
   const games = await prisma.game.findMany({
     where: { AND: [where, { status: { not: 'CANCELLED' } }] },
     select: SEARCH_GAME_SELECT,
     orderBy,
-    ...(take ? { take } : {}),
+    take,
   });
   const list = dedupe ? deduplicateSeriesGames(games) : games;
   return mapListForViewer(list, viewerId);
@@ -532,17 +539,7 @@ async function canManageGame(gameId, userId) {
   return level >= ROLE_LEVEL.MODERATOR;
 }
 
-async function offerSpotToNextWaitlistUser(gameId, io) {
-  const firstWaitlist = await prisma.participation.findFirst({
-    where: { gameId, status: 'WAITLISTED' },
-    orderBy: { createdAt: 'asc' }
-  });
-  if (firstWaitlist) {
-    await prisma.participation.update({
-      where: { id: firstWaitlist.id },
-      data: { status: 'PENDING', isWaitlistOffer: true }
-    });
-
+function notifyWaitlistOffer(gameId, firstWaitlist, io) {
     try {
       const c = notifCopy.gameWaitlistOffer();
       notificationService.sendNotification(
@@ -557,9 +554,24 @@ async function offerSpotToNextWaitlistUser(gameId, io) {
       console.error('[NOTIFICATIONS] Fatal validation exception in sendNotification call', gameId, err);
     }
 
+}
+
+async function offerSpotToNextWaitlistUser(gameId, io) {
+  const firstWaitlist = await prisma.participation.findFirst({
+    where: { gameId, status: 'WAITLISTED' },
+    orderBy: { createdAt: 'asc' }
+  });
+  if (firstWaitlist) {
+    await prisma.participation.update({
+      where: { id: firstWaitlist.id },
+      data: { status: 'PENDING', isWaitlistOffer: true }
+    });
+
+    notifyWaitlistOffer(gameId, firstWaitlist, io);
+
     const updated = await prisma.game.findUnique({
       where: { id: gameId },
-      include: { field: true, participants: { include: { user: true } } }
+      include: { field: true, participants: { include: { user: true, guest: guestNameInclude } }, roles: { include: { user: true } } }
     });
     broadcastGameUpdate(io, gameId, updated).catch(err => console.error('[SOCKET] Failed to broadcast game update', gameId, err));
   }
@@ -669,6 +681,23 @@ async function findCityGameRecipients(game, excludeIds) {
   return users.map(u => u.id);
 }
 
+const MAX_CITY_ANNOUNCEMENTS_PER_DAY = 10;
+
+/**
+ * City announcements an organizer has caused in the last 24h, this one included. A new group is one
+ * announcement however many dates it has. Friends-only games and the weekly job's extra dates for
+ * an existing group are never announced, so they do not count.
+ */
+async function countRecentAnnouncements(organizerId) {
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const base = { organizerId, createdAt: { gte: since }, OR: [{ isFriendsOnly: false }, { friendsOnlyUntil: { lte: new Date() } }] };
+  const [single, groups] = await Promise.all([
+    prisma.game.count({ where: { ...base, seriesId: null } }),
+    prisma.game.groupBy({ by: ['seriesId'], where: { ...base, series: { is: { createdAt: { gte: since } } } } }),
+  ]);
+  return single + groups.length;
+}
+
 /**
  * Fire-and-forget fan-out after a game is created: friends of the creator get FRIEND_NEW_GAME;
  * if the game is public, everyone else in the city (per their filters) gets NEW_GAME_IN_CITY.
@@ -698,6 +727,8 @@ async function notifyNetworkOfNewGame(game, creatorUser, io, { excludeIds = [], 
   // Friends-only games are never announced to the city (privacy). A game whose friends-only
   // window is still open isn't re-announced when it expires — out of scope for now.
   if (!includeCity || !game.field?.city || !isPubliclyVisible(game)) return;
+  // One account must not be able to flood a city, through any entry point (REST or MCP).
+  if (await countRecentAnnouncements(creatorUser.id) > MAX_CITY_ANNOUNCEMENTS_PER_DAY) return;
   const cityRecipients = await findCityGameRecipients(game, [...exclude, ...friendIds]);
   if (cityRecipients.length) {
     const c = notifCopy.newGameInCity({ name: resolvedName, game });
@@ -746,7 +777,7 @@ async function broadcastGameUpdate(io, gameId, preFetchedGame) {
     where: { id: gameId },
     include: {
       field: true,
-      participants: { include: { user: true } },
+      participants: { include: { user: true, guest: guestNameInclude } },
       roles: { include: { user: true } },
       teams: true,
     }
@@ -754,7 +785,7 @@ async function broadcastGameUpdate(io, gameId, preFetchedGame) {
   if (!game) return;
 
   const recipients = new Set([game.organizerId]);
-  (game.participants || []).forEach(p => recipients.add(p.userId));
+  (game.participants || []).forEach(p => p.userId && recipients.add(p.userId));
   (game.roles || []).forEach(r => recipients.add(r.userId));
 
   // Friends-only: a pending/rejected outsider on the roster must keep seeing the game as
@@ -792,7 +823,7 @@ function notifyRequesterOfDecision(game, requesterId, approved, io, { enteredLot
 const GAME_CREATE_INCLUDE = {
   field: true,
   series: { select: { imageUrl: true } },
-  participants: { include: { user: true } },
+  participants: { include: { user: true, guest: guestNameInclude } },
   roles: { include: { user: true } },
   teams: true,
 };
@@ -850,7 +881,7 @@ function buildOccurrenceParticipants({ organizerId, organizerInLottery, maxPlaye
  * lived in `POST /api/games`. Throws an Error with a `.status` (and optional `.details`) on
  * validation/lookup failures so the route layer can translate it into an HTTP response.
  */
-async function createGame(payload, creatorUser, io) {
+async function createGame(payload, creatorUser, io, initialRoster = []) {
   const {
     fieldId: rawFieldId,
     newField: rawNewField,
@@ -1303,6 +1334,7 @@ async function createGame(payload, creatorUser, io) {
         description: description || '',
         welcomeMessage: effectiveWelcomeMessage || null,
         organizerId: creatorUser.id,
+        requireClaimApproval: payload.requireClaimApproval === true,
         // Organizer: confirmed by default, or waitlisted if included in lottery
         participants: {
           create: [
@@ -1333,6 +1365,10 @@ async function createGame(payload, creatorUser, io) {
       ...invitedUserIds,
     ]);
 
+    if (initialRoster.length) {
+      await require('./roster').insertPlayers(tx, game, creatorUser.id, initialRoster);
+      return tx.game.findUnique({ where: { id: game.id }, include: GAME_CREATE_INCLUDE });
+    }
     return game;
   }, { timeout: 20000, maxWait: 10000 });
 
@@ -1370,12 +1406,13 @@ async function createGame(payload, creatorUser, io) {
 
   // 3. Friends of the creator + (public games only) users in the city, per their preferences.
   // Runs after the response and never blocks game creation if it fails.
-  notifyNetworkOfNewGame(created, creatorUser, io, { excludeIds: invitedUserIds })
+  const invitedAccounts = [...invitedUserIds, ...initialRoster.map(p => p.friendId).filter(Boolean)];
+  notifyNetworkOfNewGame(created, creatorUser, io, { excludeIds: invitedAccounts })
     .catch(err => console.error('[NOTIFICATIONS] Failed to notify network of new game', created.id, err));
 
   // 4. Friends invited at create-time get the same immediate "added to game" notification
   // as when a manager adds them later via POST /participants.
-  for (const invitedId of invitedUserIds) {
+  for (const invitedId of invitedAccounts) {
     notifyUserAddedToGame(notificationService, {
       userId: invitedId,
       adderName: creatorUser.name,
@@ -1393,7 +1430,8 @@ async function createGame(payload, creatorUser, io) {
  * filtering, and the extended (2nd-degree) social-network Recursive CTE lookup. Returns
  * client-ready mapped results (via `mapGameForSearchClient`), deduplicated by series.
  */
-async function searchGames(queryParams, viewerId, { dedupe = true } = {}) {
+async function searchGames(queryParams, viewerId, { dedupe = true, ranked = false, isAdmin = false } = {}) {
+  const now = new Date();
   const { fieldId, date, isOpenToJoin, q, city, minLat, maxLat, minLng, maxLng, sport, networkGames } = queryParams || {};
   const where = {};
   if (fieldId) where.fieldId = String(fieldId);
@@ -1437,7 +1475,10 @@ async function searchGames(queryParams, viewerId, { dedupe = true } = {}) {
     }
   }
 
-  if (date) {
+  if (ranked) {
+    where.start = searchWindow(queryParams, now);
+    where.status = 'OPEN';
+  } else if (date) {
     where.start = buildActiveGameStartFilter(date);
   } else {
     // Filter out games that started more than 30 minutes ago.
@@ -1505,9 +1546,42 @@ async function searchGames(queryParams, viewerId, { dedupe = true } = {}) {
 
   const games = await prisma.game.findMany({
     where: finalWhere,
-    select: SEARCH_GAME_SELECT,
-    orderBy: { start: 'asc' }
+    select: ranked ? {
+      ...SEARCH_GAME_SELECT,
+      membersOnlyPriority: true,
+      guestRegistrationOpensAt: true,
+      lotteryEnabled: true,
+      lotteryExecutedAt: true,
+    } : SEARCH_GAME_SELECT,
+    orderBy: { start: 'asc' },
+    // Ranked search sorts by availability and distance in memory, so a cut by start date would drop
+    // better matches before they are ranked. Its own offset/limit bound the response.
+    ...(ranked ? {} : { take: MAX_LIST_GAMES }),
   });
+
+  if (ranked) {
+    for (const game of games) {
+      if (isGuestWindowClosed(game, now) && !game.participants.some(p => p.userId === viewerId)) {
+        game.registrationRestricted = !(await isGameInsider(prisma, game, viewerId, { isAdmin }));
+      }
+    }
+    const matches = rankGames(games, queryParams, now);
+    const seen = new Set();
+    const results = [];
+    const { offset = 0, limit = 5 } = queryParams;
+    let skipped = 0;
+    for (const { game, openSpots, distanceKm } of matches) {
+      if (dedupe && game.seriesId && seen.has(game.seriesId)) continue;
+      // Distance and ordering can reveal hidden addresses. Exclude outsiders
+      // before counting series, offsets or the lookahead row.
+      if (isGameFriendsOnlyNow(game) && await getGameAccess(prisma, game, viewerId, { isAdmin }) !== 'FULL') continue;
+      if (game.seriesId) seen.add(game.seriesId);
+      if (skipped++ < offset) continue;
+      results.push({ ...mapGameForSearchClient(game, viewerId), openSpots, distanceKm });
+      if (results.length > limit) break; // One lookahead row signals another page.
+    }
+    return results;
+  }
 
   const deduped = dedupe ? deduplicateSeriesGames(games) : games;
   return mapListForViewer(deduped, viewerId);
@@ -1516,7 +1590,7 @@ async function searchGames(queryParams, viewerId, { dedupe = true } = {}) {
 const GAME_FULL_INCLUDE = {
   field: true,
   series: { select: { imageUrl: true } },
-  participants: { include: { user: true } },
+  participants: { include: { user: true, guest: guestNameInclude } },
   roles: { include: { user: true } },
   teams: true,
 };
@@ -1524,7 +1598,7 @@ const GAME_FULL_INCLUDE = {
 const GAME_DETAIL_INCLUDE = {
   field: true,
   series: { select: { imageUrl: true } },
-  participants: { include: { user: true, team: true } },
+  participants: { include: { user: true, team: true, guest: guestNameInclude } },
   roles: { include: { user: true } },
   teams: true,
 };
@@ -2038,7 +2112,7 @@ async function updateGame(gameId, body, userId, io) {
       ...(fieldUpdate || {}),
       ...pickScheduleUpdates,
     },
-    include: { field: true, participants: { include: { user: true } }, roles: { include: { user: true } }, teams: true },
+    include: { field: true, participants: { include: { user: true, guest: guestNameInclude } }, roles: { include: { user: true } }, teams: true },
   }).catch((e) => {
     // Game (seriesId, start) is unique: moving an occurrence onto another one's slot.
     if (isSeriesSlotConflict(e)) throw httpError(SERIES_SLOT_CONFLICT_MESSAGE, 409);
@@ -2064,16 +2138,18 @@ async function cancelGame(gameId, userId, isAdmin, io) {
   }
   if (game.status === 'COMPLETED') throw httpError('Game already completed', 400);
 
-  const include = { field: true, participants: { include: { user: true } }, roles: { include: { user: true } }, teams: true };
+  const include = { field: true, participants: { include: { user: true, guest: guestNameInclude } }, roles: { include: { user: true } }, teams: true };
 
   // Compare-and-set on status so two concurrent cancels cannot both "win" (and both notify): only
   // the request that actually flips OPEN -> CANCELLED goes on to notify.
   const flipped = await prisma.game.updateMany({
-    where: { id: gameId, status: 'OPEN' },
+    where: { id: gameId, status: 'OPEN', ...(isAdmin ? {} : { organizerId: userId }) },
     data: { status: 'CANCELLED', isOpenToJoin: false },
   });
   const updated = await prisma.game.findUnique({ where: { id: gameId }, include });
   if (flipped.count === 0) {
+    if (!updated) throw httpError('Game not found', 404);
+    if (!isAdmin && updated.organizerId !== userId) throw httpError('Organizer changed', 403);
     if (updated.status === 'COMPLETED') throw httpError('Game already completed', 400);
     return mapGameForClient(updated, userId); // already cancelled: idempotent, no second notification
   }
@@ -2083,7 +2159,7 @@ async function cancelGame(gameId, userId, isAdmin, io) {
   const cancelCopy = notifCopy.gameCancelled({ gameTitle: updated.title, when });
   const notified = new Set();
   for (const p of game.participants || []) {
-    if (p.userId === userId || notified.has(p.userId)) continue;
+    if (!p.userId || p.userId === userId || notified.has(p.userId)) continue;
     if (!['CONFIRMED', 'WAITLISTED', 'PENDING', 'NOT_SELECTED'].includes(p.status)) continue;
     notified.add(p.userId);
     notificationService.sendNotification(
@@ -2304,9 +2380,10 @@ async function getGamesByDate(date, viewerId) {
 }
 
 async function getTodayCityGames(city, viewerId) {
-  const todayStr = new Date().toISOString().slice(0, 10);
+  // The Asia/Jerusalem day, whatever timezone the server runs in. Passing the active cutoff as
+  // "now" keeps games that started within the grace period.
   const where = {
-    start: buildActiveGameStartFilter(todayStr),
+    start: searchWindow({ date: formatJerusalemDate(new Date()) }, getActiveGameStartCutoff()),
     ...(city && String(city).trim() ? { field: prismaFieldCityFilter(city) } : {}),
   };
   return fetchMappedListGames(
@@ -2399,7 +2476,7 @@ async function getGameById(gameId, viewerId, { isAdmin = false } = {}) {
       const activeIds = [
         game.organizerId,
         ...((game.participants || [])
-          .filter((p) => p && ['CONFIRMED', 'WAITLISTED'].includes(p.status))
+          .filter((p) => p?.userId && ['CONFIRMED', 'WAITLISTED'].includes(p.status))
           .map((p) => p.userId)),
       ];
       await createGroupChatForGame(prisma, game.id, activeIds);
@@ -2449,7 +2526,7 @@ async function getGameRatings(gameId, viewerId) {
   const scoreByTarget = Object.fromEntries(existing.map(r => [r.targetId, r.score]));
   return {
     eligible: true,
-    teammates: parts.map(p => ({
+    teammates: parts.filter(p => p.user).map(p => ({
       id: p.user.id,
       name: publicDisplayName(p.user.name),
       imageUrl: p.user.imageUrl,
@@ -2476,6 +2553,8 @@ module.exports = {
   roleToLevel,
   getRoleLevel,
   canManageGame,
+  notifyRosterAddition: options => notifyUserAddedToGame(notificationService, options),
+  notifyWaitlistOffer,
   offerSpotToNextWaitlistUser,
   notifyOrganizerOfInstantJoin,
   notifyNetworkOfNewGame,

@@ -279,7 +279,7 @@ function WelcomeHero() {
                                 "&:hover": { bgcolor: "#34d399" },
                             }}
                         >
-                            גלה את כל המשחקים השבוע
+                            לכל המשחקים השבוע
                         </Button>
 
                         {/* Secondary CTA: full button on sm+, a quiet text link on phones
@@ -301,7 +301,7 @@ function WelcomeHero() {
                                 "&:hover": { borderColor: "white", bgcolor: "rgba(255,255,255,0.1)" },
                             }}
                         >
-                            צור משחק חדש
+                            יצירת משחק חדש
                         </Button>
                         <Button
                             component={Link}

@@ -146,7 +146,7 @@ export default function AgeGate() {
                         <Text className="text-sm text-gray-500 dark:text-gray-400 mb-6" style={rtl}>
                             {t('ageGate.tooYoungHelp', 'אם תאריך הלידה הוזן בטעות, אפשר לפנות לתמיכה. אפשר גם למחוק את החשבון ואת כל המידע שבו.')}
                         </Text>
-                        <Pressable onPress={deleteAccount} className="border border-red-500 rounded-xl py-3 mb-3">
+                        <Pressable accessibilityRole="button" onPress={deleteAccount} className="border border-red-500 rounded-xl py-3 mb-3">
                             <Text className="text-red-600 text-center font-bold">{t('ageGate.deleteAccount', 'מחק את החשבון שלי')}</Text>
                         </Pressable>
                     </>
@@ -162,7 +162,7 @@ export default function AgeGate() {
                                     {t('ageGate.birthDateHint', 'תאריך הלידה משמש להגנה על משתמשים צעירים. אי אפשר לשנות אותו אחר כך.')}
                                 </Text>
                                 <Text className="text-sm font-bold text-gray-800 dark:text-gray-200 mb-1" style={rtl}>{t('ageGate.birthDateLabel', 'תאריך לידה')}</Text>
-                                <Pressable
+                                <Pressable accessibilityRole="button"
                                     testID="age-gate-birthdate"
                                     onPress={() => setShowPicker(true)}
                                     className="border border-gray-300 dark:border-gray-600 rounded-xl px-4 py-3 mb-2"
@@ -210,7 +210,7 @@ export default function AgeGate() {
 
                         {error && <Text className="text-red-600 mt-3" style={rtl}>{error}</Text>}
 
-                        <Pressable
+                        <Pressable accessibilityRole="button"
                             testID="age-gate-continue"
                             onPress={submit}
                             disabled={!canSubmit}
@@ -221,7 +221,7 @@ export default function AgeGate() {
                     </>
                 )}
 
-                <Pressable onPress={() => signOut()} className="py-3 mt-2">
+                <Pressable accessibilityRole="button" onPress={() => signOut()} className="py-3 mt-2">
                     <Text className="text-gray-500 dark:text-gray-400 text-center">{t('ageGate.signOut', 'התנתקות')}</Text>
                 </Pressable>
             </ScrollView>

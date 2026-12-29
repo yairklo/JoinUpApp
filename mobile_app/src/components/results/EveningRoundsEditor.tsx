@@ -125,7 +125,7 @@ export default function EveningRoundsEditor({ form, teams, roster, sport, disabl
                                                 const taken = round.sides[si === 0 ? 1 : 0].teamId === team.id;
                                                 const selected = side.teamId === team.id;
                                                 return (
-                                                    <TouchableOpacity
+                                                    <TouchableOpacity accessibilityRole="button"
                                                         key={team.id}
                                                         disabled={disabled || taken}
                                                         onPress={() => patchSide(ri, si, { teamId: team.id, label: team.name, goals: {} })}
@@ -155,7 +155,7 @@ export default function EveningRoundsEditor({ form, teams, roster, sport, disabl
                                                 const goals = side.goals[p.userId] || 0;
                                                 return (
                                                     <View key={p.userId} className="flex-row items-center">
-                                                        <TouchableOpacity
+                                                        <TouchableOpacity accessibilityRole="button"
                                                             disabled={disabled}
                                                             onPress={() =>
                                                                 form.lineupMode === 'ROTATING_LINEUPS'
@@ -187,7 +187,7 @@ export default function EveningRoundsEditor({ form, teams, roster, sport, disabl
                                 </View>
                             );
                         })}
-                        <TouchableOpacity onPress={() => setOpen(open === ri ? null : ri)} className="min-h-[44px] justify-center">
+                        <TouchableOpacity accessibilityRole="button" onPress={() => setOpen(open === ri ? null : ri)} className="min-h-[44px] justify-center">
                             <Text className="font-bold text-brand-dark dark:text-brand-light">
                                 {open === ri ? t('results.evening.hidePlayers') : t('results.evening.players')}
                             </Text>

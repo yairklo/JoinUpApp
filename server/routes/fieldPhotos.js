@@ -423,13 +423,15 @@ router.post('/fields/:id/photos/:photoId/report', authenticateToken, reportLimit
 
 // GET /api/field-photos/reports - published photos with open reports: most distinct reporters
 // first, ties broken by the most recent report. (Previously the 500 *oldest* reports, which
-// pushed a freshly hit photo out of the queue once it filled up.)
+// pushed a freshly hit photo out of the queue once it filled up.) Only APPROVED photos: a
+// PENDING one belongs to the review queue and a REJECTED one is not shown anywhere, so reports
+// on them are not this queue's business. Filtered in the groupBy so they cannot use up the cap.
 router.get('/field-photos/reports', authenticateToken, requireAdmin, async (req, res) => {
   res.setHeader('Cache-Control', 'private, no-store');
   try {
     const groups = await prisma.fieldPhotoReport.groupBy({
       by: ['photoId'],
-      where: { resolvedAt: null },
+      where: { resolvedAt: null, photo: { status: 'APPROVED' } },
       _count: { _all: true },
       _min: { createdAt: true },
       _max: { createdAt: true },
@@ -444,7 +446,8 @@ router.get('/field-photos/reports', authenticateToken, requireAdmin, async (req,
           select: { photoId: true, reason: true },
         }),
         prisma.fieldPhoto.findMany({
-          where: { id: { in: ids } },
+          // Re-checked here: a photo un-approved between the two queries stays out.
+          where: { id: { in: ids }, status: 'APPROVED' },
           include: { field: { select: { id: true, name: true } } },
         }),
       ])

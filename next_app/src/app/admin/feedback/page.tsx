@@ -61,7 +61,7 @@ export default function AdminFeedbackPage() {
       const updated = await supportApi.adminResolve(id, token);
       setRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...updated } : r)));
     } catch {
-      setError("הפעולה נכשלה, נסה שוב.");
+      setError("הפעולה נכשלה, נסו שוב.");
     } finally {
       setActingId(null);
     }

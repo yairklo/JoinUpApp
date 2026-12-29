@@ -170,7 +170,7 @@
     "sports": "Sports",
     "noSports": "No preferred sports selected",
     "searchPlayers": "Search Players",
-    "searchPlayersPlaceholder": "Search players by name or email...",
+    "searchPlayersPlaceholder": "Search players by name...",
     "seeAllResults": "See all results",
     "gender": "Gender",
     "male": "Male",
@@ -470,7 +470,9 @@
     "blockConfirmTitle": "Block {{name}}?",
     "blockConfirmBody": "You won't see messages or comments from this user, and they can't send you private messages or friend requests. You can unblock in Settings.",
     "blockFailed": "Blocking failed. Please try again.",
-    "thisUser": "This user"
+    "thisUser": "This user",
+    "loadingOlder": "Loading earlier messages…",
+    "loadOlderFailed": "Could not load messages. Tap to try again"
   },
   "header": {
     "menuProfile": "Profile",
@@ -480,16 +482,37 @@
   "notifications": {
     "unreadBadge": "Unread notifications",
     "types": {
-      "GAME_WAITLIST_OFFER": {"title": "A spot opened up!", "body": "A spot opened up in the game! Tap to confirm your place"},
-      "GAME_CANCELLED": {"title": "Game cancelled"},
-      "GAME_JOIN_APPROVED": {"title": "Your request was approved"},
-      "GAME_JOIN_REJECTED": {"title": "Your request was declined"},
-      "GAME_REMINDER": {"title": "Game coming up!"},
-      "FRIEND_REQUEST": {"title": "New friend request"},
-      "FRIEND_ACCEPTED": {"title": "Friend request accepted"},
-      "NEW_SERIES_GAME": {"title": "A new game was created for your group!"},
-      "TOURNAMENT_STARTING_SOON": {"title": "Your tournament match starts soon"},
-      "TOURNAMENT_TEAM_INVITE": {"title": "You were invited to a tournament team"}
+      "GAME_WAITLIST_OFFER": {
+        "title": "A spot opened up!",
+        "body": "A spot opened up in the game! Tap to confirm your place"
+      },
+      "GAME_CANCELLED": {
+        "title": "Game cancelled"
+      },
+      "GAME_JOIN_APPROVED": {
+        "title": "Your request was approved"
+      },
+      "GAME_JOIN_REJECTED": {
+        "title": "Your request was declined"
+      },
+      "GAME_REMINDER": {
+        "title": "Game coming up!"
+      },
+      "FRIEND_REQUEST": {
+        "title": "New friend request"
+      },
+      "FRIEND_ACCEPTED": {
+        "title": "Friend request accepted"
+      },
+      "NEW_SERIES_GAME": {
+        "title": "A new game was created for your group!"
+      },
+      "TOURNAMENT_STARTING_SOON": {
+        "title": "Your tournament match starts soon"
+      },
+      "TOURNAMENT_TEAM_INVITE": {
+        "title": "You were invited to a tournament team"
+      }
     },
     "title": "Notifications",
     "readAll": "Mark all as read",
@@ -602,7 +625,7 @@
     "guestWelcomeMessage": "Welcome message for guests (sent privately)",
     "badge": "Weekly group",
     "viewGroup": "View Group",
-    "createGroup": "Create Recurring Group",
+    "createGroup": "Create group",
     "weekly": "Weekly",
     "customDates": "Custom Dates",
     "weeklyBullet1": "Creates a game every week at",
@@ -650,7 +673,6 @@
     "openProfile": "Open profile",
     "sendMessage": "Send message",
     "myGroups": "My groups",
-    "createGroup": "Create group",
     "add": "Add",
     "upcomingGames": "Upcoming Games",
     "noGames": "No upcoming games scheduled.",
@@ -2092,5 +2114,28 @@
     "uploadedMany": "{{count}} photos uploaded. Thank you!",
     "uploadedOne": "Photo uploaded. Thank you!",
     "uploading": "Uploading..."
+  },
+  "a11y": {
+    "toggleTheme": "Switch between light and dark mode",
+    "clearSearch": "Clear search",
+    "playerOptions": "Options for {{name}}",
+    "moveUp": "Move up: {{name}}",
+    "moveDown": "Move down: {{name}}",
+    "teamColor": "Color {{n}}",
+    "back": "Back",
+    "removeItem": "Remove {{name}}",
+    "addPosition": "Add position",
+    "close": "Close",
+    "editComment": "Edit comment",
+    "deleteComment": "Delete comment",
+    "reportComment": "Report comment",
+    "removePhoto": "Remove photo",
+    "editReport": "Edit report",
+    "flagReport": "Flag report",
+    "deleteReport": "Delete report",
+    "playerStats": "Stats for {{name}}",
+    "gameDetails": "Game details",
+    "openProfile": "Open {{name}}'s profile",
+    "toggleManager": "Manager role: {{name}}"
   }
 }

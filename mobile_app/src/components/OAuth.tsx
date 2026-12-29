@@ -35,7 +35,7 @@ export function OAuth({ disabled, disabledMessage }: { disabled?: boolean; disab
                 <View className="flex-1 h-[1px] bg-gray-200" />
             </View>
 
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
                 onPress={onPress}
                 className={`w-full flex-row items-center justify-center bg-white border border-gray-200 p-4 rounded-2xl shadow-sm active:bg-gray-50 ${disabled ? 'opacity-40' : ''}`}
             >

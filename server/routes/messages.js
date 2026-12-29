@@ -9,10 +9,11 @@ const { MAX_MESSAGE_LENGTH, validateMessageText, sendRateLimiter, assessOutgoing
 const { moderator } = require('../moderationInstance');
 const router = express.Router();
 
-// GET /api/messages?roomId=abc&limit=100
+// GET /api/messages?roomId=abc&limit=100[&before=<message id>]
+// `before` pages backwards: the newest `limit` messages older than that one.
 router.get('/', authenticateToken, async (req, res) => {
   try {
-    const { roomId, limit } = req.query;
+    const { roomId, limit, before } = req.query;
     if (!roomId) return res.status(400).json({ error: 'roomId is required' });
 
     // Security Check
@@ -21,13 +22,22 @@ router.get('/', authenticateToken, async (req, res) => {
       return res.status(403).json({ error: 'Access denied: You are not a participant of this chat' });
     }
 
-    const take = Math.min(Number(limit) || 100, 500);
+    const take = Math.min(Math.max(parseInt(limit, 10) || 100, 1), 500);
+    let olderThan = {};
+    if (before) {
+      const anchor = await prisma.message.findFirst({
+        where: { id: String(before), chatRoomId: String(roomId) },
+        select: { id: true, createdAt: true },
+      });
+      if (!anchor) return res.status(400).json({ error: 'Unknown message' });
+      olderThan = { OR: [{ createdAt: { lt: anchor.createdAt } }, { createdAt: anchor.createdAt, id: { lt: anchor.id } }] };
+    }
     // Fetch the newest `take` messages, then flip back to chronological order for clients.
     // Ordering asc + take returned the OLDEST messages, hiding recent ones in busy rooms.
     const newestFirst = await prisma.message.findMany({
       where: {
         chatRoomId: String(roomId),
-        OR: [{ status: { not: 'blocked' } }, { userId: req.user.id }],
+        AND: [{ OR: [{ status: { not: 'blocked' } }, { userId: req.user.id }] }, olderThan],
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take,
@@ -92,7 +102,7 @@ router.get('/', authenticateToken, async (req, res) => {
 });
 
 // POST /api/messages  { roomId, text }
-router.post('/', authenticateToken, async (req, res) => {
+async function send(req, res) {
   try {
     const { roomId, text } = req.body || {};
     if (!roomId || !text) return res.status(400).json({ error: 'roomId and text are required' });
@@ -163,7 +173,8 @@ router.post('/', authenticateToken, async (req, res) => {
     console.error('Create message error:', e);
     res.status(500).json({ error: 'Failed to create message' });
   }
-});
+}
+router.post('/', authenticateToken, send);
 
 // A sender can delete a message right after sending it; keep it reportable for a while.
 const DELETED_REPORT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -239,3 +250,5 @@ router.post('/:id/report', authenticateToken, async (req, res) => {
 module.exports = router;
 
 
+
+module.exports.operations = { send };

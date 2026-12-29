@@ -84,6 +84,9 @@ export default function AgeGate() {
                 token
             );
             setGate(res.ageGate);
+            if (res.ageGate?.status === "OK" && typeof window !== "undefined") {
+                window.dispatchEvent(new CustomEvent("joinup:age-gate-completed"));
+            }
         } catch (e) {
             setError(e instanceof Error && e.message ? e.message : "השמירה נכשלה. נסו שוב.");
         } finally {

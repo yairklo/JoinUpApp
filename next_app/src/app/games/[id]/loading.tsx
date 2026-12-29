@@ -16,14 +16,14 @@ import BouncingBall from "@/components/motion/BouncingBall";
  */
 export default function GameDetailsLoading() {
   return (
-    <main>
+    <div>
       <Container maxWidth="lg" sx={{ py: { xs: 2.5, md: 4 }, px: { xs: 2, sm: 3 } }}>
         <Card
           elevation={0}
           sx={{
             position: "relative",
             height: { xs: 200, sm: 240, md: 280 },
-            borderRadius: 5,
+            borderRadius: 2.5,
             overflow: "hidden",
             mb: 2,
             display: "flex",
@@ -72,6 +72,6 @@ export default function GameDetailsLoading() {
           </Grid>
         </Grid>
       </Container>
-    </main>
+    </div>
   );
 }

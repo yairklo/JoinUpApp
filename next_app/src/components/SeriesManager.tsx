@@ -150,7 +150,7 @@ export default function SeriesManager({ gameId, seriesId, canManage, gameData }:
                 startIcon={<DeleteForeverIcon />}
                 onClick={() => actions.setDeleteDialogOpen(true)}
               >
-                מחק קבוצה ומשחקים עתידיים
+                מחיקת קבוצה ומשחקים עתידיים
               </Button>
             </Box>
           </DialogContent>
@@ -185,7 +185,7 @@ export default function SeriesManager({ gameId, seriesId, canManage, gameData }:
         fullWidth
         sx={{ mt: 1, borderRadius: 2, justifyContent: "flex-start" }}
       >
-        צור קבוצה
+        יצירת קבוצה
       </Button>
 
       <Dialog open={state.open} onClose={actions.handleCloseCreateDialog} fullWidth maxWidth="sm">
@@ -210,7 +210,7 @@ export default function SeriesManager({ gameId, seriesId, canManage, gameData }:
           ) : (
             <Box>
               <Alert severity="info" sx={{ mb: 2 }}>
-                בחר תאריכים ספציפיים ליצירת קבוצה מרוכזת.
+                בחרו תאריכים ספציפיים ליצירת קבוצה מרוכזת.
               </Alert>
 
               <Stack direction="row" spacing={1} alignItems="center" mb={2}>
@@ -281,7 +281,7 @@ export default function SeriesManager({ gameId, seriesId, canManage, gameData }:
             onClick={actions.handleMakeRecurring}
             disabled={state.loading || (state.tabValue === 1 && state.customDates.length === 0)}
           >
-            {state.loading ? <CircularProgress size={24} /> : "צור קבוצה"}
+            {state.loading ? <CircularProgress size={24} /> : "יצירת קבוצה"}
           </Button>
         </DialogActions>
       </Dialog>

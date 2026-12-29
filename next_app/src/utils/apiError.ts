@@ -32,9 +32,9 @@ function isNetworkError(error: unknown): boolean {
 // server errors, and offline/network failures. Used by feed/list hooks.
 export function getLoadErrorMessage(error: unknown): string {
   const status = getErrorStatus(error);
-  if (status === 429) return "יותר מדי בקשות, נסה שוב בעוד רגע";
+  if (status === 429) return "יותר מדי בקשות, נסו שוב בעוד רגע";
   if (status === 401 || status === 403) return "יש להתחבר מחדש כדי לצפות בתוכן הזה";
-  if (typeof status === "number" && status >= 500) return "שגיאת שרת זמנית, נסה שוב בעוד רגע";
+  if (typeof status === "number" && status >= 500) return "שגיאת שרת זמנית, נסו שוב בעוד רגע";
   if (status === undefined && isNetworkError(error)) {
     return "בעיית תקשורת, בדוק את החיבור לאינטרנט ונסה שוב";
   }
@@ -44,13 +44,13 @@ export function getLoadErrorMessage(error: unknown): string {
 // Generic "failed to save/submit" copy for mutation-style calls (POST/PUT/DELETE).
 export function getActionErrorMessage(error: unknown): string {
   const status = getErrorStatus(error);
-  if (status === 429) return "יותר מדי בקשות, נסה שוב בעוד רגע";
+  if (status === 429) return "יותר מדי בקשות, נסו שוב בעוד רגע";
   if (status === 401 || status === 403) return "יש להתחבר מחדש כדי לצפות בתוכן הזה";
-  if (typeof status === "number" && status >= 500) return "שגיאת שרת זמנית, נסה שוב בעוד רגע";
+  if (typeof status === "number" && status >= 500) return "שגיאת שרת זמנית, נסו שוב בעוד רגע";
   if (status === undefined && isNetworkError(error)) {
     return "בעיית תקשורת, בדוק את החיבור לאינטרנט ונסה שוב";
   }
-  return "אירעה שגיאה, נסה שוב";
+  return "אירעה שגיאה, נסו שוב";
 }
 
 // Maps a raw error (status code or English message thrown by the server/browser)
@@ -59,13 +59,13 @@ export function getActionErrorMessage(error: unknown): string {
 export function mapFriendRequestError(error: unknown): string {
   const status = getErrorStatus(error);
   const code = getErrorCode(error);
-  if (status === 429) return "יותר מדי בקשות, נסה שוב בעוד רגע";
+  if (status === 429) return "יותר מדי בקשות, נסו שוב בעוד רגע";
   // A block must look like any other failed send. A distinct sentence tells the sender they were blocked.
-  if (code === "USER_BLOCKED") return "שליחת הבקשה נכשלה, נסה שוב";
+  if (code === "USER_BLOCKED") return "שליחת הבקשה נכשלה, נסו שוב";
   if (code === "PROFILE_FRIENDS_ONLY") return "הפרופיל הזה פתוח לחברים בלבד";
   if (code === "REQUEST_DECLINED_RECENTLY") return "הבקשה הקודמת נדחתה. אפשר לשלוח בקשה חדשה בעוד כמה ימים";
   if (code === "INCOMING_REQUEST_EXISTS") return "המשתמש כבר שלח לך בקשת חברות";
-  if (code === "NOTIFICATION_FAILED") return "לא הצלחנו לשלוח התראה. נסה שוב";
+  if (code === "NOTIFICATION_FAILED") return "לא הצלחנו לשלוח התראה. נסו שוב";
   if (status === 401 || code === "SIGN_IN_REQUIRED") return "יש להתחבר כדי לשלוח בקשת חברות";
   if (status === 403) return "אין הרשאה לבצע פעולה זו";
 
@@ -80,7 +80,7 @@ export function mapFriendRequestError(error: unknown): string {
     return "בעיית תקשורת, בדוק את החיבור לאינטרנט";
   }
 
-  return "שליחת הבקשה נכשלה, נסה שוב";
+  return "שליחת הבקשה נכשלה, נסו שוב";
 }
 
 export function mapJoinError(error: unknown): string {
@@ -98,7 +98,7 @@ export function mapJoinError(error: unknown): string {
   if (normalized.includes("not open for joining")) return "ההרשמה למשחק זה סגורה";
   if (normalized.includes("declined")) return "בקשת ההצטרפות נדחתה";
   if (normalized.includes("spot is already offered")) return "כבר הוצע לך מקום";
-  if (normalized.includes("failed to join")) return "ההצטרפות נכשלה, נסה שוב";
+  if (normalized.includes("failed to join")) return "ההצטרפות נכשלה, נסו שוב";
   if (normalized.includes("lottery time is not set")) return "מועד ההגרלה טרם נקבע למשחק זה";
   if (normalized.includes("was cancelled")) return "המשחק בוטל";
   // Any other 4xx carries the server's own reason -- show it instead of the generic failure copy.
@@ -112,6 +112,6 @@ export function mapJoinError(error: unknown): string {
 export function mapLeaveError(error: unknown): string {
   const raw = error instanceof Error ? error.message : "";
   const normalized = raw.toLowerCase();
-  if (normalized.includes("failed to leave")) return "היציאה מהמשחק נכשלה, נסה שוב";
+  if (normalized.includes("failed to leave")) return "היציאה מהמשחק נכשלה, נסו שוב";
   return getActionErrorMessage(error);
 }

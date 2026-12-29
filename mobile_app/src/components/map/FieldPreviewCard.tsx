@@ -98,7 +98,7 @@ export default function FieldPreviewCard({
                         </Text>
                         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
                             {clusterFields.map((f, idx) => (
-                                <TouchableOpacity
+                                <TouchableOpacity accessibilityRole="button"
                                     key={f.id}
                                     onPress={(e) => {
                                         e.stopPropagation();
@@ -230,7 +230,7 @@ export default function FieldPreviewCard({
 
                 {/* Extra primary CTA (e.g. "open a game here"), above the view-profile footer */}
                 {primaryAction && (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                         onPress={(e) => {
                             e.stopPropagation();
                             primaryAction.onPress();

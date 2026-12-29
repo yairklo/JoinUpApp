@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import {
     Box,
     Paper,
@@ -103,11 +104,10 @@ export default function MessageBubble({
         onBlock?.(message);
     };
 
+    const [confirmDelete, setConfirmDelete] = useState(false);
     const handleDelete = () => {
-        if (confirm("Are you sure you want to delete this message?")) {
-            onDelete(message.id);
-        }
         handleMenuClose();
+        setConfirmDelete(true);
     };
 
     const quoteBorderSide = isRTL ? "borderRight" : "borderLeft";
@@ -260,7 +260,7 @@ export default function MessageBubble({
                                 const iReacted = currentUserId ? r.userIds.includes(currentUserId) : false;
                                 return (
                                     <Box key={idx} onClick={(e) => { e.stopPropagation(); onReact(message.id, r.emoji); }}
-                                        sx={{ cursor: "pointer", fontSize: "0.85rem", color: "text.primary", px: 0.5, borderRadius: 4, bgcolor: iReacted ? "action.selected" : "transparent", "&:hover": { bgcolor: "action.hover" } }}
+                                        sx={{ cursor: "pointer", fontSize: "0.85rem", color: "text.primary", px: 0.5, borderRadius: 2.5, bgcolor: iReacted ? "action.selected" : "transparent", "&:hover": { bgcolor: "action.hover" } }}
                                     >
                                         {r.emoji} {r.count > 1 ? <span style={{ fontSize: '0.7em', fontWeight: 'bold' }}>{r.count}</span> : ""}
                                     </Box>
@@ -280,7 +280,7 @@ export default function MessageBubble({
                         {message.retryable !== false && onRetry && (
                             <Typography component="button" variant="caption" onClick={() => onRetry(message.id)}
                                 sx={{ color: "primary.main", fontWeight: "bold", cursor: "pointer", background: "none", border: 0, p: 0 }}>
-                                {isRTL ? "נסה שוב" : "Retry"}
+                                {isRTL ? "נסו שוב" : "Retry"}
                             </Typography>
                         )}
                         {onDiscard && (
@@ -318,6 +318,17 @@ export default function MessageBubble({
                 </Box>
             </Menu>
 
+            <ConfirmDialog
+                open={confirmDelete}
+                title="למחוק את ההודעה?"
+                message="ההודעה תימחק לכל המשתתפים בצ'אט."
+                confirmLabel="מחיקה"
+                destructive
+                zIndex={2102}
+                onConfirm={() => { setConfirmDelete(false); onDelete(message.id); }}
+                onClose={() => setConfirmDelete(false)}
+            />
+
             <Menu
                 anchorEl={menuAnchorEl}
                 open={Boolean(menuAnchorEl)}
@@ -325,11 +336,11 @@ export default function MessageBubble({
                 sx={{ zIndex: 2101 }} // Ensure it's above FloatingChat (2000)
             >
                 {isMine ? [
-                    <MenuItem key="edit" onClick={handleEdit}>
+                    <MenuItem key="edit" onClick={handleEdit} data-testid="edit-message">
                         <ListItemIcon><EditIcon fontSize="small" /></ListItemIcon>
                         <ListItemText>{isRTL ? "ערוך" : "Edit"}</ListItemText>
                     </MenuItem>,
-                    <MenuItem key="delete" onClick={handleDelete}>
+                    <MenuItem key="delete" onClick={handleDelete} data-testid="delete-message">
                         <ListItemIcon><DeleteIcon fontSize="small" color="error" /></ListItemIcon>
                         <ListItemText sx={{ color: "error.main" }}>{isRTL ? "מחק" : "Delete"}</ListItemText>
                     </MenuItem>
@@ -341,7 +352,7 @@ export default function MessageBubble({
                     ...(onBlock ? [
                         <MenuItem key="block" onClick={handleBlock}>
                             <ListItemIcon><BlockIcon fontSize="small" color="error" /></ListItemIcon>
-                            <ListItemText sx={{ color: "error.main" }}>{isRTL ? "חסום משתמש" : "Block user"}</ListItemText>
+                            <ListItemText sx={{ color: "error.main" }}>{isRTL ? "חסימת משתמש" : "Block user"}</ListItemText>
                         </MenuItem>,
                     ] : []),
                 ]}

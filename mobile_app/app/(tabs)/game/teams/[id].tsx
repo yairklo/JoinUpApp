@@ -369,7 +369,7 @@ export default function LiveTeamManagementScreen() {
         )}
 
         {(isOrganizer || isManager) && (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={() => router.push(`/game/teams/quick/${id}`)}
             style={{ borderWidth: 1, borderColor: P.cardBorder, borderRadius: 16, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: P.surface }}
           >
@@ -390,13 +390,13 @@ export default function LiveTeamManagementScreen() {
             <Text style={{ color: P.muted, fontSize: 12 }}>{t('teams.scheduleHint')}</Text>
             <Text style={{ fontSize: 12, fontWeight: '600' }}>{t('teams.drawTime')}</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={() => setActivePicker('drawDate')}
                 style={{ flex: 1, borderWidth: 1, borderColor: P.inputBorder, borderRadius: 8, padding: 10, backgroundColor: P.inputBg }}
               >
                 <Text style={{ textAlign: 'center' }}>{drawDate ? formatDate(drawDate, i18n.language) : t('teams.selectDate', 'בחר תאריך')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={() => setActivePicker('drawTime')}
                 style={{ flex: 1, borderWidth: 1, borderColor: P.inputBorder, borderRadius: 8, padding: 10, backgroundColor: P.inputBg }}
               >
@@ -406,13 +406,13 @@ export default function LiveTeamManagementScreen() {
 
             <Text style={{ fontSize: 12, fontWeight: '600' }}>{t('teams.pickingStartTime')}</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={() => setActivePicker('pickDate')}
                 style={{ flex: 1, borderWidth: 1, borderColor: P.inputBorder, borderRadius: 8, padding: 10, backgroundColor: P.inputBg }}
               >
                 <Text style={{ textAlign: 'center' }}>{pickDate ? formatDate(pickDate, i18n.language) : t('teams.selectDate', 'בחר תאריך')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={() => setActivePicker('pickTime')}
                 style={{ flex: 1, borderWidth: 1, borderColor: P.inputBorder, borderRadius: 8, padding: 10, backgroundColor: P.inputBg }}
               >
@@ -421,20 +421,20 @@ export default function LiveTeamManagementScreen() {
             </View>
             <Text style={{ fontSize: 12, fontWeight: '600' }}>{t('teams.pickOrder', 'סדר בחירה')}</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={() => setPickOrderTypeLocal('CIRCULAR')}
                 style={{ flex: 1, padding: 10, borderRadius: 8, borderWidth: 1, borderColor: pickOrderTypeLocal === 'CIRCULAR' ? '#2563eb' : '#d1d5db', backgroundColor: pickOrderTypeLocal === 'CIRCULAR' ? P.infoBg : 'transparent', alignItems: 'center' }}
               >
                 <Text style={{ color: pickOrderTypeLocal === 'CIRCULAR' ? '#2563eb' : P.text2, fontWeight: '600' }}>{t('teams.orderCircular', 'מעגלי')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 onPress={() => setPickOrderTypeLocal('SNAKE')}
                 style={{ flex: 1, padding: 10, borderRadius: 8, borderWidth: 1, borderColor: pickOrderTypeLocal === 'SNAKE' ? '#2563eb' : '#d1d5db', backgroundColor: pickOrderTypeLocal === 'SNAKE' ? P.infoBg : 'transparent', alignItems: 'center' }}
               >
                 <Text style={{ color: pickOrderTypeLocal === 'SNAKE' ? '#2563eb' : P.text2, fontWeight: '600' }}>{t('teams.orderSnake', 'נחש')}</Text>
               </TouchableOpacity>
             </View>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={saveSchedule}
               disabled={busy}
               style={{ backgroundColor: '#2563eb', padding: 12, borderRadius: 8, alignItems: 'center' }}
@@ -461,7 +461,7 @@ export default function LiveTeamManagementScreen() {
             <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4 }}>
               <Text style={{ fontWeight: '500' }}>{m.name || m.id}</Text>
               {isOrganizer && (
-                <TouchableOpacity onPress={() => removeCaptain(m.id)} disabled={busy} style={{ padding: 4 }}>
+                <TouchableOpacity accessibilityRole="button" onPress={() => removeCaptain(m.id)} disabled={busy} style={{ padding: 4 }}>
                   <Text style={{ color: '#ef4444', fontSize: 12, fontWeight: '600' }}>{t('teams.remove', 'הסר')}</Text>
                 </TouchableOpacity>
               )}
@@ -476,7 +476,7 @@ export default function LiveTeamManagementScreen() {
               <Text style={{ fontSize: 12, fontWeight: '600', marginBottom: 4 }}>{t('teams.selectPlayerForCaptain', 'בחר שחקן לתפקיד קפטן:')}</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexDirection: 'row' }}>
                 {[...state.bench, ...state.teams.flatMap(t => t.players)].map(p => (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     key={p.id}
                     onPress={() => assignCaptain(p.id)}
                     disabled={busy}
@@ -523,10 +523,10 @@ export default function LiveTeamManagementScreen() {
                   </View>
                   {isOrganizer && !!state.pickDrawExecutedAt && (
                     <View style={{ flexDirection: 'row', gap: 8 }}>
-                      <TouchableOpacity onPress={() => moveOrder(idx, -1)} disabled={busy || idx === 0}>
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.moveUp', 'הזזה למעלה: {{name}}', { name: managerName[mid] })} onPress={() => moveOrder(idx, -1)} disabled={busy || idx === 0}>
                         <FontAwesome name="arrow-up" size={16} color={P.text2} />
                       </TouchableOpacity>
-                      <TouchableOpacity
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.moveDown', 'הזזה למטה: {{name}}', { name: managerName[mid] })}
                         onPress={() => moveOrder(idx, 1)}
                         disabled={busy || idx === state.pickTurnOrder.length - 1}
                       >
@@ -543,13 +543,13 @@ export default function LiveTeamManagementScreen() {
             <View style={{ marginTop: 10, padding: 10, backgroundColor: P.warnBg, borderRadius: 8 }}>
               <Text style={{ fontWeight: '600', marginBottom: 6 }}>{t('teams.managerOffline')}</Text>
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   onPress={() => setWaitingOffline(false)}
                   style={{ backgroundColor: '#ea580c', padding: 8, borderRadius: 6 }}
                 >
                   <Text style={{ color: '#fff' }}>{t('teams.pickForThem')}</Text>
                 </TouchableOpacity>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   onPress={() => setWaitingOffline(true)}
                   style={{ borderWidth: 1, borderColor: '#ea580c', padding: 8, borderRadius: 6 }}
                 >
@@ -572,7 +572,7 @@ export default function LiveTeamManagementScreen() {
               pickingActive &&
               ((myTurn && !showOfflineControls) || (showOfflineControls && !waitingOffline));
             return (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={p.id}
                 disabled={busy || !canPick}
                 onPress={() => pickPlayer(p.id, !!(showOfflineControls && !waitingOffline))}
@@ -616,7 +616,7 @@ export default function LiveTeamManagementScreen() {
             {(state.managers || [])
               .filter((m) => m.id !== userId)
               .map((m) => (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={m.id}
                   onPress={() => setTradeReceiverId(m.id)}
                   style={{
@@ -633,7 +633,7 @@ export default function LiveTeamManagementScreen() {
           <Text style={{ fontWeight: '600' }}>{t('teams.youOffer')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {tradableMyPlayers.map((p) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={p.id}
                 onPress={() => setOfferedId(p.id)}
                 style={{
@@ -650,7 +650,7 @@ export default function LiveTeamManagementScreen() {
           <Text style={{ fontWeight: '600' }}>{t('teams.youRequest')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {tradableReceiverPlayers.map((p) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={p.id}
                 onPress={() => setRequestedId(p.id)}
                 style={{
@@ -664,7 +664,7 @@ export default function LiveTeamManagementScreen() {
               </TouchableOpacity>
             ))}
           </View>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             onPress={submitTrade}
             disabled={busy}
             style={{ backgroundColor: P.darkBtn, padding: 12, borderRadius: 8, alignItems: 'center' }}
@@ -680,16 +680,16 @@ export default function LiveTeamManagementScreen() {
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
                 {tr.receiverId === userId && (
                   <>
-                    <TouchableOpacity onPress={() => resolve(tr.id, true)} style={{ backgroundColor: '#16a34a', padding: 8, borderRadius: 6 }}>
+                    <TouchableOpacity accessibilityRole="button" onPress={() => resolve(tr.id, true)} style={{ backgroundColor: '#16a34a', padding: 8, borderRadius: 6 }}>
                       <Text style={{ color: '#fff' }}>{t('teams.approve')}</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity onPress={() => resolve(tr.id, false)} style={{ backgroundColor: P.neutralBg, padding: 8, borderRadius: 6 }}>
+                    <TouchableOpacity accessibilityRole="button" onPress={() => resolve(tr.id, false)} style={{ backgroundColor: P.neutralBg, padding: 8, borderRadius: 6 }}>
                       <Text>{t('teams.reject')}</Text>
                     </TouchableOpacity>
                   </>
                 )}
                 {tr.proposerId === userId && (
-                  <TouchableOpacity onPress={() => resolve(tr.id, false)} style={{ backgroundColor: P.neutralBg, padding: 8, borderRadius: 6 }}>
+                  <TouchableOpacity accessibilityRole="button" onPress={() => resolve(tr.id, false)} style={{ backgroundColor: P.neutralBg, padding: 8, borderRadius: 6 }}>
                     <Text>{t('teams.cancel')}</Text>
                   </TouchableOpacity>
                 )}
@@ -734,7 +734,7 @@ function ManagerPickChat({ roomId }: { roomId: string }) {
           placeholder={t('teams.messageManagers')}
           style={{ flex: 1, borderWidth: 1, borderColor: P.inputBorder, borderRadius: 8, padding: 10, color: P.text }}
         />
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           onPress={() => {
             actions.setInputValue(text);
             setTimeout(() => {

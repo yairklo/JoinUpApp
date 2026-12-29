@@ -180,6 +180,23 @@ class NotificationService {
     }
 
     /**
+     * sendPushOnly for a whole room: preferences and devices are each loaded once, and Expo
+     * messages go out in shared batches instead of one HTTP request per recipient.
+     */
+    async sendPushOnlyToMany(userIds, type, title, body, data = {}) {
+        const ids = Array.from(new Set((userIds || []).filter(Boolean)));
+        if (ids.length === 0) return;
+        const clean = await redactNotificationFields(this.prisma, title, body, data);
+        const ctx = NotificationService.contextFromData(clean.data);
+        const prefs = await this.loadPreferences(ids, ctx);
+        const allowed = ids.filter(id => {
+            const p = prefs.get(id);
+            return decideDelivery({ settings: p.settings, mutes: p.mutes, type, ctx }).push;
+        });
+        await this.sendPushToUsers(allowed.map(userId => ({ userId, data: clean.data })), type, clean.title, clean.body);
+    }
+
+    /**
      * Send notification to user (DB + Push + WebSocket), subject to the user's preferences.
      * Channels the user turned off (or a matching mute) are skipped; returns null when nothing
      * was stored in the in-app feed.
@@ -225,9 +242,15 @@ class NotificationService {
                 const p = prefs.get(uid);
                 return decideDelivery({ settings: p.settings, mutes: p.mutes, type, ctx });
             });
+            // Rows and socket events per recipient; the pushes of the chunk go out together below.
             const results = await Promise.allSettled(chunk.map((uid, j) =>
-                this.deliver(uid, type, title, body, data, io, decisions[j])
+                this.deliver(uid, type, title, body, data, io, { ...decisions[j], push: false })
             ));
+            await this.sendPushToUsers(chunk.flatMap((uid, j) => {
+                if (!decisions[j].push || results[j].status === 'rejected') return [];
+                const row = results[j].value;
+                return [{ userId: uid, data: row ? { ...data, notificationId: row.id } : data }];
+            }), type, title, body);
             // Count only what actually went out.
             results.forEach((r, j) => {
                 const decision = decisions[j];
@@ -288,15 +311,22 @@ class NotificationService {
      * devices with only a legacy `fcmToken` are sent via Firebase (web app).
      */
     async sendPushToAllDevices(userId, type, title, body, data = {}) {
-        try {
-            const devices = await this.prisma.userDevice.findMany({
-                where: { userId }
-            });
+        await this.sendPushToUsers([{ userId, data }], type, title, body);
+    }
 
-            if (devices.length === 0) {
-                Logger.info('NotificationService', `No devices registered for user ${userId}`);
-                return;
-            }
+    /**
+     * Same push to the devices of several users. `data` may differ per user (notificationId).
+     * @param {{ userId: string, data: object }[]} entries
+     */
+    async sendPushToUsers(entries, type, title, body) {
+        if (entries.length === 0) return;
+        try {
+            const dataByUser = new Map(entries.map(e => [e.userId, e.data || {}]));
+            const devices = await this.prisma.userDevice.findMany({
+                where: { userId: { in: [...dataByUser.keys()] } }
+            });
+            if (devices.length === 0) return;
+            const dataFor = (device) => dataByUser.get(device.userId) || {};
 
             // Fan out by token type - mobile clients use Expo, legacy/web clients use Firebase.
             // A device with both tokens is only sent via Expo to avoid a duplicate push.
@@ -304,8 +334,8 @@ class NotificationService {
             const fcmDevices = devices.filter(d => !d.expoPushToken && d.fcmToken);
 
             await Promise.all([
-                this.sendExpoPush(expoDevices, type, title, body, data),
-                this.sendFirebasePush(fcmDevices, type, title, body, data)
+                this.sendExpoPush(expoDevices, type, title, body, dataFor),
+                this.sendFirebasePush(fcmDevices, type, title, body, dataFor)
             ]);
         } catch (error) {
             Logger.error('NotificationService', 'Failed to send push notifications:', error);
@@ -314,9 +344,11 @@ class NotificationService {
 
     /**
      * Send push via Expo's push service (mobile app devices - expo-notifications)
+     * @param {object|function(object): object} data - payload, or a function of the device
      */
     async sendExpoPush(devices, type, title, body, data = {}) {
         if (devices.length === 0) return;
+        const dataFor = typeof data === 'function' ? data : () => data;
 
         const validDevices = devices.filter(d => Expo.isExpoPushToken(d.expoPushToken));
         const invalidTokens = devices
@@ -331,33 +363,33 @@ class NotificationService {
 
         // Copy is chosen per device: a device that reported locale 'en' gets data.titleEn/bodyEn when
         // present; everything else (null/'he', or no English copy) gets the Hebrew title/body.
-        const messages = validDevices.map(d => ({
-            to: d.expoPushToken,
-            sound: 'default',
-            priority: 'high',
-            channelId: 'default',
-            ...pickPushCopy(d, title, body, data),
-            data: { ...data, type, notificationId: data.notificationId || '', link: data.link || '/' }
-        }));
+        const messages = validDevices.map(d => {
+            const payload = dataFor(d);
+            return {
+                to: d.expoPushToken,
+                sound: 'default',
+                priority: 'high',
+                channelId: 'default',
+                ...pickPushCopy(d, title, body, payload),
+                data: { ...payload, type, notificationId: payload.notificationId || '', link: payload.link || '/' }
+            };
+        });
 
-        const chunks = expo.chunkPushNotifications(messages);
-        const tickets = [];
-        for (const chunk of chunks) {
+        // Tickets come back in the order of their own chunk. Match them there: after a failed
+        // chunk, positions in a flat ticket list would point at other people's devices.
+        const staleTokens = [];
+        for (const chunk of expo.chunkPushNotifications(messages)) {
             try {
-                const ticketChunk = await expo.sendPushNotificationsAsync(chunk);
-                tickets.push(...ticketChunk);
+                const tickets = await expo.sendPushNotificationsAsync(chunk);
+                tickets.forEach((ticket, i) => {
+                    if (ticket.status === 'error' && ticket.details?.error === 'DeviceNotRegistered') {
+                        staleTokens.push(chunk[i].to);
+                    }
+                });
             } catch (error) {
                 Logger.error('NotificationService', 'Failed to send Expo push chunk:', error);
             }
         }
-
-        // Clean up tokens that Expo reports as no longer registered
-        const staleTokens = [];
-        tickets.forEach((ticket, i) => {
-            if (ticket.status === 'error' && ticket.details?.error === 'DeviceNotRegistered') {
-                staleTokens.push(validDevices[i].expoPushToken);
-            }
-        });
 
         if (staleTokens.length > 0) {
             await this.prisma.userDevice.deleteMany({ where: { expoPushToken: { in: staleTokens } } });
@@ -375,13 +407,15 @@ class NotificationService {
             return;
         }
 
+        const dataFor = typeof data === 'function' ? data : () => data;
         const invalidTokens = [];
 
-        for (const device of devices) {
+        const sendOne = async (device) => {
+            const payload = dataFor(device);
             const token = device.fcmToken;
-            const copy = pickPushCopy(device, title, body, data);
+            const copy = pickPushCopy(device, title, body, payload);
             try {
-                await admin.messaging().send(buildFcmMessage(token, type, copy.title, copy.body, data));
+                await admin.messaging().send(buildFcmMessage(token, type, copy.title, copy.body, payload));
 
                 Logger.info('NotificationService', `Push sent to token ${token.substring(0, 20)}...`);
             } catch (error) {
@@ -394,6 +428,9 @@ class NotificationService {
                     Logger.error('NotificationService', `Failed to send push to token ${token.substring(0, 20)}:`, error);
                 }
             }
+        };
+        for (let i = 0; i < devices.length; i += FANOUT_CHUNK) {
+            await Promise.all(devices.slice(i, i + FANOUT_CHUNK).map(sendOne));
         }
 
         // Clean up invalid tokens
@@ -458,13 +495,13 @@ class NotificationService {
     }
 
     /**
-     * Remove a device by either token type
+     * Remove one of the user's own devices by either token type
      */
-    async removeDevice({ expoPushToken = null, fcmToken = null } = {}) {
+    async removeDevice(userId, { expoPushToken = null, fcmToken = null } = {}) {
         try {
             const where = expoPushToken ? { expoPushToken } : { fcmToken };
-            await this.prisma.userDevice.delete({ where });
-            Logger.info('NotificationService', `Removed device with token ${(expoPushToken || fcmToken || '').substring(0, 20)}...`);
+            const { count } = await this.prisma.userDevice.deleteMany({ where: { ...where, userId } });
+            if (count) Logger.info('NotificationService', `Removed device with token ${(expoPushToken || fcmToken || '').substring(0, 20)}...`);
         } catch (error) {
             Logger.error('NotificationService', 'Failed to remove device:', error);
         }

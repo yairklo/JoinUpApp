@@ -40,7 +40,13 @@ export default function AdminReportedPhotosScreen() {
     const load = useCallback(async () => {
         try {
             const token = await getToken();
-            if (!token) return;
+            if (!token) {
+                // No session: say so instead of showing an empty (or stale) queue. The finally
+                // below clears loading/refreshing.
+                setEntries([]);
+                setError('נדרש להתחבר מחדש');
+                return;
+            }
             setEntries(await fieldPhotosApi.listReports(token));
             setError(null);
         } catch (e) {

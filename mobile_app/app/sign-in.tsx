@@ -83,7 +83,7 @@ export default function Page() {
                                 />
                             </View>
 
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 testID="sign-in-submit"
                                 onPress={onSignInPress}
                                 disabled={loading}

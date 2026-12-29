@@ -397,7 +397,7 @@ function AppBaseMapInner<T>(
                             ] as Array<{ id: MapSportFilter; label: string }>).map((chip) => {
                                 const isActive = mapSportFilter === chip.id;
                                 return (
-                                    <TouchableOpacity
+                                    <TouchableOpacity accessibilityRole="button"
                                         key={chip.id ?? 'all'}
                                         onPress={() => setMapSportFilter(chip.id)}
                                         className={`mr-2 px-3 py-1.5 rounded-full border shadow-sm ${

@@ -20,7 +20,7 @@ if (process.env.EXPO_PUBLIC_SENTRY_DSN) {
   });
 }
 import { ThemeProvider, DarkTheme, DefaultTheme } from "@react-navigation/native";
-import { ClerkProvider, ClerkLoaded, useAuth, getClerkInstance } from "@clerk/clerk-expo";
+import { ClerkProvider, ClerkLoaded, ClerkLoading, useAuth, getClerkInstance } from "@clerk/clerk-expo";
 import { tokenStorage } from "@/services/api/client.adapter";
 import { ChatProvider } from "@/context/ChatContext";
 import { NotificationProvider, useNotifications } from "@/context/NotificationContext";
@@ -121,18 +121,18 @@ function RootLayoutInner() {
       });
   }, []);
 
-  useEffect(() => {
-    if (i18nLoaded) {
-      SplashScreen.hideAsync().catch(console.warn);
-    }
-  }, [i18nLoaded]);
-
   if (!i18nLoaded) return <View style={{flex:1, justifyContent:'center', alignItems:'center'}}><ActivityIndicator size="large" color="#10b981" /></View>;
 
   return (
     <I18nextProvider i18n={i18n}>
       <ClerkProvider tokenCache={tokenStorage} publishableKey={publishableKey} proxyUrl={clerkProxyUrl}>
+        {/* The splash stays up until there is a screen to show. Hiding it once i18n was ready left
+            a blank screen for as long as Clerk took to load (about 10s on a cold Android start). */}
+        <ClerkLoading>
+          <SlowStartFallback />
+        </ClerkLoading>
         <ClerkLoaded>
+          <HideSplash />
           <AuthGuard>
             <ThemeProvider value={colorMode === 'dark' ? CyberDarkTheme : DefaultTheme}>
               <ChatProvider>
@@ -162,6 +162,28 @@ function RootLayoutInner() {
         </ClerkLoaded>
       </ClerkProvider>
     </I18nextProvider>
+  );
+}
+
+function hideSplash() {
+  SplashScreen.hideAsync().catch(console.warn);
+}
+
+function HideSplash() {
+  useEffect(hideSplash, []);
+  return null;
+}
+
+/** Clerk is taking long (slow or no network): swap the frozen splash for something that moves. */
+function SlowStartFallback() {
+  useEffect(() => {
+    const timer = setTimeout(hideSplash, 6000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <View className="flex-1 items-center justify-center bg-white dark:bg-cyber-bg">
+      <ActivityIndicator size="large" color="#10b981" />
+    </View>
   );
 }
 

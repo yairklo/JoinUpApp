@@ -10,18 +10,18 @@
 FROM node:24.22.1-alpine
 
 # 2. התקנת תלויות מערכת ש-Prisma צריכה בשביל לרוץ על Alpine (כמו openssl)
-RUN apk add --no-cache openssl
-
-RUN apk add --no-cache curl
+# curl: health check. su-exec: drops root in the CMD below.
+RUN apk add --no-cache openssl curl su-exec
 
 # 3. הגדרת תיקיית העבודה בקונטיינר
 WORKDIR /app
 
 # 4. העתקת קבצי החבילה קודם כל (לניצול Cache של Docker)
-COPY package*.json ./
+COPY package*.json .npmrc ./
 
 # 5. התקנת התלויות (כולל devDependencies כדי שנוכל להשתמש ב-CLI של Prisma בבנייה)
-RUN npm install
+# npm ci: בדיוק הגרסאות שב-package-lock.json, אלה שנבדקו ב-CI
+RUN npm ci --include=dev
 
 # 6. העתקת תיקיית ה-prisma (שם נמצא ה-schema.prisma)
 COPY prisma ./prisma/
@@ -41,4 +41,7 @@ EXPOSE 3005
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
   CMD sh -c 'curl -fsS "http://127.0.0.1:${PORT:-3005}/api/health" || exit 1'
 
-CMD ["npm", "start"]
+# The app runs as the unprivileged "node" user. The container still starts as root for one step:
+# an uploads volume mounted from the host is usually root-owned and the app has to write to it.
+# exec keeps signals working, so SIGTERM still reaches the graceful shutdown.
+CMD ["sh", "-c", "mkdir -p uploads && chown -R node:node uploads && exec su-exec node npm start"]

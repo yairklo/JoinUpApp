@@ -55,7 +55,7 @@ export default function FieldLocationPicker({ lat, lng, onChange, addressHint }:
     return (
         <View className="mb-4">
             <Text className="text-gray-400 text-xs mb-1 text-right">מיקום במפה</Text>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
                 onPress={openPicker}
                 className={`flex-row items-center justify-between px-4 py-3 rounded-xl border ${hasLocation ? 'bg-gray-50 border-gray-200' : 'bg-amber-50 border-amber-200'}`}
             >
@@ -71,11 +71,11 @@ export default function FieldLocationPicker({ lat, lng, onChange, addressHint }:
             <Modal visible={modalVisible} animationType="slide" onRequestClose={() => setModalVisible(false)}>
                 <View className="flex-1 bg-white">
                     <View className="flex-row items-center justify-between px-4 py-3 border-b border-gray-100">
-                        <TouchableOpacity onPress={() => setModalVisible(false)} className="p-2">
+                        <TouchableOpacity accessibilityRole="button" onPress={() => setModalVisible(false)} className="p-2">
                             <Text className="text-gray-500 font-bold">ביטול</Text>
                         </TouchableOpacity>
                         <Text className="font-bold text-gray-900">בחירת מיקום במפה</Text>
-                        <TouchableOpacity onPress={confirm} disabled={!draftPoint} className="p-2">
+                        <TouchableOpacity accessibilityRole="button" onPress={confirm} disabled={!draftPoint} className="p-2">
                             <Text className={`font-bold ${draftPoint ? 'text-brand' : 'text-gray-300'}`}>אישור</Text>
                         </TouchableOpacity>
                     </View>

@@ -77,7 +77,7 @@ export default function FieldCard({ field }: { field: Field }) {
       sx={{
         display: "flex",
         flexDirection: "column",
-        borderRadius: 5,
+        borderRadius: 2.5,
         overflow: "hidden",
         isolation: "isolate",
         border: "1px solid",
@@ -100,14 +100,14 @@ export default function FieldCard({ field }: { field: Field }) {
           <SafeImage
             src={cover as string}
             alt={field.name}
-            style={{ display: "block", width: "100%", height: 150, objectFit: "cover" }}
+            style={{ display: "block", width: "100%", height: 120, objectFit: "cover" }}
             // Dead/missing photo: same generated art as a field with no photo.
-            fallback={<SportCover sport={primarySport} height={150} />}
+            fallback={<SportCover sport={primarySport} height={120} />}
           />
         ) : (
           // No uploaded photo: generated court art for the field's main sport instead of the
           // same stock photo on every card.
-          <SportCover sport={primarySport} height={150} />
+          <SportCover sport={primarySport} height={120} />
         )}
         {hasPhoto && (
           <Box
@@ -154,15 +154,18 @@ export default function FieldCard({ field }: { field: Field }) {
                 backdropFilter: "blur(8px)",
               }}
             />
-            <Chip
-              size="small"
-              label={isFree ? "חינם" : `₪${field.price}/שעה`}
-              sx={{
-                ...chipOverlaySx,
-                color: "#022c22",
-                bgcolor: "rgba(167,243,208,0.95)",
-              }}
-            />
+            {/* A hall with no price on file is "unknown", not free: halls are rented by the hour. */}
+            {(!isFree || isOpen) && (
+              <Chip
+                size="small"
+                label={isFree ? "חינם" : `₪${field.price}/שעה`}
+                sx={{
+                  ...chipOverlaySx,
+                  color: "#022c22",
+                  bgcolor: "rgba(167,243,208,0.95)",
+                }}
+              />
+            )}
           </Stack>
         </Box>
       </Box>

@@ -86,7 +86,7 @@ export default function PlayerSearch() {
             <View className="bg-gray-50 dark:bg-cyber-bg rounded-2xl px-4 py-3 flex-row items-center border border-gray-200 dark:border-cyber-border mb-1">
                 <FontAwesome name="search" size={16} color="#9ca3af" style={{ marginRight: 8 }} />
                 <TextInput
-                    placeholder={t('profile.searchPlayersPlaceholder', 'חפש שחקנים לפי שם או אימייל...')}
+                    placeholder={t('profile.searchPlayersPlaceholder', 'חיפוש שחקנים לפי שם...')}
                     value={query}
                     onChangeText={setQuery}
                     className="flex-1 text-base text-gray-800 dark:text-cyber-text text-right"
@@ -160,7 +160,7 @@ export default function PlayerSearch() {
                                     )}
 
                                     {isNone && item.canAddFriend !== false && (
-                                        <TouchableOpacity
+                                        <TouchableOpacity accessibilityRole="button"
                                             onPress={(e) => {
                                                 e.stopPropagation();
                                                 handleAddFriend(item.id);

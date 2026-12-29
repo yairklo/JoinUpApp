@@ -16,7 +16,7 @@ import { LOADING_MOTIFS, LOADING_MOTIF_FAMILY_LABELS } from "@joinup/shared";
  */
 export default function LoadingMotifsPreviewPage() {
   return (
-    <main>
+    <div>
       <Container maxWidth="lg" sx={{ py: { xs: 3, md: 5 } }} dir="rtl">
         <Typography variant="h4" fontWeight={800} sx={{ mb: 1 }}>
           אנימציות טעינה
@@ -77,6 +77,6 @@ export default function LoadingMotifsPreviewPage() {
           ))}
         </Grid>
       </Container>
-    </main>
+    </div>
   );
 }

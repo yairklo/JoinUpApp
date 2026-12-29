@@ -51,7 +51,7 @@ export default function ManageConsole({ tournament: t, onChanged, updated = fals
                     px: { xs: 2, md: 2.5 },
                     py: { xs: 1.75, md: 2 },
                     mb: 2,
-                    borderRadius: 4,
+                    borderRadius: 2.5,
                     color: "common.white",
                     position: "relative",
                     overflow: "hidden",

@@ -125,3 +125,11 @@ not under Jest).
   compare-and-set (only the winner deletes the message / applies the -20 reputation), runs one at a
   time per process and aborts when leadership is lost; weekly series generation relies on the
   `Game(seriesId, start)` unique constraint and stops between occurrences when deposed.
+
+## Unread state vs. receipts
+- **Unread badges come from `ChatParticipant.lastReadAt`** (each reader's own position, set by `markRoomRead`), never from
+  `Message.status`. That column is one receipt shared by the whole room: when unread counts used it, one member opening a
+  group chat cleared the badge for everyone.
+- Broadcast edits/deletes to the message's own `chatRoomId`. Never to a room id from the client, and never `io.emit`.
+- Register every `socket.on(...)` before the first `await` in the connection handler: socket.io drops events that arrive
+  while no listener exists.

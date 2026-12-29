@@ -74,7 +74,7 @@ export default async function UserPublicPage(props: {
     }
 
     return (
-        <main>
+        <div>
             <Container maxWidth="sm" sx={{ py: 6 }}>
                 <Card elevation={3} sx={{ borderRadius: 3, overflow: 'visible' }}>
 
@@ -225,6 +225,6 @@ export default async function UserPublicPage(props: {
                     </CardContent>
                 </Card>
             </Container>
-        </main>
+        </div>
     );
 }

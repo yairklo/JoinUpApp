@@ -395,6 +395,13 @@ describe('planNextReminderWake (glue)', () => {
     expect(await planNextReminderWake({ prisma: prismaWith(null, null), now })).toBeNull();
   });
 
+  test('nextGameMoment excludes guest participations with NULL userId', async () => {
+    const prisma = prismaWith(null, null);
+    await planNextReminderWake({ prisma, now });
+    const sql = prisma.$queryRaw.mock.calls[0][0].join('');
+    expect(sql).toContain('p."userId" IS NOT NULL');
+  });
+
   test('earliest of the game moment and (match - 1h), which is also still ahead', async () => {
     const game = new Date(now.getTime() + 5 * HOUR);
     const match = new Date(now.getTime() + 4 * HOUR); // reminder at +3h

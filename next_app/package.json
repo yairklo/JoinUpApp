@@ -5,7 +5,6 @@
   "scripts": {
     "dev": "next dev",
     "dev:3002": "set PORT=3002&& next dev -p 3002",
-    "dev:backend": "node server/dev-backend.js",
     "build": "node ./scripts/next-build.mjs",
     "start": "next start",
     "lint": "next lint",
@@ -17,41 +16,26 @@
     "@clerk/nextjs": "^6.31.3",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
-    "@fontsource/inter": "^5.2.6",
     "@googlemaps/markerclusterer": "^2.6.2",
     "@joinup/shared": "file:../shared",
     "@mui/icons-material": "^7.3.6",
     "@mui/material": "^7.3.6",
     "@mui/material-nextjs": "^7.3.6",
-    "@radix-ui/react-avatar": "^1.1.0",
-    "@radix-ui/react-dialog": "^1.1.1",
-    "@radix-ui/react-separator": "^1.1.0",
-    "@radix-ui/react-tabs": "^1.1.0",
     "@sentry/nextjs": "^10.76.2",
     "@vis.gl/react-google-maps": "^1.9.0",
-    "bootstrap": "^5.3.8",
     "caniuse-lite": "^1.0.30001806",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "cors": "^2.8.5",
     "date-fns": "^4.1.0",
-    "express": "^4.22.3",
     "firebase": "^12.7.0",
     "framer-motion": "^13.1.1",
-    "lucide-react": "^0.468.0",
     "next": "^15.5.28",
     "next-pwa": "^5.6.0",
     "next-themes": "^0.4.6",
     "react": "^19.1.9",
-    "react-bootstrap": "^2.10.10",
-    "react-bootstrap-icons": "^1.11.6",
     "react-dom": "^19.1.9",
     "recharts": "^3.1.2",
-    "socket.io": "^4.8.4",
     "socket.io-client": "^4.8.4",
     "stylis": "^4.4.0",
-    "stylis-plugin-rtl": "^2.1.1",
-    "tailwind-merge": "^2.6.0"
+    "stylis-plugin-rtl": "^2.1.1"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
@@ -59,7 +43,6 @@
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/babel__core": "^7.20.5",
-    "@types/cors": "^2.8.19",
     "@types/jest": "^30.0.0",
     "@types/minimatch": "^5.1.2",
     "@types/node": "^20",
@@ -71,15 +54,12 @@
     "eslint-config-next": "^15.5.28",
     "jest": "^30.5.0",
     "jest-environment-jsdom": "^30.5.2",
-    "postcss": "^8.5.6",
+    "postcss": "8.5.31",
     "tailwindcss": "^4.1.12",
     "typescript": "^5.9.3"
   },
   "overrides": {
     "@grpc/grpc-js": "1.14.6",
-    "body-parser": "1.20.9",
-    "engine.io": "6.6.11",
-    "proxy-addr": "2.0.8",
     "serialize-javascript": "7.1.4",
     "sharp": "0.35.5",
     "source-map-js": "1.2.2",
@@ -94,6 +74,7 @@
     },
     "minimatch@10": {
       "brace-expansion": "5.0.12"
-    }
+    },
+    "postcss": "8.5.31"
   }
 }

@@ -31,6 +31,33 @@ export interface ChatPreview {
     otherUserId?: string;
 }
 
+/** Messages per history request; a full page means there may be older ones. */
+export const HISTORY_PAGE_SIZE = 200;
+
+function mapHistory(rows: any[], chatId: string): ChatMessage[] {
+    return rows.map((m) => ({
+        id: m.id ?? Date.parse(m.ts),
+        text: m.text,
+        senderId: m.userId || m.senderId || "",
+        ts: m.ts,
+        roomId: chatId,
+        userId: m.userId,
+        senderName: m.senderName || m.sender?.name,
+        sender: m.sender
+            ? {
+                id: m.sender.id || m.userId,
+                name: m.sender.name,
+                image: m.sender.image || m.sender.imageUrl,
+            }
+            : undefined,
+        replyTo: m.replyTo,
+        reactions: m.reactions,
+        status: m.status || "sent",
+        isEdited: m.isEdited,
+        isDeleted: m.isDeleted
+    }));
+}
+
 interface ChatContextProps {
     activeChatId: string | null;
     isWidgetOpen: boolean;
@@ -49,6 +76,8 @@ interface ChatContextProps {
     goBackToList: () => void;
     loadChats: (forceRefresh?: boolean) => Promise<void>;
     loadMessages: (chatId: string, forceFetch?: boolean) => Promise<ChatMessage[]>;
+    /** The page of messages right before `beforeId`, oldest first. Rejects on failure. */
+    loadOlderMessages: (chatId: string, beforeId: string) => Promise<ChatMessage[]>;
     updateChatList: (newMessage: any) => void;
     markChatAsRead: (chatId: string) => void;
 }
@@ -217,6 +246,17 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
         }
     }, [user?.id, getTokenRef]);
 
+    // Older page, not cached: the cache holds only the newest page that every open starts from.
+    const loadOlderMessages = useCallback(async (chatId: string, beforeId: string): Promise<ChatMessage[]> => {
+        const token = await getTokenRef.current();
+        if (!token) throw new Error('Not signed in');
+        const rows = await apiClient<any[]>(
+            `/api/messages?roomId=${encodeURIComponent(chatId)}&limit=${HISTORY_PAGE_SIZE}&before=${encodeURIComponent(beforeId)}`,
+            { token }
+        );
+        return mapHistory(rows, chatId);
+    }, [getTokenRef]);
+
     // 2. Load Messages (Prefetch/Cache)
     const loadMessages = useCallback(async (chatId: string, forceFetch = false): Promise<ChatMessage[]> => {
         if (!chatId || chatId === 'global') return [];
@@ -231,29 +271,9 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
             if (!token) return [];
 
             // Fetch messages using apiClient
-            const arr = await apiClient<any[]>(`/api/messages?roomId=${encodeURIComponent(chatId)}&limit=200`, { token });
+            const arr = await apiClient<any[]>(`/api/messages?roomId=${encodeURIComponent(chatId)}&limit=${HISTORY_PAGE_SIZE}`, { token });
 
-            const mapped: ChatMessage[] = arr.map((m: any) => ({
-                id: m.id ?? Date.parse(m.ts),
-                text: m.text,
-                senderId: m.userId || m.senderId || "",
-                ts: m.ts,
-                roomId: chatId,
-                userId: m.userId,
-                senderName: m.senderName || m.sender?.name,
-                sender: m.sender
-                    ? {
-                        id: m.sender.id || m.userId,
-                        name: m.sender.name,
-                        image: m.sender.image || m.sender.imageUrl,
-                    }
-                    : undefined,
-                replyTo: m.replyTo,
-                reactions: m.reactions,
-                status: m.status || "sent",
-                isEdited: m.isEdited,
-                isDeleted: m.isDeleted
-            }));
+            const mapped = mapHistory(arr, chatId);
 
             // Update Cache
             setMessagesCache(prev => ({ ...prev, [chatId]: mapped }));
@@ -505,6 +525,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
         goBackToList,
         loadChats,
         loadMessages,
+        loadOlderMessages,
         updateChatList,
         markChatAsRead
     };

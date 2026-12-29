@@ -68,7 +68,7 @@ export default function SeriesRegistrationRule({ mode, onModeChange, day, onDayC
     })();
 
     const renderOption = (value: RegistrationOpenMode, label: string) => (
-        <TouchableOpacity onPress={() => onModeChange(value)} className="flex-row items-center py-2">
+        <TouchableOpacity accessibilityRole="button" onPress={() => onModeChange(value)} className="flex-row items-center py-2">
             <View className={`w-5 h-5 rounded-full border-2 items-center justify-center mr-3 ${mode === value ? 'border-brand' : 'border-gray-300'}`}>
                 {mode === value && <View className="w-2.5 h-2.5 rounded-full bg-brand" />}
             </View>
@@ -85,7 +85,7 @@ export default function SeriesRegistrationRule({ mode, onModeChange, day, onDayC
                 <View className="mb-2">
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-2">
                         {DAY_DEFAULTS.map((_, i) => (
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button"
                                 key={i}
                                 onPress={() => onDayChange(i)}
                                 className={`px-3 py-2 rounded-full mr-2 border ${day === i ? 'bg-brand border-brand' : 'bg-white border-gray-300'}`}

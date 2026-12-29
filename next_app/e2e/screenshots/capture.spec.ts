@@ -137,7 +137,7 @@ async function waitReady(page: Page, screen: ScreenDef) {
     return;
   }
   if (screen.id === "profile") {
-    await page.getByRole("button", { name: "ערוך פרופיל" }).waitFor({ timeout });
+    await page.getByRole("button", { name: "עריכת פרופיל" }).waitFor({ timeout });
     return;
   }
   if (screen.id === "profile-minor") {
